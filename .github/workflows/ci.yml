@@ -15,9 +15,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - uses: actions/setup-java@v6
         with:
@@ -31,10 +33,20 @@ jobs:
           ./gradlew :app:lintMaterialRelease :app:lintNothingRelease \
             :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest \
             :app:assembleMaterialDebug :app:assembleNothingDebug \
-            :app:assembleMaterialRelease :app:assembleNothingRelease --console=plain
+            :app:assembleMaterialRelease :app:assembleNothingRelease \
+            :app:assembleMaterialDebugAndroidTest :app:assembleNothingDebugAndroidTest \
+            --console=plain
 
       - name: Verify APK application IDs and common release version
         run: python3 tools/check-apk-identities.py
+
+      - name: Keep installable debug APKs
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: podcasts-debug-apks
+          path: app/build/outputs/apk/*/debug/*.apk
+          retention-days: 14
 
       - name: Keep reports
         if: failure()

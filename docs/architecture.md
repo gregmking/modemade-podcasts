@@ -19,11 +19,11 @@ The wrapper, SDK and Kotlin/Compose toolchain are aligned with the Earnest v1.4.
 
 ## Shared library dependency
 
-After Modemade UI defines its API, add the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to an immutable reviewed commit, and use Gradle includeBuild with explicit dependency substitution where necessary. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
+The app includes the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to the reviewed commit 5cdcb71957decd1ffe6c63483cf72ebbd7f288cf, with Gradle includeBuild and explicit dependency substitution. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
 
 ## Porting and behavior
 
-Port verified, MIT-licensed app logic and tests from the pinned Earnest v1.4.4 reference (commit 912af6a6726570c2b9c0cd25814bc62f30ea5088), preserving notices and reporting behavior differences. New repository history and app identity are intentional; do not copy old repo history, local state, binaries, private signing configuration or keys. The old app remains independently maintained. Prioritize a subscription/episode browser and Now Playing proof before full parity. See [feature parity roadmap](feature-parity.md).
+Port verified, MIT-licensed app logic and tests from the pinned Earnest v1.4.4 reference (commit 912af6a6726570c2b9c0cd25814bc62f30ea5088), preserving notices and reporting behavior differences. New repository history and app identity are intentional; do not copy old repo history, local state, binaries, private signing configuration or keys. The old app remains independently maintained. The complete source port preserves the original feature implementations and regression tests. Skin-specific presentation improvements must share the same data, media session and actions. See [feature parity roadmap](feature-parity.md).
 
 Data safety, minimal permissions, testable bounded decoding, private feed credential boundaries, reliable offline files and single session ownership are non-negotiable invariants. A later data migration/import is explicit and user-controlled, not automatic cross-app access. Scope and privacy docs must evolve with implemented features.
 

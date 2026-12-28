@@ -1,29 +1,17 @@
 # Modemade Podcasts
 
-An experimental, open-source Android podcast player in the Modemade family.
+An open-source Android podcast player in the Modemade family, adapted from the MIT-licensed [Earnest v1.4.4](https://github.com/gregmking/Earnest/tree/912af6a6726570c2b9c0cd25814bc62f30ea5088). This is an independent install, not an automatic upgrade or private-data migration.
 
-**Status: project foundation only.** The app currently launches a neutral placeholder screen. Feed discovery, subscriptions, playback, downloads, and the two visual styles are not implemented yet. This is a separate project inspired by [Earnest](https://github.com/gregmking/Earnest), not its upgrade or replacement.
-
-The intended Material 3 Expressive and independently developed Nothing OS-inspired frontends will share one podcast app and consume [Modemade UI](https://github.com/gregmking/modemade-ui). This project is not affiliated with or endorsed by Nothing or Google.
+The source port retains Earnest's subscriptions, RSS feeds, queue, media playback, downloads, video/PiP, transcripts and on-device transcription, chapters, notifications, Android Auto, Google Cast, widgets, local stats, backup and OPML. Podcast Index discovery requires separately provisioned optional build credentials. Full physical-device parity and Nothing-specific rendering are verification work, not a claim of completed testing.
 
 ## Build
 
-Android 13+ (API 33), JDK 21, Android SDK 37.2 and its platform/build tools. Use the checked-in Gradle wrapper.
+Android 13+, JDK 21, Android SDK 37.2. Clone recursively or run `git submodule update --init --recursive`. Use the checked-in wrapper:
 
 ```sh
 ./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug
 ```
 
-On Windows run `gradlew.bat` instead. Both debug flavors can be installed side by side alongside Earnest, with independent storage. See [CONTRIBUTING.md](CONTRIBUTING.md) for CI commands and unsigned release builds.
+Debug APKs use separate identities; release flavors use the common application ID and are unsigned. No release has been published. Modemade is independently developed and not affiliated with Nothing or Google.
 
-## Development
-
-- [Architecture and decisions](docs/architecture.md)
-- [Feature parity roadmap](docs/feature-parity.md), tracking the Earnest 1.4.4 reference
-- [Privacy scope](PRIVACY.md)
-- [Security reporting](SECURITY.md)
-- [Contribution and build instructions](CONTRIBUTING.md)
-
-No public APK releases or production signing are configured yet.
-
-Licensed under the [MIT License](LICENSE).
+See [contribution instructions](CONTRIBUTING.md), [privacy](PRIVACY.md), [architecture](docs/architecture.md), [parity checklist](docs/feature-parity.md), [notices](NOTICE.md), and [MIT license](LICENSE).

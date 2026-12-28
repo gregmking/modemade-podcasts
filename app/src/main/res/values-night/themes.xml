@@ -1,6 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ModemadePodcasts" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#171717</item>
+    <style name="Theme.ModemadePodcasts" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/system_neutral1_900</item>
     </style>
 </resources>

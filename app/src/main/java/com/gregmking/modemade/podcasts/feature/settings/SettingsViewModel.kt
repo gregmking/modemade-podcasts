@@ -1,0 +1,71 @@
+package com.gregmking.modemade.podcasts.feature.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.podcasts.data.PodcastRepository
+import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
+import com.gregmking.modemade.podcasts.settings.SettingsRepository
+import com.gregmking.modemade.podcasts.settings.SettingsSnapshot
+import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
+import com.gregmking.modemade.podcasts.transcription.SpeechModel
+import com.gregmking.modemade.podcasts.transcription.SpeechModels
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val models: SpeechModels,
+    private val audio: EpisodeAudio,
+    private val downloads: DownloadRepository,
+    repository: PodcastRepository,
+) : ViewModel() {
+    /**
+     * Your settings as saved. The app reads them at launch, so this already holds them when
+     * Settings opens; null only if the screen beats that first read.
+     */
+    val state: StateFlow<SettingsSnapshot?> = settings.snapshot
+
+    fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { settings.setThemeMode(mode) } }
+    fun setSkipBackSeconds(seconds: Int) { viewModelScope.launch { settings.setSkipBackSeconds(seconds) } }
+    fun setSkipForwardSeconds(seconds: Int) { viewModelScope.launch { settings.setSkipForwardSeconds(seconds) } }
+    fun setKeepPlaying(on: Boolean) { viewModelScope.launch { settings.setKeepPlaying(on) } }
+    fun setSkipAdButton(on: Boolean) { viewModelScope.launch { settings.setSkipAdButton(on) } }
+    fun setAutoDownload(on: Boolean) { viewModelScope.launch { settings.setAutoDownload(on) } }
+    fun setDownloadOnWifiOnly(on: Boolean) { viewModelScope.launch { settings.setDownloadOnWifiOnly(on) } }
+    fun setRemovePlayedDownloads(on: Boolean) { viewModelScope.launch { settings.setRemovePlayedDownloads(on) } }
+
+    /** Speech models on the phone, for transcribing. */
+    val installedModels: StateFlow<Set<SpeechModel>> = models.installed
+    /** Total disk space used by downloaded speech models, in bytes. */
+    val speechModelsSize: StateFlow<Long> = models.installed
+        .map { installed -> withContext(Dispatchers.IO) { installed.sumOf(models::sizeOnDisk) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+    fun removeSpeechModels() { viewModelScope.launch(Dispatchers.IO) { SpeechModel.entries.forEach(models::delete) } }
+
+    /** Goes up to measure again when nothing the database tracks has changed (clearing transcript copies alone). */
+    private val remeasure = MutableStateFlow(0)
+    /** Space taken by downloaded and transcript audio copies, in bytes, measured again whenever downloads change. */
+    val keptAudio: StateFlow<Long> = combine(remeasure, repository.downloadedBytes().distinctUntilChanged()) { _, _ -> audio.size() }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+
+    fun clearKeptAudio() {
+        viewModelScope.launch(Dispatchers.IO) {
+            downloads.clearAll()
+            remeasure.value++
+        }
+    }
+}
