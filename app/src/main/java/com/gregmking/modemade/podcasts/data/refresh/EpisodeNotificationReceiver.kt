@@ -13,7 +13,7 @@ import androidx.media3.session.SessionToken
 import com.gregmking.modemade.podcasts.playback.Args
 import com.gregmking.modemade.podcasts.playback.Commands
 import com.gregmking.modemade.podcasts.playback.PlaybackService
-import com.gregmking.modemade.podcasts.playback.addToUpNext
+import com.gregmking.modemade.podcasts.playback.addToUpNextResolved
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,7 +57,7 @@ class EpisodeNotificationReceiver : BroadcastReceiver() {
                 // Nothing to come back to: there's no queue to join, so it plays, as Up next does in the app.
                 controller.mediaItemCount == 0
             }
-            if (play) command(Commands.PLAY_EPISODE, Args.playEpisode(episodeId, null)).await() else controller.addToUpNext(episodeId)
+            if (play) command(Commands.PLAY_EPISODE, Args.playEpisode(episodeId, null)).await() else controller.addToUpNextResolved(episodeId)
         } finally {
             controller.release()
         }

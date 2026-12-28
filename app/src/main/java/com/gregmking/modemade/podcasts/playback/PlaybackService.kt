@@ -74,6 +74,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 
 /**
@@ -215,6 +217,7 @@ class PlaybackService : MediaLibraryService() {
             override fun play() = playFromTransport()
 
             override fun pause() {
+                transportRequestGeneration++
                 touchCloudPlayback()
                 super.pause()
             }
@@ -222,6 +225,7 @@ class PlaybackService : MediaLibraryService() {
             override fun setPlayWhenReady(playWhenReady: Boolean) {
                 if (playWhenReady) playFromTransport()
                 else {
+                    transportRequestGeneration++
                     touchCloudPlayback()
                     super.setPlayWhenReady(false)
                 }
@@ -554,6 +558,9 @@ class PlaybackService : MediaLibraryService() {
     private val pendingQueueInteractions = mutableSetOf<MediaSession.ControllerInfo>()
     private var pendingQueueEdits: PendingCloudQueueEdits? = null
     private var applyingQueueEdit = false
+    private val semanticQueueMutex = Mutex()
+    private var semanticQueueEditInProgress = false
+    private var transportRequestGeneration = 0L
 
     private class PendingCloudQueueEdits(
         val revision: Long,
@@ -676,7 +683,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private suspend fun hydrateCloudPlayback(state: PlaybackRestoreState, revision: Long, claimed: Boolean) {
         if (state.restoreToken == null || state.playback == appliedCloudPlayback) return
-        if (revision != cloudPlaybackRevision || (!claimed && (cloudPlaybackTouched || pendingQueueInteractions.isNotEmpty())) || player.playWhenReady ||
+        if (revision != cloudPlaybackRevision || (!claimed && (cloudPlaybackTouched || pendingQueueInteractions.isNotEmpty() || semanticQueueEditInProgress)) || player.playWhenReady ||
             player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
 
         val queue = savedQueue(state.playback)
@@ -684,7 +691,7 @@ class PlaybackService : MediaLibraryService() {
         val items = queue.map { it.toMediaItem(picked = it.episode.id in state.playback.picked) }
 
         if (!claimed && settings.playbackRestoreState.first() != state) return
-        if (revision != cloudPlaybackRevision || (!claimed && (cloudPlaybackTouched || pendingQueueInteractions.isNotEmpty())) || player.playWhenReady ||
+        if (revision != cloudPlaybackRevision || (!claimed && (cloudPlaybackTouched || pendingQueueInteractions.isNotEmpty() || semanticQueueEditInProgress)) || player.playWhenReady ||
             player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
 
         val first = queue.first().episode
@@ -735,13 +742,146 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun playFromTransport() {
-        if (cloudPlaybackTouched && pendingQueueEdits == null) {
+        val generation = ++transportRequestGeneration
+        if (cloudPlaybackTouched && pendingQueueEdits == null && !semanticQueueMutex.isLocked) {
             cloudPlaybackRevision++
             player.play()
         } else scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            if (claimCloudPlayback()) player.play()
+            semanticQueueMutex.withLock {
+                if (generation == transportRequestGeneration && claimCloudPlayback() &&
+                    generation == transportRequestGeneration) player.play()
+            }
         }
     }
+
+    /** Own-app queue commands carry IDs from the client, so an observer-first restore cannot
+     * turn a stale controller index into a different episode. Validate before claiming. */
+    private suspend fun executeUpNextRequest(request: UpNextRequest): SessionResult = semanticQueueMutex.withLock {
+        val rejected = SessionResult(SessionError.ERROR_BAD_VALUE)
+        pendingQueueEdits?.done?.await()
+        semanticQueueEditInProgress = true
+        try {
+            val revision = cloudPlaybackRevision
+            if (player.currentMediaItem?.episodeId != request.current || request.current == null ||
+                request.current in request.ids) return@withLock rejected
+
+            val rows = repository.episodesNow(request.ids).associateBy { it.episode.id }
+            if (revision != cloudPlaybackRevision || player.currentMediaItem?.episodeId != request.current) return@withLock rejected
+
+            val live = player.upNext()
+            val liveIds = live.mapNotNull { it.episodeId }
+            fun applicable(ids: List<Long>, picked: Set<Long>): Boolean = when (request.edit) {
+                UpNextEdit.Next -> rows.containsKey(request.ids.single())
+                UpNextEdit.Insert -> request.ids.indices.any { i ->
+                    val id = request.ids[i]
+                    rows.containsKey(id) && (id !in ids || (request.picked[i] && id !in picked))
+                }
+                UpNextEdit.Remove -> request.ids.any { it in ids }
+                UpNextEdit.Move, UpNextEdit.Play -> request.ids.single() in ids
+                UpNextEdit.Clear -> ids.isNotEmpty()
+            }
+
+            if (!cloudPlaybackTouched) {
+                val captured = settings.tryRelinquishCloudPlaybackRestore { state ->
+                    if (state.restoreToken == null) applicable(liveIds, live.filter { it.mediaMetadata.isPicked }.mapNotNullTo(HashSet()) { it.episodeId })
+                    else {
+                        val saved = state.playback
+                        if (saved.last != request.current) false
+                        else {
+                            val upcoming = saved.queue.dropWhile { it != saved.last }.drop(1)
+                                .filter { id -> request.edit == UpNextEdit.Remove || id !in request.ids ||
+                                    (rows[id]?.episode?.played != true && rows[id] != null) }
+                            applicable(upcoming, saved.picked)
+                        }
+                    }
+                } ?: return@withLock rejected
+                cloudPlaybackTouched = true
+                if (revision != cloudPlaybackRevision) return@withLock rejected
+                hydrateCloudPlayback(captured, revision, claimed = true)
+            }
+            if (revision != cloudPlaybackRevision || player.currentMediaItem?.episodeId != request.current) return@withLock rejected
+
+            // All indices below come from the current authoritative queue, never the client.
+            fun upcomingIndex(id: Long): Int? = (player.currentMediaItemIndex + 1 until player.mediaItemCount)
+                .firstOrNull { player.getMediaItemAt(it).episodeId == id }
+            fun anchor(before: List<Long>): Int = before.firstNotNullOfOrNull(::upcomingIndex) ?: player.mediaItemCount
+            when (request.edit) {
+                UpNextEdit.Next -> {
+                    val id = request.ids.single()
+                    val row = rows[id] ?: return@withLock rejected
+                    val target = player.currentMediaItemIndex + 1
+                    val source = upcomingIndex(id)
+                    if (source != null && player.getMediaItemAt(source).mediaMetadata.isPicked) {
+                        if (source != target) player.moveMediaItem(source, target)
+                    } else {
+                        if (source != null) player.removeMediaItem(source)
+                        player.addMediaItem(target, row.toMediaItem(picked = true))
+                    }
+                }
+                UpNextEdit.Insert -> {
+                    val added = mutableListOf<MediaItem>()
+                    var updated = false
+                    for ((i, id) in request.ids.withIndex()) {
+                        val row = rows[id] ?: continue
+                        val found = upcomingIndex(id)
+                        if (found == null) added += row.toMediaItem(picked = request.picked[i])
+                        else if (request.picked[i] && !player.getMediaItemAt(found).mediaMetadata.isPicked) {
+                            player.replaceMediaItem(found, row.toMediaItem(picked = true))
+                            updated = true
+                        }
+                    }
+                    if (added.isNotEmpty()) player.addMediaItems(anchor(request.before), added)
+                    else if (!updated) return@withLock rejected
+                }
+                UpNextEdit.Remove -> {
+                    val removed = player.upNext().filter { it.episodeId in request.ids }
+                    if (removed.isEmpty()) return@withLock rejected
+                    val single = removed.singleOrNull()
+                    val position = single?.episodeId?.let(::upcomingIndex)?.let { index ->
+                        RemovedUpNext(index - player.currentMediaItemIndex - 1,
+                            (index + 1 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).episodeId },
+                            single.mediaMetadata.isPicked)
+                    }
+                    player.removePlayedFromQueue(request.ids.toSet())
+                    if (position != null) return@withLock SessionResult(SessionResult.RESULT_SUCCESS, position.bundle())
+                }
+                UpNextEdit.Move -> {
+                    val id = request.ids.single()
+                    val source = upcomingIndex(id) ?: return@withLock rejected
+                    val remaining = player.upNextIdentities().filterNot { it == id }
+                    val destination = request.before.firstNotNullOfOrNull { before ->
+                        remaining.indexOf(before).takeIf { it >= 0 }
+                    } ?: remaining.size
+                    val target = player.currentMediaItemIndex + 1 + destination
+                    if (source != target) player.moveMediaItem(source, target)
+                }
+                UpNextEdit.Clear -> {
+                    val cleared = player.clearUpNext().mapNotNull { item ->
+                        item.episodeId?.let { it to item.mediaMetadata.isPicked }
+                    }
+                    if (cleared.isEmpty()) return@withLock rejected
+                    return@withLock SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply {
+                        putLongArray(Args.CLEARED_IDS, cleared.map { it.first }.toLongArray())
+                        putBooleanArray(Args.CLEARED_PICKED, cleared.map { it.second }.toBooleanArray())
+                    })
+                }
+                UpNextEdit.Play -> {
+                    val index = upcomingIndex(request.ids.single()) ?: return@withLock rejected
+                    player.seekTo(index, 0)
+                    if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                    player.play()
+                }
+            }
+            SessionResult(SessionResult.RESULT_SUCCESS)
+        } finally {
+            semanticQueueEditInProgress = false
+            if (!cloudPlaybackTouched && pendingQueueInteractions.isEmpty()) scope.launch {
+                hydrateCloudPlayback(settings.playbackRestoreState.first(), cloudPlaybackRevision, claimed = false)
+            }
+        }
+    }
+
+    private suspend fun claimCloudPlaybackAfterQueueCommands(): Boolean = semanticQueueMutex.withLock { claimCloudPlayback() }
 
     /** Puts the last queue back, paused where you stopped, so the mini player shows it. */
     private suspend fun restore() {
@@ -1073,6 +1213,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(SessionCommand(Commands.SET_SLEEP_TIMER, Bundle.EMPTY))
                 .add(SessionCommand(Commands.SET_VIDEO_MODE, Bundle.EMPTY))
                 .add(SessionCommand(Commands.CLEAR_UP_NEXT, Bundle.EMPTY))
+                .add(SessionCommand(Commands.EDIT_UP_NEXT, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
                 .setAvailableSessionCommands(commands)
@@ -1115,31 +1256,30 @@ class PlaybackService : MediaLibraryService() {
             args: Bundle,
         ): ListenableFuture<SessionResult> = scope.future {
             when (customCommand.customAction) {
-                Commands.PLAY_EPISODE -> {
+                Commands.PLAY_EPISODE -> semanticQueueMutex.withLock {
                     if (!claimCloudPlayback()) return@future SessionResult(SessionError.ERROR_INVALID_STATE)
                     val id = args.getLong(Args.EPISODE_ID)
                     val start = if (args.containsKey(Args.START_MS)) args.getLong(Args.START_MS) else null
                     if (!playLoaded(id, start)) play(repository.playQueue(id, settings.keepPlaying.first()), start)
                 }
-                Commands.PLAY_NEW -> {
+                Commands.PLAY_NEW -> semanticQueueMutex.withLock {
                     if (!claimCloudPlayback()) return@future SessionResult(SessionError.ERROR_INVALID_STATE)
                     val startedOnly = args.getBoolean(Args.STARTED_ONLY)
                     play(repository.newQueue().filter { !startedOnly || it.episode.positionMs > 0 }, null)
                 }
                 Commands.RESTORE -> restore()
                 Commands.SET_SLEEP_TIMER -> setSleepTimer(SleepArgs.minutes(args))
-                Commands.SET_VIDEO_MODE -> if (claimCloudPlayback()) setVideoMode(args.getBoolean(Args.VIDEO_MODE))
+                Commands.SET_VIDEO_MODE -> semanticQueueMutex.withLock { if (claimCloudPlayback()) setVideoMode(args.getBoolean(Args.VIDEO_MODE)) }
+                Commands.EDIT_UP_NEXT -> {
+                    val request = UpNextRequest.read(args) ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
+                    return@future executeUpNextRequest(request)
+                }
                 Commands.CLEAR_UP_NEXT -> {
-                    if (!claimCloudPlayback()) return@future SessionResult(SessionError.ERROR_INVALID_STATE)
-                    // Resolve the entire latest queue first. Unlike an indexed range removal,
-                    // Clear means every upcoming episode, including any just restored.
-                    val cleared = player.clearUpNext().mapNotNull { item ->
-                        item.episodeId?.let { it to item.mediaMetadata.isPicked }
-                    }
-                    return@future SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply {
-                        putLongArray(Args.CLEARED_IDS, cleared.map { it.first }.toLongArray())
-                        putBooleanArray(Args.CLEARED_PICKED, cleared.map { it.second }.toBooleanArray())
-                    })
+                    val expected = args.getLong("current", -1L).takeIf { it > 0L }
+                        ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
+                    // Unlike a range removal, Clear intentionally includes the whole latest
+                    // upcoming queue, but not a different episode's queue after a stale click.
+                    return@future executeUpNextRequest(UpNextRequest(UpNextEdit.Clear, expected, emptyList()))
                 }
                 else -> return@future SessionResult(SessionError.ERROR_NOT_SUPPORTED)
             }
@@ -1152,7 +1292,7 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
-            if (isForPlayback && !claimCloudPlayback(hydrate = false)) throw IllegalStateException("Playback changed")
+            if (isForPlayback && !semanticQueueMutex.withLock { claimCloudPlayback(hydrate = false) }) throw IllegalStateException("Playback changed")
             val queue = savedQueue().ifEmpty { throw IllegalStateException("Nothing to resume") }
             MediaSession.MediaItemsWithStartPosition(queue.toSavedItems(), 0, queue.first().episode.positionMs)
         }

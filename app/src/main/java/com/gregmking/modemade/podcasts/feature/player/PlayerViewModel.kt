@@ -18,11 +18,12 @@ import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
 import com.gregmking.modemade.podcasts.data.transcript.TranscriptRepository
 import com.gregmking.modemade.podcasts.playback.PlayerConnection
 import com.gregmking.modemade.podcasts.playback.SleepTimer
-import com.gregmking.modemade.podcasts.playback.addToUpNext
+import com.gregmking.modemade.podcasts.playback.addToUpNextResolved
 import com.gregmking.modemade.podcasts.playback.episodeId
 import com.gregmking.modemade.podcasts.playback.insertUpNext
-import com.gregmking.modemade.podcasts.playback.playNext
-import com.gregmking.modemade.podcasts.playback.removeUpNext
+import com.gregmking.modemade.podcasts.playback.playNextResolved
+import com.gregmking.modemade.podcasts.playback.removeUpNextResolved
+import com.gregmking.modemade.podcasts.playback.RemovedUpNext
 import com.gregmking.modemade.podcasts.playback.removePlayedFromQueue
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -99,26 +100,26 @@ class PlayerViewModel @Inject constructor(
     fun playNew(startedOnly: Boolean) = connection.playNew(startedOnly)
 
     /** Plays [episodeId] after the current episode, or now if nothing is loaded. True if it was queued. */
-    fun playNext(episodeId: Long): Boolean {
+    suspend fun playNext(episodeId: Long): Boolean {
         val player = player.value?.takeIf { it.mediaItemCount > 0 }
         if (player == null) { play(episodeId); return false }
-        return player.playNext(episodeId)
+        return player.playNextResolved(episodeId)
     }
 
     /** Puts [episodeId] at the end of Up next, or plays it if nothing is loaded. True if it was queued. */
-    fun addToUpNext(episodeId: Long): Boolean {
+    suspend fun addToUpNext(episodeId: Long): Boolean {
         val player = player.value?.takeIf { it.mediaItemCount > 0 }
         if (player == null) { play(episodeId); return false }
-        return player.addToUpNext(episodeId)
+        return player.addToUpNextResolved(episodeId)
     }
 
     /** Takes [episodeId] out of Up next; [onRemoved] gets where it was, for [insertUpNext]. */
-    fun removeFromUpNext(episodeId: Long, onRemoved: (Int) -> Unit) {
-        player.value?.removeUpNext(episodeId)?.let(onRemoved)
+    fun removeFromUpNext(episodeId: Long, onRemoved: (RemovedUpNext) -> Unit) {
+        viewModelScope.launch { player.value?.removeUpNextResolved(episodeId)?.let(onRemoved) }
     }
 
     /** Puts [episodeId] back [at] places into Up next (Undo). */
-    fun insertUpNext(episodeId: Long, at: Int) {
+    fun insertUpNext(episodeId: Long, at: RemovedUpNext) {
         player.value?.insertUpNext(episodeId, at)
     }
 
@@ -174,12 +175,14 @@ class PlayerViewModel @Inject constructor(
     /** Marks an episode played or unplayed; [onDone] gets it as it was, for [undoPlayed]. */
     fun setPlayed(episodeId: Long, played: Boolean, onDone: (EpisodeEntity) -> Unit) {
         // Played already, so it needn't come up again.
-        if (played) leftUpNext = player.value?.removeUpNext(episodeId)?.let { episodeId to it }
-        viewModelScope.launch { repository.setPlayed(episodeId, played)?.let(onDone) }
+        viewModelScope.launch {
+            if (played) leftUpNext = player.value?.removeUpNextResolved(episodeId)?.let { episodeId to it }
+            repository.setPlayed(episodeId, played)?.let(onDone)
+        }
     }
 
     /** The episode last taken out of Up next for being played, and where it was. */
-    private var leftUpNext: Pair<Long, Int>? = null
+    private var leftUpNext: Pair<Long, RemovedUpNext>? = null
 
     fun undoPlayed(before: EpisodeEntity) {
         leftUpNext?.let { (id, at) -> if (id == before.id) player.value?.insertUpNext(id, at) }

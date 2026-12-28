@@ -63,7 +63,7 @@ import com.gregmking.modemade.podcasts.playback.clearUpNextResolved
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.gregmking.modemade.podcasts.playback.episodeId
-import com.gregmking.modemade.podcasts.playback.moveUpNext
+import com.gregmking.modemade.podcasts.playback.moveUpNextBefore
 import com.gregmking.modemade.podcasts.playback.playUpNext
 import com.gregmking.modemade.podcasts.playback.removeUpNext
 import com.gregmking.modemade.podcasts.playback.restoreUpNext
@@ -114,6 +114,11 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             stack.reorderingIndex = b
         }
     }
+    fun moveShown(episodeId: Long, to: Int) {
+        val visibleBefore = shown.filterNot { it.episodeId == episodeId }.drop(to.coerceAtLeast(0))
+            .mapNotNull { it.episodeId }
+        player.moveUpNextBefore(episodeId, visibleBefore)
+    }
     val content: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -156,8 +161,8 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                         enabled = !lifted,
                         modifier = Modifier.semantics {
                             customActions = listOfNotNull(
-                                CustomAccessibilityAction(moveUp) { player.moveUpNext(id, i - 1); true }.takeIf { i > 0 },
-                                CustomAccessibilityAction(moveDown) { player.moveUpNext(id, i + 1); true }.takeIf { i < shown.lastIndex },
+                                CustomAccessibilityAction(moveUp) { moveShown(id, i - 1); true }.takeIf { i > 0 },
+                                CustomAccessibilityAction(moveDown) { moveShown(id, i + 1); true }.takeIf { i < shown.lastIndex },
                                 CustomAccessibilityAction(removeLabel) { player.removeUpNext(id); true },
                             )
                         },
@@ -179,7 +184,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                                         },
                                         onDragStopped = {
                                             stack.reorderingIndex = -1
-                                            player.moveUpNext(id, shown.indexOfFirst { it.mediaId == item.mediaId })
+                                            moveShown(id, shown.indexOfFirst { it.mediaId == item.mediaId })
                                             dragging = false
                                             haptics.release()
                                         },

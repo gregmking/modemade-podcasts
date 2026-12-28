@@ -30,6 +30,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -377,7 +379,11 @@ class PlaybackServiceTest {
         // dispatcher run; this deterministically keeps the user's old visible indices.
         admitQueueEditBeforeObserver()
         assertEquals(listOf(ids[1], ids[2]), queue())
-        assertTrue(browser.addToUpNext(ids[0]))
+        // Exercise the direct standard Media3 path (used by authorized external clients),
+        // not the app-owned semantic helper, which also has its own regressions below.
+        browser.addMediaItem(browser.mediaItemCount, MediaItem.Builder().setMediaId(ids[0].toString())
+            .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder()
+                .setExtras(Bundle().apply { putBoolean(Args.PICKED, true) }).build()).build())
         until("both manual picks remain live and persisted") {
             queue().toSet() == setOf(ids[1], ids[2], old, ids[0]) && queue().size == 4 &&
                 runBlocking { settings.playbackSnapshot().let { it.queue.toSet() == queue().toSet() && it.picked == setOf(old, ids[0]) } }
@@ -406,7 +412,7 @@ class PlaybackServiceTest {
         admitQueueEditBeforeObserver()
         assertEquals(ids, queue())
         // Move C ahead of the visible B, not ahead of (or instead of) the unseen late pick.
-        browser.moveUpNext(ids[2], 0)
+        browser.moveMediaItem(2, 1)
         val wanted = listOf(ids[0], old, ids[2], ids[1])
         until("identity-based move retains the late manual pick") {
             queue() == wanted &&
@@ -430,7 +436,7 @@ class PlaybackServiceTest {
         }
         admitQueueEditBeforeObserver()
         assertEquals(ids, queue())
-        browser.removeUpNext(ids[1])
+        browser.removeMediaItem(1)
         val wanted = listOf(ids[0], old, ids[2])
         until("only the requested visible identity was removed") {
             queue() == wanted &&
@@ -452,7 +458,7 @@ class PlaybackServiceTest {
             settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2], old), setOf(old), ids[1]), token)
             settings.finishCloudPlaybackRestore(token)
         }
-        val cleared = clearedItems(send(Commands.CLEAR_UP_NEXT).extras)
+        val cleared = clearedItems(send(Commands.CLEAR_UP_NEXT, Bundle().apply { putLong("current", ids[1]) }).extras)
         assertEquals(setOf(ids[2], old), cleared.mapNotNull { it.episodeId }.toSet())
         assertTrue(cleared.first { it.episodeId == old }.mediaMetadata.isPicked)
         until("clear includes the late tail") {
@@ -464,6 +470,83 @@ class PlaybackServiceTest {
         browser.restoreUpNext(cleared)
         until("undo retains both previously cleared items and the late manual marker") {
             queue().toSet() == setOf(ids[1], ids[2], old) && browser.upNext().first { it.episodeId == old }.mediaMetadata.isPicked
+        }
+    }
+
+    @Test fun `stale client remove and move packets act on the intended identities after observer hydrates first`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("old client queue") { queue() == ids }
+        // Capture B and C's destinations from the OLD client timeline, before the observer runs.
+        val move = UpNextRequest(UpNextEdit.Move, ids[0], listOf(ids[2]), listOf(ids[1]))
+        val remove = UpNextRequest(UpNextEdit.Remove, ids[0], listOf(ids[1]))
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        until("server timeline hydrated before stale packet arrives") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
+        assertEquals(0, send(Commands.EDIT_UP_NEXT, move.bundle()).resultCode)
+        until("C moved before B, rather than moving the unseen late pick") { queue() == listOf(ids[0], old, ids[2], ids[1]) }
+        val removed = send(Commands.EDIT_UP_NEXT, remove.bundle())
+        assertEquals(0, removed.resultCode)
+        assertNotNull(RemovedUpNext.read(removed.extras))
+        until("only B removed and late pick persists") {
+            queue() == listOf(ids[0], old, ids[2]) && runBlocking {
+                settings.playbackSnapshot().let { it.queue == listOf(ids[0], old, ids[2]) && it.picked == setOf(old) }
+            }
+        }
+    }
+
+    @Test fun `stale identity request is rejected without revoking a pending cloud lease`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("old client queue") { queue() == ids }
+        val stale = UpNextRequest(UpNextEdit.Move, ids[0], listOf(old), listOf(ids[1]))
+        assertNotEquals(0, send(Commands.EDIT_UP_NEXT, stale.bundle()).resultCode)
+        val changedCurrent = UpNextRequest(UpNextEdit.Remove, old, listOf(ids[1]))
+        assertNotEquals(0, send(Commands.EDIT_UP_NEXT, changedCurrent.bundle()).resultCode)
+        runBlocking {
+            val state = settings.playbackRestoreState.first()
+            assertEquals(token, state.queueLease)
+            assertEquals(token, state.lastLease)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        until("retry still hydrates late entry") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
+    }
+
+    @Test fun `semantic Add followed immediately by Play Up Next preserves both late and new picks`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], ids[1]), emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial queue") { queue() == listOf(ids[0], ids[1]) }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], ids[1], old), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        val add = browser.sendCustomCommand(SessionCommand(Commands.EDIT_UP_NEXT, Bundle.EMPTY),
+            UpNextRequest(UpNextEdit.Insert, ids[0], listOf(ids[2]), picked = listOf(true)).bundle())
+        val next = browser.sendCustomCommand(SessionCommand(Commands.EDIT_UP_NEXT, Bundle.EMPTY),
+            UpNextRequest(UpNextEdit.Play, ids[0], listOf(ids[1])).bundle())
+        assertEquals(0, add.await().resultCode)
+        assertEquals(0, next.await().resultCode)
+        until("intended next episode starts and future contains both picks") {
+            browser.currentMediaItem?.episodeId == ids[1] && browser.upNextIdentities() == listOf(old, ids[2]) &&
+                browser.upNext().all { it.mediaMetadata.isPicked }
         }
     }
 

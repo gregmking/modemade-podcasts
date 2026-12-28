@@ -27,6 +27,9 @@ object Commands {
 
     /** Clear all upcoming items in the authoritative queue, returning identities for Undo. */
     const val CLEAR_UP_NEXT = "com.gregmking.modemade.podcasts.CLEAR_UP_NEXT"
+
+    /** Edit an upcoming episode by identity and ordered destination anchors, never a client index. */
+    const val EDIT_UP_NEXT = "com.gregmking.modemade.podcasts.EDIT_UP_NEXT"
 }
 
 object Args {
