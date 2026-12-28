@@ -290,6 +290,46 @@ class PlaybackServiceTest {
         assertFalse(browser.playWhenReady)
     }
 
+    @Test fun `denied external set and add commands do not revoke a pending playback restore`() {
+        val token = "retry"
+        val old = older()
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+
+        // Media3 1.11.1 requests command permission before invoking the async item resolver.
+        val external = androidx.media3.session.MediaSession.ControllerInfo.createTestOnlyControllerInfo(
+            "example.untrusted.controller", 1, 24680, 0, 0, false, Bundle.EMPTY, true,
+        )
+        val session = service.get().onGetSession(external)!!
+        val callback = service.get().Callback()
+        val requested = listOf(MediaItem.Builder().setMediaId(old.toString()).build())
+        val commands = callback.onConnect(session, external).availablePlayerCommands
+        assertTrue(commands.contains(Player.COMMAND_SET_MEDIA_ITEM))
+        assertTrue(commands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        callback.onPlayerCommandRequest(session, external, Player.COMMAND_SET_MEDIA_ITEM)
+        val set = runCatching { callback.onSetMediaItems(session, external, requested, 0, 0L).await() }.exceptionOrNull()
+        assertTrue(set is java.util.concurrent.ExecutionException && set.cause is SecurityException)
+        callback.onPlayerCommandRequest(session, external, Player.COMMAND_CHANGE_MEDIA_ITEMS)
+        val add = runCatching { callback.onAddMediaItems(session, external, requested).await() }.exceptionOrNull()
+        assertTrue(add is java.util.concurrent.ExecutionException && add.cause is SecurityException)
+
+        runBlocking {
+            val pending = settings.playbackRestoreState.first()
+            assertEquals(token, pending.queueLease)
+            assertEquals(token, pending.lastLease)
+            assertEquals(token, pending.restoreToken)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], old, ids[2]), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        until("actual late restore still reaches live session") { queue() == listOf(ids[1], old, ids[2]) }
+        assertFalse(browser.playWhenReady)
+        assertTrue(browser.getMediaItemAt(1).mediaMetadata.isPicked)
+    }
+
     @Test fun `selection claims a late committed pick even before the paused timeline refreshes`() {
         val old = older()
         val token = "retry"

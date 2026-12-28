@@ -904,7 +904,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private inner class Callback : MediaLibrarySession.Callback {
+    internal inner class Callback : MediaLibrarySession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             // Only Earnest itself gets its own commands. The system and Android Auto may browse as
             // well; any other app gets the standard playback controls.
@@ -936,8 +936,13 @@ class PlaybackService : MediaLibraryService() {
         ): Int {
             // These direct commands cannot await DataStore. Invalidate immediately; normal
             // player listeners will persist the user's new timeline and position.
-            if (playerCommand in setOf(
-                    Player.COMMAND_CHANGE_MEDIA_ITEMS, Player.COMMAND_SET_MEDIA_ITEM,
+            val playlistCommand = playerCommand == Player.COMMAND_CHANGE_MEDIA_ITEMS ||
+                playerCommand == Player.COMMAND_SET_MEDIA_ITEM
+            // Media3 calls this gate before onSetMediaItems/onAddMediaItems. A caller we
+            // will reject there must not retire a cloud lease merely by asking. For any
+            // permitted external removal/move, the actual timeline listener still retires it.
+            if ((playlistCommand && (controller.isOurs() || controller.isCar())) ||
+                playerCommand in setOf(
                     Player.COMMAND_SEEK_TO_MEDIA_ITEM, Player.COMMAND_SEEK_TO_NEXT,
                     Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_PREVIOUS,
                     Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, Player.COMMAND_STOP,
