@@ -3,6 +3,7 @@ package com.gregmking.modemade.podcasts.feature.show
 import androidx.activity.compose.BackHandler
 import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingToolbarAction
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
@@ -241,19 +242,22 @@ fun ShowScreen(
                 }
             },
             navigationIcon = {
-                IconButton(onClick = { if (searching) closeSearch() else onBack() }, shapes = IconButtonDefaults.shapes()) {
+                if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.ArrowBack, stringResource(R.string.back), { if (searching) closeSearch() else onBack() })
+                else IconButton(onClick = { if (searching) closeSearch() else onBack() }, shapes = IconButtonDefaults.shapes()) {
                     Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
                 }
             },
             actions = {
                 if (searching) {
                     if (searchField.text.isNotEmpty()) {
-                        IconButton(onClick = { searchField.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                        if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.Close, stringResource(R.string.clear), { searchField.clearText() })
+                        else IconButton(onClick = { searchField.clearText() }, shapes = IconButtonDefaults.shapes()) {
                             Icon(painterResource(AppIcons.Close), contentDescription = stringResource(R.string.clear))
                         }
                     }
                 } else if (show != null) {
-                    IconButton(onClick = { searching = true }, shapes = IconButtonDefaults.shapes()) {
+                    if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.Search, stringResource(R.string.show_search), { searching = true })
+                    else IconButton(onClick = { searching = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(AppIcons.Search), contentDescription = stringResource(R.string.show_search))
                     }
                     val notifyChange: (Boolean) -> Unit = { enable ->
@@ -279,7 +283,11 @@ fun ShowScreen(
                         }
                     }
                     if (show.followed) {
-                        IconToggleButton(
+                        if (IS_NOTHING_SKIN) NothingToolbarAction(
+                            if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications,
+                            stringResource(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off), {},
+                            checked = show.notifyNew, onCheckedChange = notifyChange,
+                        ) else IconToggleButton(
                             checked = show.notifyNew,
                             onCheckedChange = notifyChange,
                             shapes = IconButtonDefaults.toggleableShapes(),
@@ -291,11 +299,13 @@ fun ShowScreen(
                             )
                         }
                     }
-                    IconButton(onClick = { context.startActivity(shareIntent(show)) }, shapes = IconButtonDefaults.shapes()) {
+                    if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.Share, stringResource(R.string.share), { context.startActivity(shareIntent(show)) })
+                    else IconButton(onClick = { context.startActivity(shareIntent(show)) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
                     }
                     Box {
-                        IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
+                        if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.MoreVert, stringResource(R.string.more_options), { menuOpen = true })
+                        else IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
                             Icon(painterResource(AppIcons.MoreVert), contentDescription = stringResource(R.string.more_options))
                         }
                         val autoOn = state?.autoDownloadEffective == true && !show.autoDownloadPaused

@@ -1,18 +1,18 @@
 package com.gregmking.modemade.podcasts.feature.player
 
-import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppSeekBar
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppTransport
-import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SeekRange
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.ui.NothingToolbarAction
+import com.gregmking.modemade.podcasts.core.ui.NothingChapterPill
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
@@ -350,6 +350,22 @@ fun NowPlayingScreen(
                 val hasCoverRoom = wide || maxHeight >= COMPACT_HEIGHT
                 val topBar: @Composable () -> Unit = {
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (IS_NOTHING_SKIN) {
+                            NothingToolbarAction(AppIcons.KeyboardArrowDown, stringResource(R.string.close_player), onClose)
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                            Row(Modifier.horizontalScroll(rememberScrollState(), reverseScrolling = true),
+                                horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                                if (hasCoverRoom && showTranscript && transcript is TranscriptState.Ready)
+                                    NothingToolbarAction(AppIcons.Search, stringResource(R.string.transcript_search), {},
+                                        checked = transcriptSearchOpen, onCheckedChange = { haptics.toggle(it); transcriptSearchOpen = it })
+                                if (hasCoverRoom) NothingToolbarAction(AppIcons.Transcript, stringResource(R.string.transcript), {},
+                                    checked = showTranscript, onCheckedChange = { haptics.toggle(it); showTranscript = it })
+                                NothingToolbarAction(AppIcons.Queue, stringResource(R.string.up_next), { sheet = Sheet.UpNext })
+                                NothingToolbarAction(AppIcons.Bedtime, stringResource(R.string.sleep_timer), { sheet = Sheet.Sleep }, checked = timer.on)
+                                MoreMenu(episode, { player.currentPosition }, onOpenEpisode, onOpenShow)
+                            }
+                            }
+                        } else {
                         IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
                             Icon(painterResource(AppIcons.KeyboardArrowDown), contentDescription = stringResource(R.string.close_player), modifier = Modifier.size(28.dp))
                         }
@@ -379,6 +395,7 @@ fun NowPlayingScreen(
                             }
                         }
                         MoreMenu(episode, { player.currentPosition }, onOpenEpisode, onOpenShow)
+                        }
                     }
                 }
                 // The cover rests a little smaller while paused, and springs back on play.
@@ -489,7 +506,13 @@ fun NowPlayingScreen(
                             onOpenShow,
                         )
                         val current = episode?.episode
-                        IconToggleButton(
+                        if (IS_NOTHING_SKIN) NothingToolbarAction(
+                            if (current?.played == true) AppIcons.CheckCircleFilled else AppIcons.CheckCircle,
+                            stringResource(R.string.mark_played), {},
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 6.dp),
+                            enabled = current != null, checked = current?.played == true,
+                            onCheckedChange = { played -> current?.let { haptics.toggle(played); actions.setPlayed(it.id, played) } },
+                        ) else IconToggleButton(
                             checked = current?.played == true,
                             onCheckedChange = { played -> current?.let { haptics.toggle(played); actions.setPlayed(it.id, played) } },
                             enabled = current != null,
@@ -652,7 +675,8 @@ private fun MoreMenu(episode: EpisodeWithShow?, position: () -> Long, onOpenEpis
     val downloads = LocalDownloads.current
     val haptics = rememberHaptics()
     Box {
-        IconButton(onClick = { open = true }, enabled = episode != null, shapes = IconButtonDefaults.shapes()) {
+        if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.MoreVert, stringResource(R.string.more_options), { open = true }, enabled = episode != null)
+        else IconButton(onClick = { open = true }, enabled = episode != null, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(AppIcons.MoreVert), contentDescription = stringResource(R.string.more_options))
         }
         if (episode != null) {
@@ -876,9 +900,9 @@ private fun ChapterButtons(title: String, onPrevious: () -> Unit, onNext: (() ->
     if (IS_NOTHING_SKIN) {
         Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            NothingIconAction(AppIcons.ChevronLeft, stringResource(R.string.previous_chapter), { haptics.press(); onPrevious() })
-            AppButton(title, onChapters, Modifier.weight(1f), kind = ButtonKind.Secondary)
-            NothingIconAction(AppIcons.ChevronRight, stringResource(R.string.next_chapter), { haptics.press(); onNext?.invoke() }, enabled = onNext != null)
+            NothingToolbarAction(AppIcons.ChevronLeft, stringResource(R.string.previous_chapter), { haptics.press(); onPrevious() }, symbol = UiSymbol.Previous)
+            NothingChapterPill(title, onChapters, Modifier.weight(1f))
+            NothingToolbarAction(AppIcons.ChevronRight, stringResource(R.string.next_chapter), { haptics.press(); onNext?.invoke() }, enabled = onNext != null, symbol = UiSymbol.Next)
         }
         return
     }
