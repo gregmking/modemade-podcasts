@@ -1,6 +1,6 @@
 # Modemade Podcasts privacy policy
 
-Effective December 18, 2026.
+Effective December 28, 2026.
 
 Modemade Podcasts is a podcast player. It has no accounts, no ads, no analytics and no crash reporting, and the developer receives no data from it.
 
@@ -25,12 +25,12 @@ Your settings and your library (the shows you follow or have played, playback pr
 A podcast player has to use the internet. Modemade Podcasts connects only to:
 
 - **The shows you follow.** Modemade Podcasts downloads each show's feed from its publisher to check for new episodes, and streams audio, video, chapters, publisher transcripts and artwork from wherever the publisher hosts them. Like any website, those servers see your phone's IP address, and some publishers count downloads. Modemade Podcasts sends no identifier of its own. If you sign in to a private feed, Modemade Podcasts answers HTTPS Basic authentication challenges from that server for the same authentication realm. The publisher sees the credentials you provide.
-- **[Podcast Index](https://podcastindex.org), when you search.** Opening Search requests trending shows and categories. Selecting a category requests shows in that category. Directory searches send your search terms. Direct feed URLs and searches within a show, your episodes or a transcript stay out of directory queries. Podcast Index is a free, open podcast directory. It sees your search and your IP address, under its own terms at podcastindex.org.
+- **[Podcast Index](https://podcastindex.org), when directory discovery is configured and used.** Opening Search requests trending shows and categories. Selecting a category requests shows in that category. Directory searches send your search terms. Direct feed URLs and searches within a show, your episodes or a transcript stay out of directory queries. Podcast Index is a free, open podcast directory. It sees your search and your IP address, under its own terms at podcastindex.org.
 - **[GitHub](https://github.com/k2-fsa/sherpa-onnx), if you transcribe on your phone.** The first time you transcribe an episode on your device, Modemade Podcasts downloads an open-source Moonshine speech model from sherpa-onnx's GitHub releases (verified by SHA-256). Transcription itself runs entirely on your phone, and no audio or transcript text is sent anywhere.
 
 All of these connections are encrypted (HTTPS) whenever the publisher supports it. Where a show only offers an unencrypted address, Modemade Podcasts uses that, so others on the same network could see what is loaded. Private feed passwords are only ever sent over HTTPS.
 
-Modemade Podcasts doesn't send the list of shows you follow, what you listen to, or anything that identifies you to the developer or anyone else.
+Modemade Podcasts does not transmit your listening history or follow list to the developer. The publisher receives feed/media requests, and optional sharing or casting transmits the information you choose as described below.
 
 **Sharing and exporting.** Episode links, show links and OPML files can contain private access tokens provided by publishers. Check links and recipients before sharing. Shares can also include a playback time or transcript quotation if you choose. Saved Basic authentication credentials are excluded from OPML.
 
@@ -38,7 +38,7 @@ Modemade Podcasts doesn't send the list of shows you follow, what you listen to,
 
 **Android Auto**, if you use it, reads your shows, episodes, downloads and their artwork from Modemade Podcasts to show them on your car's screen. That stays between the two apps on your phone as far as Modemade Podcasts is concerned; Android Auto is Google's, under Google's privacy policy.
 
-**Send feedback** in Settings opens a new issue on GitHub in your browser, with Modemade Podcasts's version, your Android version and your phone's model filled in. Nothing is sent unless you post it, and you can edit or remove those details first.
+**Send feedback** in Settings opens a new issue on GitHub in your browser, with the app version, your Android version and your phone's model filled in. Nothing is sent unless you post it, and you can edit or remove those details first.
 
 ## Children
 

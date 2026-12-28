@@ -1,0 +1,25 @@
+# Device verification checklist
+
+This checklist is for an actual Android phone. CI unit tests and compiling the instrumented test APK do not execute these checks.
+
+## Build and install
+
+Use JDK 21, Android SDK 37.2, and the pinned submodule (`git submodule update --init --recursive`). Install separate debug variants:
+
+```sh
+./gradlew :app:installMaterialDebug :app:installNothingDebug
+```
+
+The Material and Nothing-inspired debug apps coexist with each other and Earnest, and have separate storage. Do not install unsigned release APKs over any signed app. Do not publish artifacts from these verification builds.
+
+## Shared behavior to exercise in both flavors
+
+1. First run: direct public RSS feed, subscription, refresh, follow/unfollow, show/episode detail, search and filter; optional Podcast Index discovery only with separately supplied credentials. Confirm offline/error states retain cached episodes.
+2. Play real authorized podcast audio; verify transport, progress/seek, speed, skips, trim silence, sleep timer, queue add/move/remove, resume after app restart, background and lockscreen controls, headset and notification actions.
+3. Download an episode, continue after interrupted network, play offline, remove the download and verify storage lifecycle. Check notifications and concurrent download/transcription work.
+4. Test publisher transcript/chapters, downloaded on-device speech model integrity and transcription, optional AICore availability, and long transcript/large-text control layouts.
+5. Try video/HLS and PiP, Cast when compatible hardware is available, Android Auto, and widget playback. Verify return from background/landscape, audio focus interruption and media route changes.
+6. Check export/import of a synthetic backup and OPML with no credentials. Restore is explicit, not a migration from installed Earnest.
+7. Compare both skins: light/dark, font scale 2, RTL pseudo-locale, narrow phone and landscape/tablet, keyboard, TalkBack and 48dp controls. Check all actual screen routes and error/empty states, not merely fixture screenshots.
+
+Record device/OS, app build commit, flavor, test result and any defect. Device verification status is pending until run.

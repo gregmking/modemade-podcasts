@@ -79,6 +79,15 @@ class BackupTest {
         scope.cancel()
     }
 
+    @Test fun `new exports use Modemade identity while explicit legacy files remain readable`() {
+        val snapshot = BackupContents(42L, emptyMap(), emptyList(), emptyList(), emptyList(), null, emptyList())
+        val exported = ByteArrayOutputStream().also { BackupFile.write(it, snapshot) }.toString(Charsets.UTF_8.name())
+        assertTrue(exported.contains("\"modemade-podcasts-backup\""))
+        assertEquals(snapshot, BackupFile.read(ByteArrayInputStream(exported.toByteArray())))
+        val legacy = exported.replace("modemade-podcasts-backup", "earnest-backup")
+        assertEquals(snapshot, BackupFile.read(ByteArrayInputStream(legacy.toByteArray())))
+    }
+
     @Test fun `round-trips shows, progress, saved episodes, queue, listens and settings`() = runBlocking {
         val showId = db.shows().insert(
             ShowEntity(
