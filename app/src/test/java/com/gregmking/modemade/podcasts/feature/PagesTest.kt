@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.SnackbarHostState
@@ -8,6 +9,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -20,7 +24,9 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
@@ -52,12 +58,14 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** A show's page and an episode's page, on a database with a weekly show. */
 @RunWith(RobolectricTestRunner::class)
@@ -101,7 +109,7 @@ class PagesTest {
 
     @After fun tearDown() = db.close()
 
-    private fun set(loaded: Long? = null, waitFor: String, content: @Composable () -> Unit) {
+    private fun set(loaded: Long? = null, waitFor: String, mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
         val actions = PlayerActions(
             play = { id, at -> done += "play ${ids.indexOf(id)} $at" }, togglePause = { done += "pause" }, playNew = {}, playNext = { done += "next ${ids.indexOf(it)}" },
             addToUpNext = {}, removeFromUpNext = {},
@@ -109,7 +117,7 @@ class PagesTest {
             unfollow = { done += "unfollow" },
         )
         rule.setContent {
-            EarnestTheme {
+            EarnestTheme(mode) {
                 CompositionLocalProvider(
                     LocalPlayerActions provides actions,
                     LocalNowPlaying provides NowPlaying(loaded, playing = false),
@@ -122,7 +130,7 @@ class PagesTest {
         rule.waitUntil(5_000) { rule.onAllNodesWithText(waitFor).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun showPage(id: Long = show, waitFor: String = "Mapping the old post roads") = set(waitFor = waitFor) {
+    private fun showPage(id: Long = show, waitFor: String = "Mapping the old post roads", mode: ThemeMode = ThemeMode.System) = set(waitFor = waitFor, mode = mode) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val vm = androidx.compose.runtime.remember {
             val settings = SettingsRepository(PreferenceDataStoreFactory.create { File(context.cacheDir, "pages-show-${System.nanoTime()}.preferences_pb") })
@@ -144,6 +152,25 @@ class PagesTest {
             EpisodeViewModel(id, repository, transcripts, analyzer)
         }
         EpisodeScreen(id, PaddingValues(), onBack = {}, onOpenShow = { done += "show" }, onOpenTranscript = { _, _ -> done += "transcript" }, vm = vm)
+    }
+
+    /** Captures the real folded show screen from actual app ViewModel and Room fixtures. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w411dp-h914dp-420dpi")
+    fun renderActualShowLight() = renderShow(ThemeMode.Light)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w411dp-h914dp-420dpi")
+    fun renderActualShowDark() = renderShow(ThemeMode.Dark)
+
+    private fun renderShow(mode: ThemeMode) {
+        showPage(waitFor = "Paper Trail", mode = mode)
+        rule.onNodeWithText("Paper Trail").assertIsDisplayed()
+        rule.onNodeWithText("Latest").assertIsDisplayed()
+        val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-show-${mode.name.lowercase()}.png")
+        output.parentFile!!.mkdirs()
+        rule.waitForIdle()
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        assertTrue(bitmap.width > 0 && bitmap.height > 0)
+        output.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }
 
     @Test fun `a show says how often it comes out, and plays its latest`() {

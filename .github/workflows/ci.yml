@@ -28,17 +28,43 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Lint, unit tests and assemble both skins
-        run: |
-          ./gradlew :app:lintMaterialRelease :app:lintNothingRelease \
-            :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest \
-            :app:assembleMaterialDebug :app:assembleNothingDebug \
-            :app:assembleMaterialRelease :app:assembleNothingRelease \
-            :app:assembleMaterialDebugAndroidTest :app:assembleNothingDebugAndroidTest \
-            --console=plain
+      - name: Lint both release skins
+        run: ./gradlew :app:lintMaterialRelease :app:lintNothingRelease --console=plain
+
+      - name: Run original and skin-specific JVM tests
+        run: ./gradlew :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest --console=plain
+
+      - name: Build four app APKs
+        run: >-
+          ./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug
+          :app:assembleMaterialRelease :app:assembleNothingRelease --console=plain
+
+      - name: Compile device instrumentation APKs
+        run: ./gradlew :app:assembleMaterialDebugAndroidTest :app:assembleNothingDebugAndroidTest --console=plain
 
       - name: Verify APK application IDs and common release version
         run: python3 tools/check-apk-identities.py
+
+      - name: Verify host-rendered actual screen captures
+        run: |
+          python3 - <<'PYRENDER'
+          from pathlib import Path
+          for skin in ("material", "nothing"):
+              for page in ("show", "player"):
+                  for theme in ("light", "dark"):
+                      p = Path("app/build/podcast-renders") / f"{skin}-{page}-{theme}.png"
+                      assert p.is_file() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", p
+                      print(p)
+          PYRENDER
+
+      - name: Keep actual screen captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: podcasts-host-renders
+          path: app/build/podcast-renders/*.png
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Keep installable debug APKs
         if: success()
@@ -46,6 +72,25 @@ jobs:
         with:
           name: podcasts-debug-apks
           path: app/build/outputs/apk/*/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep unsigned release APKs for verification only
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: podcasts-unsigned-release-apks
+          path: app/build/outputs/apk/*/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep JVM test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: podcasts-test-results
+          path: app/build/test-results/
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Keep reports

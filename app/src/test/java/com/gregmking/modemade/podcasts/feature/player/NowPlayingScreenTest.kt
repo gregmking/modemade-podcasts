@@ -1,12 +1,16 @@
 package com.gregmking.modemade.podcasts.feature.player
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.content.Context
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,7 +29,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.PodcastRepository
@@ -61,6 +67,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -111,7 +119,7 @@ class NowPlayingScreenTest {
         db.close()
     }
 
-    private fun show() {
+    private fun show(mode: ThemeMode = ThemeMode.System) {
         val settings = SettingsRepository(PreferenceDataStoreFactory.create { files.newFile("settings.preferences_pb") })
         val podcasts = PodcastRepository(db, OkHttpClient())
         val transcripts = TranscriptRepository(db.transcripts(), OkHttpClient())
@@ -125,12 +133,31 @@ class NowPlayingScreenTest {
         )
         rule.setContent {
             CompositionLocalProvider(LocalSnackbarHostState provides remember { SnackbarHostState() }) {
-                EarnestTheme { NowPlayingScreen(player, vm, transcriptVm, onClose = { closed = true }, onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it }) }
+                EarnestTheme(mode) { NowPlayingScreen(player, vm, transcriptVm, onClose = { closed = true }, onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it }) }
             }
         }
         // Its details come from the database a moment later.
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Playing from New").fetchSemanticsNodes().isNotEmpty() }
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Leaving the inland road").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Actual production player composable with in-memory source DB and unprepared test player. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun renderActualPlayerLight() = renderPlayer(ThemeMode.Light)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun renderActualPlayerDark() = renderPlayer(ThemeMode.Dark)
+
+    private fun renderPlayer(mode: ThemeMode) {
+        show(mode)
+        rule.onNodeWithText("The long way to the harbor").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed()
+        val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-player-${mode.name.lowercase()}.png")
+        output.parentFile!!.mkdirs()
+        rule.waitForIdle()
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        assertTrue(bitmap.width > 0 && bitmap.height > 0)
+        output.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }
 
     @Test @Config(qualifiers = "w320dp-h568dp-mdpi")

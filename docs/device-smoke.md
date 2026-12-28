@@ -23,3 +23,7 @@ The Material and Nothing-inspired debug apps coexist with each other and Earnest
 7. Compare both skins: light/dark, font scale 2, RTL pseudo-locale, narrow phone and landscape/tablet, keyboard, TalkBack and 48dp controls. Check all actual screen routes and error/empty states, not merely fixture screenshots.
 
 Record device/OS, app build commit, flavor, test result and any defect. Device verification status is pending until run.
+
+## Host visual evidence
+
+CI executes the actual ShowScreen and NowPlayingScreen with in-memory Room fixtures in both flavors and light/dark modes. The eight PNGs are diagnostic host renders (not device screenshots) in the `podcasts-host-renders` artifact. No synthetic media is packaged or played. Inspect them alongside the approved shared UI showcase.
