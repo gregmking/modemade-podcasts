@@ -349,6 +349,124 @@ class PlaybackServiceTest {
         assertTrue(browser.getMediaItemAt(1).mediaMetadata.isPicked)
     }
 
+    /** Reproduce Media3 command admission before its actual queued player operation. The
+     * retry was committed, but the observer must not change indices mid-request. */
+    private fun admitQueueEditBeforeObserver() {
+        val own = androidx.media3.session.MediaSession.ControllerInfo.createTestOnlyControllerInfo(
+            context.packageName, 1, context.applicationInfo.uid, 0, 0, true, Bundle.EMPTY, true,
+        )
+        val session = service.get().onGetSession(own)!!
+        assertEquals(0, service.get().Callback().onPlayerCommandRequest(session, own, Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        repeat(5) { idle() }
+    }
+
+    @Test fun `add immediately after a cloud retry keeps both the late picked episode and new pick`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2], old), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        // Admit the edit before the observer sees the commit, then let the callback
+        // dispatcher run; this deterministically keeps the user's old visible indices.
+        admitQueueEditBeforeObserver()
+        assertEquals(listOf(ids[1], ids[2]), queue())
+        assertTrue(browser.addToUpNext(ids[0]))
+        until("both manual picks remain live and persisted") {
+            queue().toSet() == setOf(ids[1], ids[2], old, ids[0]) && queue().size == 4 &&
+                runBlocking { settings.playbackSnapshot().let { it.queue.toSet() == queue().toSet() && it.picked == setOf(old, ids[0]) } }
+        }
+        assertEquals(600_000, browser.currentPosition)
+        assertFalse(browser.playWhenReady)
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[2], null))
+        until("both picks survive selecting a different episode") {
+            browser.currentMediaItem?.episodeId == ids[2] && queue().containsAll(listOf(ids[0], old))
+        }
+    }
+
+    @Test fun `direct reorder targets the visible identity across a late commit`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == ids }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        admitQueueEditBeforeObserver()
+        assertEquals(ids, queue())
+        // Move C ahead of the visible B, not ahead of (or instead of) the unseen late pick.
+        browser.moveUpNext(ids[2], 0)
+        val wanted = listOf(ids[0], old, ids[2], ids[1])
+        until("identity-based move retains the late manual pick") {
+            queue() == wanted &&
+                runBlocking { settings.playbackSnapshot().let { it.queue == wanted && it.picked == setOf(old) } }
+        }
+        assertFalse(browser.playWhenReady)
+    }
+
+    @Test fun `direct removal targets the visible identity rather than an unseen late pick`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == ids }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        admitQueueEditBeforeObserver()
+        assertEquals(ids, queue())
+        browser.removeUpNext(ids[1])
+        val wanted = listOf(ids[0], old, ids[2])
+        until("only the requested visible identity was removed") {
+            queue() == wanted &&
+                runBlocking { settings.playbackSnapshot().let { it.queue == wanted && it.picked == setOf(old) } }
+        }
+        assertFalse(browser.playWhenReady)
+    }
+
+    @Test fun `clear up next during a late cloud commit clears the whole recovered tail`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2], old), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        val cleared = clearedItems(send(Commands.CLEAR_UP_NEXT).extras)
+        assertEquals(setOf(ids[2], old), cleared.mapNotNull { it.episodeId }.toSet())
+        assertTrue(cleared.first { it.episodeId == old }.mediaMetadata.isPicked)
+        until("clear includes the late tail") {
+            queue() == listOf(ids[1]) && runBlocking {
+                settings.playbackSnapshot().let { it.queue == listOf(ids[1]) && it.picked.isEmpty() }
+            }
+        }
+        assertFalse(browser.playWhenReady)
+        browser.restoreUpNext(cleared)
+        until("undo retains both previously cleared items and the late manual marker") {
+            queue().toSet() == setOf(ids[1], ids[2], old) && browser.upNext().first { it.episodeId == old }.mediaMetadata.isPicked
+        }
+    }
+
     @Test fun `a cloud restore that initially cannot resolve its last episode reaches an open session`() {
         val token = "retry"
         runBlocking {

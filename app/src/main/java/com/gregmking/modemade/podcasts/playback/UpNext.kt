@@ -4,6 +4,10 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import kotlinx.coroutines.guava.await
 
 /** The episodes that play after the current one, in order. */
 fun Player.upNext(): List<MediaItem> =
@@ -84,6 +88,22 @@ fun Player.clearUpNext(): List<MediaItem> {
     val cleared = upNext()
     if (cleared.isNotEmpty()) removeMediaItems(currentMediaItemIndex + 1, mediaItemCount)
     return cleared
+}
+
+/** Clear by intent rather than a possibly stale controller index range. Return exactly what
+ * the service removed, including any late restored items, so Undo is complete. */
+suspend fun Player.clearUpNextResolved(): List<MediaItem> {
+    if (this !is MediaController) return clearUpNext()
+    val result = sendCustomCommand(SessionCommand(Commands.CLEAR_UP_NEXT, Bundle.EMPTY), Bundle.EMPTY).await()
+    if (result.resultCode != SessionResult.RESULT_SUCCESS) return emptyList()
+    return clearedItems(result.extras)
+}
+
+internal fun clearedItems(extras: Bundle): List<MediaItem> {
+    val ids = extras.getLongArray(Args.CLEARED_IDS) ?: return emptyList()
+    val picked = extras.getBooleanArray(Args.CLEARED_PICKED) ?: return emptyList()
+    if (ids.size != picked.size) return emptyList()
+    return ids.indices.map { bareItem(ids[it], picked[it]) }
 }
 
 /** Puts back what [clearUpNext] took out, in the same order. */

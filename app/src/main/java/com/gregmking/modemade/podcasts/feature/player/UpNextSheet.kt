@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +59,9 @@ import com.gregmking.modemade.podcasts.core.ui.SwipeActions
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.rememberStackRowShape
 import com.gregmking.modemade.podcasts.core.ui.runningTime
-import com.gregmking.modemade.podcasts.playback.clearUpNext
+import com.gregmking.modemade.podcasts.playback.clearUpNextResolved
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import com.gregmking.modemade.podcasts.playback.episodeId
 import com.gregmking.modemade.podcasts.playback.moveUpNext
 import com.gregmking.modemade.podcasts.playback.playUpNext
@@ -98,6 +101,8 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
     LaunchedEffect(queue, dragging) { if (!dragging) shown = queue }
     // What Clear took out, to put back with Undo while the sheet is open.
     var cleared by remember { mutableStateOf(emptyList<MediaItem>()) }
+    var clearing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val stack = rememberMagneticStackState()
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
@@ -117,8 +122,17 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (shown.isNotEmpty()) {
-                TextButton(onClick = { haptics.press(); cleared = player.clearUpNext() }) { Text(stringResource(R.string.clear_up_next)) }
-            } else if (cleared.isNotEmpty()) {
+                TextButton(enabled = !clearing, onClick = {
+                    haptics.press()
+                    clearing = true
+                    scope.launch {
+                        try { cleared = player.clearUpNextResolved() }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { /* Session disconnected; no Undo for an unconfirmed edit. */ }
+                        finally { clearing = false }
+                    }
+                }) { Text(stringResource(R.string.clear_up_next)) }
+            } else if (cleared.isNotEmpty() && !clearing) {
                 TextButton(onClick = { haptics.press(); player.restoreUpNext(cleared); cleared = emptyList() }) { Text(stringResource(R.string.undo)) }
             }
         }
