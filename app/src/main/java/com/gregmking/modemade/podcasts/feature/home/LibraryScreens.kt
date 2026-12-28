@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.ui.collapsesTopBar
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import com.gregmking.modemade.podcasts.data.downloads.DownloadTask
@@ -48,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -115,7 +115,7 @@ fun SavedScreen(
             .padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
             if (IS_NOTHING_SKIN) {
                 NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
                 AppText(stringResource(R.string.saved), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
@@ -224,7 +224,7 @@ fun DownloadsScreen(
             .padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
             if (IS_NOTHING_SKIN) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)

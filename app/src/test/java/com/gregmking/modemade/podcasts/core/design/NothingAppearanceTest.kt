@@ -2,6 +2,7 @@ package com.gregmking.modemade.podcasts.core.design
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,21 @@ class NothingAppearanceTest {
     @Test fun slowerKeepsItsMinusInsteadOfAClose() {
         assertEquals(null, nothingGlyph(AppIcons.Remove))
         assertEquals(UiSymbol.Close, nothingGlyph(AppIcons.Close))
+    }
+
+    @Test fun textWithNoColorOfItsOwnIsReadableInBothThemes() {
+        assumeTrue(IS_NOTHING_SKIN)
+        var mode by mutableStateOf(ThemeMode.Light)
+        var ratio = 0.0
+        rule.setContent {
+            EarnestTheme(mode) {
+                ratio = ColorUtils.calculateContrast(LocalContentColor.current.toArgb(), MaterialTheme.colorScheme.page.toArgb())
+            }
+        }
+        for (next in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+            rule.runOnIdle { mode = next }
+            rule.runOnIdle { assertTrue("$next: $ratio", ratio >= 7.0) }
+        }
     }
 
     @Test fun statsPillsAreReadableInBothThemes() {
