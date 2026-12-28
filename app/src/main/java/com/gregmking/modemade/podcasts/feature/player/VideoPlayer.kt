@@ -401,7 +401,9 @@ fun FullscreenVideoOverlay(
 
                 // Bottom seek bar + times.
                 val duration = progress.durationMs.takeIf { it > 0 } ?: metadataDurationMs ?: 0L
-                var scrub by remember { mutableStateOf<Float?>(null) }
+                val seekSession = rememberSeekSession(player)
+                val seekTarget = seekSession.target
+                var scrub by remember(seekTarget) { mutableStateOf<Float?>(null) }
                 val position = scrub?.let { (it * duration).toLong() } ?: progress.currentPositionMs
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                     if (IS_NOTHING_SKIN) {
@@ -411,17 +413,18 @@ fun FullscreenVideoOverlay(
                             AppSeekBar(
                                 position = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else null },
                                 label = stringResource(R.string.seek),
-                                onCommit = { f -> if (duration > 0 && player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) player.seekTo((f * duration).toLong()) },
-                                enabled = duration > 0 && player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM),
+                                onCommit = { f -> seekSession.commit(seekTarget, f) },
+                                enabled = seekTarget.enabled,
                                 positionLabel = { f -> resources.getString(R.string.position_of_duration, clockTime((f * duration).toLong()), clockTime(duration)) },
-                                interactionKey = player.currentMediaItem?.mediaId,
+                                interactionKey = seekTarget,
                                 onPreviewChange = { scrub = it }, onTouchChange = { scrubbing = it },
                             )
                         }
                     } else WavySeekBar(
                         progress = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else 0f },
-                        playing = !playPause.showPlay,
-                        onSeek = { f -> if (duration > 0) player.seekTo((f * duration).toLong()) },
+                        playing = videoState.playing,
+                        onSeek = { f -> seekSession.commit(seekTarget, f) },
+                        interactionKey = seekTarget, enabled = seekTarget.enabled,
                         valueText = stringResource(R.string.position_of_duration, clockTime(position), clockTime(duration)),
                         onScrub = { scrub = it },
                         onTouch = { scrubbing = it },

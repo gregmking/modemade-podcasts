@@ -41,4 +41,18 @@ class SettingsSnapshotTest {
         before.setKeepPlaying(true)
         assertEquals(true, before.snapshot.filterNotNull().first { it.keepPlaying }.keepPlaying)
     }
+    @Test fun `wallpaper colors are backed up as an explicit typed appearance choice`() = runBlocking {
+        val repo = SettingsRepository(store, scope)
+        assertEquals(false, repo.nothingWallpaperColors.first())
+        repo.setNothingWallpaperColors(true)
+        val backup = repo.choices()
+        assertEquals(true, backup["nothing_wallpaper_colors"])
+        repo.setNothingWallpaperColors(false)
+        repo.restoreChoices(backup)
+        assertEquals(true, repo.nothingWallpaperColors.first())
+        repo.restoreChoices(mapOf("nothing_wallpaper_colors" to "false"))
+        assertEquals(true, repo.nothingWallpaperColors.first())
+        repo.restoreChoices(mapOf("nothing_wallpaper_colors" to false))
+        assertEquals(false, repo.nothingWallpaperColors.first())
+    }
 }

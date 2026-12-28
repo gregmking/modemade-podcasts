@@ -11,6 +11,7 @@ import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.ListenSessionEntity
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
+import com.gregmking.modemade.podcasts.settings.PlaybackSnapshot
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,11 +19,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.File
+import java.nio.charset.CodingErrorAction
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,7 +48,8 @@ data class BackupEpisodeState(
     val savedAt: Long?,
 )
 
-data class BackupQueueRef(val feedUrl: String, val guid: String)
+/** [picked] is present on queue entries in new exports; old v1 files lack it. */
+data class BackupQueueRef(val feedUrl: String, val guid: String, val picked: Boolean? = null)
 
 data class BackupListen(
     val playedAt: Long,
@@ -79,7 +83,12 @@ object BackupFile {
     const val MIME = "application/json"
 
     fun write(out: OutputStream, b: BackupContents) {
-        JsonWriter(out.bufferedWriter()).use { w ->
+        val limits = BackupLimits()
+        require(b.shows.size <= limits.shows && b.episodes.size <= limits.episodes &&
+            b.queue.size <= limits.queue && b.listens.size <= limits.listens && b.settings.size <= limits.fields) {
+            "Library exceeds portable backup record limits"
+        }
+        JsonWriter(BackupLimitedOutput(out, limits).bufferedWriter()).use { w ->
             w.setIndent("  ")
             w.beginObject()
             w.name("format").value(FORMAT)
@@ -122,7 +131,9 @@ object BackupFile {
             w.endArray()
             w.name("queue").beginArray()
             for (q in b.queue) {
-                w.beginObject().name("feedUrl").value(q.feedUrl).name("guid").value(q.guid).endObject()
+                w.beginObject().name("feedUrl").value(q.feedUrl).name("guid").value(q.guid)
+                q.picked?.let { w.name("picked").value(it) }
+                w.endObject()
             }
             w.endArray()
             b.lastEpisode?.let { last ->
@@ -149,55 +160,89 @@ object BackupFile {
         }
     }
 
-    fun read(input: InputStream): BackupContents = JsonReader(input.bufferedReader()).use { r ->
-        var format: String? = null
-        var version = 0
-        var createdAt = 0L
-        var settings: Map<String, Any> = emptyMap()
-        val shows = mutableListOf<BackupShow>()
-        val episodes = mutableListOf<BackupEpisodeState>()
-        val queue = mutableListOf<BackupQueueRef>()
-        var lastEpisode: BackupQueueRef? = null
-        val listens = mutableListOf<BackupListen>()
-        r.beginObject()
-        while (r.hasNext()) {
-            when (r.nextName()) {
-                "format" -> format = r.nextString()
-                "version" -> version = r.nextInt()
-                "createdAt" -> createdAt = r.nextLong()
-                "settings" -> settings = readSettings(r)
-                "shows" -> r.array { readShow(r)?.let(shows::add) }
-                "otherShows" -> r.array { readShow(r)?.let { shows.add(it.copy(followed = false)) } }
-                "episodes" -> r.array { readEpisode(r)?.let(episodes::add) }
-                "queue" -> r.array { readQueueRef(r)?.let(queue::add) }
-                "lastEpisode" -> lastEpisode = if (r.peek() == JsonToken.NULL) { r.nextNull(); null } else readQueueRef(r)
-                "listens" -> r.array { readListen(r)?.let(listens::add) }
-                else -> r.skipValue()
-            }
-        }
-        r.endObject()
-        require((format == FORMAT || format == "earnest-backup") && version in 1..VERSION) { "Not a Modemade Podcasts or Earnest backup" }
-        BackupContents(createdAt, settings, shows, episodes, queue, lastEpisode, listens)
-    }
+    fun read(input: InputStream): BackupContents = read(input, BackupLimits())
 
-    private inline fun JsonReader.array(each: () -> Unit) {
+    internal fun read(input: InputStream, limits: BackupLimits): BackupContents =
+        JsonReader(InputStreamReader(
+            BackupLimitedInput(input, limits),
+            Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT),
+        ).buffered()).use { r ->
+            var format: String? = null
+            var version = 0
+            var createdAt = 0L
+            var settings: Map<String, Any> = emptyMap()
+            val shows = mutableListOf<BackupShow>()
+            val episodes = mutableListOf<BackupEpisodeState>()
+            val queue = mutableListOf<BackupQueueRef>()
+            var lastEpisode: BackupQueueRef? = null
+            val listens = mutableListOf<BackupListen>()
+            r.beginObject()
+            var fields = 0
+            while (r.hasNext()) {
+                require(++fields <= limits.fields) { "Too many backup fields" }
+                when (r.nextName()) {
+                    "format" -> format = r.nextString()
+                    "version" -> version = r.nextInt()
+                    "createdAt" -> createdAt = r.nextLong()
+                    "settings" -> settings = readSettings(r, limits)
+                    "shows" -> r.array(limits.shows) {
+                        require(shows.size < limits.shows) { "Too many backup shows" }
+                        shows.add(requireNotNull(readShow(r)) { "Missing show identity" })
+                    }
+                    "otherShows" -> r.array(limits.shows) {
+                        require(shows.size < limits.shows) { "Too many backup shows" }
+                        shows.add(requireNotNull(readShow(r)) { "Missing show identity" }.copy(followed = false))
+                    }
+                    "episodes" -> r.array(limits.episodes) {
+                        require(episodes.size < limits.episodes) { "Too many backup episode states" }
+                        episodes.add(requireNotNull(readEpisode(r)) { "Missing episode identity" })
+                    }
+                    "queue" -> r.array(limits.queue) {
+                        require(queue.size < limits.queue) { "Too many backup queue entries" }
+                        queue.add(requireNotNull(readQueueRef(r)) { "Missing queue identity" })
+                    }
+                    "lastEpisode" -> lastEpisode = if (r.peek() == JsonToken.NULL) { r.nextNull(); null }
+                        else requireNotNull(readQueueRef(r)) { "Missing last episode identity" }
+                    "listens" -> r.array(limits.listens) {
+                        require(listens.size < limits.listens) { "Too many backup listens" }
+                        listens.add(requireNotNull(readListen(r)) { "Missing listen timestamp" })
+                    }
+                    else -> r.skipValue()
+                }
+            }
+            r.endObject()
+            // Do not accept a valid prefix with unread garbage or oversized trailing whitespace.
+            require(r.peek() == JsonToken.END_DOCUMENT) { "Trailing data in backup" }
+            require((format == FORMAT || format == "earnest-backup") && version in 1..VERSION) { "Not a Modemade Podcasts or Earnest backup" }
+            BackupContents(createdAt, settings, shows, episodes, queue, lastEpisode, listens)
+        }
+
+    private inline fun JsonReader.array(limit: Int, each: () -> Unit) {
         beginArray()
-        while (hasNext()) each()
+        var count = 0
+        while (hasNext()) {
+            require(++count <= limit) { "Too many backup records" }
+            each()
+        }
         endArray()
     }
 
     private inline fun JsonReader.obj(field: (String) -> Unit) {
         beginObject()
+        var count = 0
         while (hasNext()) {
+            require(++count <= 256) { "Too many backup record fields" }
             val name = nextName()
             if (peek() == JsonToken.NULL) nextNull() else field(name)
         }
         endObject()
     }
 
-    private fun readSettings(r: JsonReader): Map<String, Any> = buildMap {
+    private fun readSettings(r: JsonReader, limits: BackupLimits): Map<String, Any> = buildMap {
         r.beginObject()
+        var count = 0
         while (r.hasNext()) {
+            require(++count <= limits.fields) { "Too many backup settings" }
             val name = r.nextName()
             when (r.peek()) {
                 JsonToken.BOOLEAN -> put(name, r.nextBoolean())
@@ -255,14 +300,16 @@ object BackupFile {
     private fun readQueueRef(r: JsonReader): BackupQueueRef? {
         var feedUrl: String? = null
         var guid: String? = null
+        var picked: Boolean? = null
         r.obj { name ->
             when (name) {
                 "feedUrl" -> feedUrl = r.nextString()
                 "guid" -> guid = r.nextString()
+                "picked" -> picked = r.nextBoolean()
                 else -> r.skipValue()
             }
         }
-        return BackupQueueRef(feedUrl ?: return null, guid ?: return null)
+        return BackupQueueRef(feedUrl ?: return null, guid ?: return null, picked)
     }
 
     private fun readListen(r: JsonReader): BackupListen? {
@@ -314,18 +361,32 @@ class Backup @Inject constructor(
 ) {
     suspend fun export(uri: Uri): BackupContents? = withContext(Dispatchers.IO) {
         val contents = collect()
-        runCatching {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { BackupFile.write(it, contents) } ?: return@runCatching null
+        // Validate the complete portable file before opening/truncating the chosen destination.
+        // The bounded temporary file is private cache data and is always removed.
+        val temp = try { File.createTempFile("library-export-", ".json", context.cacheDir) }
+            catch (_: Exception) { return@withContext null }
+        try {
+            temp.outputStream().use { BackupFile.write(it, contents) }
+            context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                temp.inputStream().use { it.copyTo(out) }
+            } ?: return@withContext null
             contents
-        }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } finally {
+            temp.delete()
+        }
     }
 
     internal suspend fun collect(): BackupContents = stats.withFinishedRows { read() }
 
     private suspend fun read(): BackupContents {
         val historyClearedAt = settings.historyClearedAt.first()
-        val queueIds = settings.queue.first()
-        val lastId = settings.lastEpisodeId.first()
+        val playback = settings.playbackSnapshot()
+        val queueIds = playback.queue
+        val lastId = playback.last
         val allIds = (queueIds + listOfNotNull(lastId)).distinct()
         val (shows, episodes, refMap, listens) = db.withTransaction {
             // Times that were cleared from History stay out of the file.
@@ -350,7 +411,7 @@ class Backup @Inject constructor(
             settings = settings.choices(),
             shows = shows,
             episodes = episodes,
-            queue = queueIds.mapNotNull(refMap::get),
+            queue = queueIds.mapNotNull { id -> refMap[id]?.copy(picked = id in playback.picked) },
             lastEpisode = lastId?.let(refMap::get),
             listens = listens,
         )
@@ -364,8 +425,11 @@ class Backup @Inject constructor(
     )
 
     suspend fun import(uri: Uri): RestoreResult? = withContext(Dispatchers.IO) {
-        val contents = runCatching { context.contentResolver.openInputStream(uri)?.use(BackupFile::read) }.getOrNull()
-            ?: return@withContext null
+        val contents = try {
+            context.contentResolver.openInputStream(uri)?.use(BackupFile::read)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) { null } ?: return@withContext null
         // A backup from before History was cleared brings back what it held then, and only that.
         val clearedAt = settings.historyClearedAt.first()
         if (contents.createdAt < clearedAt && contents.episodes.any { it.lastPlayedAt != null }) {
@@ -375,13 +439,22 @@ class Backup @Inject constructor(
         restore(contents)
     }
 
-    internal suspend fun restore(b: BackupContents): RestoreResult {
-        val gate = Semaphore(4)
+    internal suspend fun restore(b: BackupContents, cloudToken: String? = null): RestoreResult {
+        // Input parsing bounds the records before any mutation. A fixed worker pool also bounds
+        // task allocation, rather than constructing one suspended coroutine per feed.
+        val limits = BackupLimits()
+        require(b.shows.size <= limits.shows && b.episodes.size <= limits.episodes &&
+            b.queue.size <= limits.queue && b.listens.size <= limits.listens) { "Backup exceeds record limits" }
         val showResults = coroutineScope {
-            b.shows.map { show ->
+            val next = AtomicInteger()
+            val out = arrayOfNulls<Result<Long>>(b.shows.size)
+            List(minOf(4, b.shows.size)) {
                 async {
-                    gate.withPermit {
-                        try {
+                    while (true) {
+                        val index = next.getAndIncrement()
+                        if (index >= b.shows.size) break
+                        val show = b.shows[index]
+                        out[index] = try {
                             val id = podcasts.openShow(show.feedUrl)
                             val existing = db.shows().showNow(id)
                             if (show.followed) {
@@ -395,17 +468,18 @@ class Backup @Inject constructor(
                             Result.success(id)
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (e: Throwable) {
+                        } catch (e: Exception) {
                             Result.failure(e)
                         }
                     }
                 }
             }.awaitAll()
+            out.map { requireNotNull(it) }
         }
         val byResult = b.shows.zip(showResults)
         val failedFeeds = byResult.filter { it.second.isFailure }.mapTo(HashSet()) { it.first.feedUrl }
 
-        val (restoredEpisodes, missing, restoredListens, restoredQueue, restoredLast) = db.withTransaction {
+        val (restoredEpisodes, missing, restoredListens, restoredPlayback) = db.withTransaction {
             val showByFeed = HashMap<String, Long>()
             for (s in db.shows().followedNow()) showByFeed[s.feedUrl] = s.id
 
@@ -459,14 +533,21 @@ class Backup @Inject constructor(
                 val showId = showByFeed[ref.feedUrl] ?: db.shows().byAnyFeedUrl(ref.feedUrl)?.id ?: return null
                 return db.episodes().byShowAndGuid(showId, ref.guid)?.id
             }
-            val queueIds = b.queue.mapNotNull { resolveRef(it) }
+            val resolved = b.queue.mapNotNull { ref ->
+                val id = resolveRef(ref) ?: return@mapNotNull null
+                // Legacy v1 files never distinguished automatic versus manually pinned entries.
+                // Preserve all but the current episode on replacement, like the prior settings
+                // migration, rather than silently dropping potentially hand-picked episodes.
+                val current = b.lastEpisode?.let { it.feedUrl == ref.feedUrl && it.guid == ref.guid } ?: false
+                id to (ref.picked ?: !current)
+            }
             val lastId = b.lastEpisode?.let { resolveRef(it) }
-            RestoreParts(epUpdates, epMissing, newListens.size, queueIds, lastId)
+            RestoreParts(epUpdates, epMissing, newListens.size,
+                PlaybackSnapshot(resolved.map { it.first }, resolved.filter { it.second }.mapTo(HashSet()) { it.first }, lastId))
         }
 
         if (b.settings.isNotEmpty()) settings.restoreChoices(b.settings)
-        if (restoredQueue.isNotEmpty() && settings.queue.first().isEmpty()) settings.setQueue(restoredQueue)
-        if (restoredLast != null && settings.lastEpisodeId.first() == null) settings.setLastEpisodeId(restoredLast)
+        settings.restorePlayback(restoredPlayback, cloudToken)
 
         return RestoreResult(
             shows = byResult.count { it.first.followed && it.second.isSuccess },
@@ -490,7 +571,6 @@ class Backup @Inject constructor(
         val episodes: Int,
         val missing: Int,
         val listens: Int,
-        val queue: List<Long>,
-        val last: Long?,
+        val playback: PlaybackSnapshot,
     )
 }

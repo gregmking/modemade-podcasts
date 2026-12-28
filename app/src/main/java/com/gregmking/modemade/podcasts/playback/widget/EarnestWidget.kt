@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.appwidget.AppWidgetProviderInfo
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -87,36 +88,10 @@ class EarnestWidget : AppWidgetProvider() {
         }
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        val action = intent.action?.takeIf { it in ACTIONS } ?: return
-        inBackground(action) { press(context.applicationContext, action) }
-    }
-
     private fun inBackground(what: String, work: suspend () -> Unit) {
         val pending = goAsync()
         scope.launch {
             try { work() } catch (e: Exception) { Log.w(TAG, "Widget: $what failed", e) } finally { pending.finish() }
-        }
-    }
-
-    private suspend fun press(context: Context, action: String) = withContext(Dispatchers.Main) {
-        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val controller = MediaController.Builder(context, token).buildAsync().await()
-        try {
-            fun command(name: String) = controller.sendCustomCommand(SessionCommand(name, Bundle.EMPTY), Bundle.EMPTY)
-            if (controller.mediaItemCount == 0) command(Commands.RESTORE).await()
-            when (action) {
-                BACK -> controller.seekBack()
-                FORWARD -> controller.seekForward()
-                PLAY_PAUSE -> when {
-                    saved(context).first.title == null && controller.mediaItemCount == 0 -> command(Commands.PLAY_NEW).await()
-                    Util.shouldShowPlayButton(controller) -> { controller.prepare(); controller.play() }
-                    else -> controller.pause()
-                }
-            }
-        } finally {
-            controller.release()
         }
     }
 
@@ -137,9 +112,8 @@ class EarnestWidget : AppWidgetProvider() {
         internal const val PLAY_PAUSE = "com.gregmking.modemade.podcasts.widget.PLAY_PAUSE"
         internal const val BACK = "com.gregmking.modemade.podcasts.widget.BACK"
         internal const val FORWARD = "com.gregmking.modemade.podcasts.widget.FORWARD"
-        private val ACTIONS = setOf(PLAY_PAUSE, BACK, FORWARD)
 
-        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         /** Keeps [state] and shows it on every widget, and now and then in the widget picker. Not for the main thread. */
         fun updateAll(context: Context, state: WidgetState, art: File?) {
@@ -182,6 +156,8 @@ class EarnestWidget : AppWidgetProvider() {
             )
             if (set) prefs.edit { putLong(PREVIEW_AT, now) }
         }
+
+        internal fun hasSavedEpisode(context: Context): Boolean = saved(context).first.title != null
 
         /** What was last shown. Nothing plays until the service says so. */
         private fun saved(context: Context): Pair<WidgetState, File?> {
@@ -287,9 +263,89 @@ class EarnestWidget : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        internal fun button(context: Context, action: String, code: Int): PendingIntent = PendingIntent.getBroadcast(
-            context, code, Intent(context, EarnestWidget::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        internal fun button(context: Context, action: String, code: Int): PendingIntent {
+            require(WidgetAction.from(action) != null)
+            return PendingIntent.getBroadcast(
+                context, code, Intent(context, EarnestWidgetActionReceiver::class.java).setAction(action),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+    }
+}
+
+/** Only app-created widget/PiP PendingIntents reach this non-exported receiver. */
+class EarnestWidgetActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val action = WidgetAction.from(intent.action) ?: return
+        val pending = goAsync()
+        val app = context.applicationContext
+        EarnestWidget.scope.launch {
+            try {
+                press(app, action)
+            } catch (e: Exception) {
+                Log.w("EarnestWidget", "Widget action failed", e)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private suspend fun press(context: Context, action: WidgetAction) = withContext(Dispatchers.Main) {
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val controller = MediaController.Builder(context, token).buildAsync().await()
+        try {
+            executeWidgetAction(action, object : WidgetTransport {
+                override val hasMedia get() = controller.mediaItemCount > 0
+                override val hasSavedEpisode get() = EarnestWidget.hasSavedEpisode(context)
+                override val showPlay get() = Util.shouldShowPlayButton(controller)
+                private suspend fun command(name: String) {
+                    controller.sendCustomCommand(SessionCommand(name, Bundle.EMPTY), Bundle.EMPTY).await()
+                }
+                override suspend fun restore() = command(Commands.RESTORE)
+                override suspend fun playNew() = command(Commands.PLAY_NEW)
+                override fun back() = controller.seekBack()
+                override fun forward() = controller.seekForward()
+                override fun play() { controller.prepare(); controller.play() }
+                override fun pause() = controller.pause()
+            })
+        } finally {
+            controller.release()
+        }
+    }
+}
+
+internal enum class WidgetAction(val broadcast: String) {
+    PlayPause(EarnestWidget.PLAY_PAUSE), Back(EarnestWidget.BACK), Forward(EarnestWidget.FORWARD);
+
+    companion object {
+        fun from(action: String?) = entries.firstOrNull { it.broadcast == action }
+    }
+}
+
+/** Tiny session-command seam; the receiver above is the only Android entry point. */
+internal interface WidgetTransport {
+    val hasMedia: Boolean
+    val hasSavedEpisode: Boolean
+    val showPlay: Boolean
+    suspend fun restore()
+    suspend fun playNew()
+    fun back()
+    fun forward()
+    fun play()
+    fun pause()
+}
+
+internal suspend fun executeWidgetAction(action: WidgetAction, transport: WidgetTransport) {
+    // Re-read live session state after the awaited restore, as the restored item may now exist.
+    if (!transport.hasMedia) transport.restore()
+    when (action) {
+        WidgetAction.Back -> transport.back()
+        WidgetAction.Forward -> transport.forward()
+        WidgetAction.PlayPause -> when {
+            !transport.hasSavedEpisode && !transport.hasMedia -> transport.playNew()
+            transport.showPlay -> transport.play()
+            else -> transport.pause()
+        }
     }
 }
 

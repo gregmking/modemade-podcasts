@@ -465,14 +465,23 @@ class PlaybackService : MediaLibraryService() {
         return map { it.toMediaItem(picked = it.episode.id in picked) }
     }
 
+    // Only while setting the initial paused timeline; ordinary user/transport actions revoke
+    // any cloud backup lease when they change the saved playback state.
+    private var restoringPausedQueue = false
+
     /** Puts the last queue back, paused where you stopped, so the mini player shows it. */
     private suspend fun restore() {
         if (player.mediaItemCount > 0) return
         val queue = savedQueue()
         val items = queue.toSavedItems()
         if (items.isEmpty() || player.mediaItemCount > 0) return
-        player.setMediaItems(items, 0, queue.first().episode.positionMs)
-        player.prepare()
+        restoringPausedQueue = true
+        try {
+            player.setMediaItems(items, 0, queue.first().episode.positionMs)
+            player.prepare()
+        } finally {
+            restoringPausedQueue = false
+        }
     }
 
     /** An episode reached the front: pick it up where you left it, pull its publisher assets, and put it in History if it's playing. */
@@ -680,7 +689,8 @@ class PlaybackService : MediaLibraryService() {
             lastPositionMs = player.currentPosition
             lastDurationMs = player.duration
             val loaded = currentId
-            scope.launch { settings.setLastEpisodeId(loaded) }
+            val pausedRestore = restoringPausedQueue
+            scope.launch { settings.setLastEpisodeId(loaded, fromPausedRestore = pausedRestore) }
             session?.notifyChildrenChanged(CarLibrary.TAB_PROGRESS, Int.MAX_VALUE, null)
             // Set with a place of its own when it was chosen; otherwise the queue got here by itself.
             val fromQueue = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
@@ -704,7 +714,8 @@ class PlaybackService : MediaLibraryService() {
             if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
             val items = List(player.mediaItemCount) { player.getMediaItemAt(it) }
             val picked = items.filter { it.mediaMetadata.isPicked }.mapNotNull { it.episodeId }
-            scope.launch { settings.setQueue(items.mapNotNull { it.episodeId }, picked) }
+            val pausedRestore = restoringPausedQueue
+            scope.launch { settings.setQueue(items.mapNotNull { it.episodeId }, picked, fromPausedRestore = pausedRestore) }
         }
 
         override fun onPlaybackStateChanged(state: Int) {

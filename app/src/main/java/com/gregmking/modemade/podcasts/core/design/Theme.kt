@@ -10,8 +10,6 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -28,6 +26,7 @@ enum class ThemeMode { System, Light, Dark }
 @Composable
 fun EarnestTheme(
     mode: ThemeMode = ThemeMode.System,
+    nothingWallpaperColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -50,13 +49,8 @@ fun EarnestTheme(
     }
 
     if (IS_NOTHING_SKIN) {
-        val preference = remember(context.applicationContext) {
-            NothingWallpaperPreference(context.applicationContext.getSharedPreferences("nothing_appearance", android.content.Context.MODE_PRIVATE))
-        }
-        CompositionLocalProvider(LocalNothingWallpaperPreference provides preference) {
-            ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name), dynamicColor = preference.enabled) {
-                NothingCompatibilityTheme(content)
-            }
+        ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name), dynamicColor = nothingWallpaperColors) {
+            NothingCompatibilityTheme(content)
         }
         return
     }

@@ -261,4 +261,16 @@ class EpisodeAudioTest {
         assertEquals(1, most.get())
         assertFalse(File(context.cacheDir, SpeechModel.Small.folder + ".tar.bz2").exists())
     }
+
+    @Test fun simultaneousSameUrlRequestsShareOneFetchAndBoundedLocks() = runBlocking {
+        slow = false
+        val copies = (1..8).map { async(Dispatchers.IO) { audio.download(url) {} } }.awaitAll()
+        assertEquals(1, ranges.size)
+        assertEquals(1, copies.distinct().size)
+        assertArrayEquals(body, copies.first().readBytes())
+        val stripes = (1..10_000).map { audio.lockFor("https://example.com/audio?token=$it") }.toSet()
+        assertEquals(64, audio.lockStripeCount)
+        assertTrue(stripes.size <= audio.lockStripeCount)
+        assertTrue(audio.lockFor(url) === audio.lockFor(url))
+    }
 }

@@ -26,6 +26,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
+import java.util.UUID
 import java.io.FilterOutputStream
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
@@ -57,9 +59,40 @@ class LibrarySnapshot @Inject constructor(
      * addresses of the shows still to be read, one per line. Never backed up itself.
      */
     private val stateFile = File(context.noBackupFilesDir, "library-restore")
+    private val tokenFile = File(context.noBackupFilesDir, "library-restore-token")
     private val lock = Mutex()
 
-    private fun state(): String? = stateFile.takeIf { it.exists() }?.readText()
+    private fun marker(file: File): String? = try {
+        AtomicFile(file).openRead().bufferedReader().use { it.readText() }
+    } catch (_: FileNotFoundException) { null }
+
+    private fun writeMarker(file: File, value: String) {
+        val atomic = AtomicFile(file)
+        val out = atomic.startWrite()
+        try {
+            out.write(value.toByteArray(Charsets.UTF_8))
+            atomic.finishWrite(out)
+        } catch (e: Throwable) {
+            atomic.failWrite(out)
+            throw e
+        }
+    }
+
+    private fun state(): String? = marker(stateFile)
+
+    private suspend fun startPlaybackRestore(): String {
+        val token = UUID.randomUUID().toString()
+        settings.beginCloudPlaybackRestore(token)
+        writeMarker(tokenFile, token)
+        return token
+    }
+
+    private suspend fun finishRestore(token: String?) {
+        // Mark complete first, so a process death can't reactivate a finished lease.
+        writeMarker(stateFile, DONE)
+        token?.let { settings.finishCloudPlaybackRestore(it) }
+        AtomicFile(tokenFile).delete()
+    }
 
     /** Call when the app starts. True if there's a library to bring back, which takes a connection. */
     suspend fun begin(): Boolean = lock.withLock {
@@ -67,9 +100,15 @@ class LibrarySnapshot @Inject constructor(
             if (state() == null) {
                 // Restored settings bring a queue of episodes by the old phone's ids.
                 if (db.shows().count() == 0) settings.forgetQueue()
-                stateFile.writeText(if (file.exists()) PENDING else DONE)
+                if (file.exists()) {
+                    startPlaybackRestore()
+                    writeMarker(stateFile, PENDING)
+                } else finishRestore(marker(tokenFile))
             }
-            state() != DONE
+            if (state() == DONE) {
+                marker(tokenFile)?.let { settings.finishCloudPlaybackRestore(it); AtomicFile(tokenFile).delete() }
+                false
+            } else true
         }
     }
 
@@ -120,28 +159,36 @@ class LibrarySnapshot @Inject constructor(
         withContext(Dispatchers.IO) {
             val state = state()
             if (state == null || state == DONE) return@withContext true
+            // A legacy pending marker can safely reserve an empty queue once. A retry marker
+            // without a token cannot establish whether playback was edited, so stays show-only.
+            val token = marker(tokenFile) ?: if (state == PENDING) startPlaybackRestore() else null
             val saved = try {
                 GZIPInputStream(AtomicFile(file).openRead()).use(BackupFile::read)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't read the library Android restored", e)
-                stateFile.writeText(DONE)
+                finishRestore(token)
                 return@withContext true
             }
             // The settings came back by themselves.
             val wanted = saved.copy(settings = emptyMap())
-            val result = backup.restore(if (state == PENDING) wanted else wanted.onlyShows(state.lines().toSet()))
+            val retry = if (state == PENDING) wanted else wanted.onlyShows(state.lines().toSet(), retainPlayback = token != null)
+            val result = backup.restore(retry, cloudToken = token)
             val done = result.failedFeeds.isEmpty() || lastTry
-            stateFile.writeText(if (done) DONE else result.failedFeeds.joinToString("\n"))
+            if (done) finishRestore(token) else writeMarker(stateFile, result.failedFeeds.joinToString("\n"))
             done
         }
     }
 
     /** Just [feeds], once the rest is back: anything you've changed since stands. */
-    private fun BackupContents.onlyShows(feeds: Set<String>) = copy(
+    private fun BackupContents.onlyShows(feeds: Set<String>, retainPlayback: Boolean) = copy(
         shows = shows.filter { it.feedUrl in feeds },
         episodes = episodes.filter { it.feedUrl in feeds },
-        queue = emptyList(),
-        lastEpisode = null,
+        // Resolve the entire original sequence against the database now, not just this
+        // retry's feeds. The DataStore lease prevents overwriting any changed user state.
+        queue = if (retainPlayback) queue else emptyList(),
+        lastEpisode = if (retainPlayback) lastEpisode else null,
         listens = emptyList(),
     )
 

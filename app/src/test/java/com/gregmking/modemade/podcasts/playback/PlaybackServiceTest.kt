@@ -11,6 +11,12 @@ import androidx.media3.session.SessionCommand
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.util.concurrent.ListenableFuture
 import com.gregmking.modemade.podcasts.data.PodcastRepository
+import com.gregmking.modemade.podcasts.data.backup.Backup
+import com.gregmking.modemade.podcasts.data.backup.BackupContents
+import com.gregmking.modemade.podcasts.data.backup.BackupFile
+import com.gregmking.modemade.podcasts.data.backup.BackupQueueRef
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
@@ -47,6 +53,7 @@ class PlaybackServiceTest {
     @Inject lateinit var db: EarnestDatabase
     @Inject lateinit var repository: PodcastRepository
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var backup: Backup
 
     private lateinit var service: ServiceController<PlaybackService>
     private lateinit var browser: MediaBrowser
@@ -204,6 +211,28 @@ class PlaybackServiceTest {
         until("the queue") { queue() == ids + old }
         send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
         until("the picked one next") { queue() == listOf(ids[1], old, ids[2]) }
+    }
+
+    @Test fun `a restored manual pick survives selecting another episode`() {
+        val old = older()
+        stop()
+        runBlocking {
+            val refs = db.episodes().queueRefs(ids + old).associateBy { it.id }
+            fun ref(id: Long, picked: Boolean? = null): BackupQueueRef {
+                val r = refs.getValue(id)
+                return BackupQueueRef(r.feedUrl, r.guid, picked)
+            }
+            val file = BackupContents(1L, emptyMap(), emptyList(), emptyList(),
+                listOf(ref(ids[0], false), ref(ids[1], false), ref(ids[2], false), ref(old, true)),
+                ref(ids[0]), emptyList())
+            val bytes = ByteArrayOutputStream().also { BackupFile.write(it, file) }.toByteArray()
+            settings.forgetQueue()
+            backup.restore(BackupFile.read(ByteArrayInputStream(bytes)))
+            assertEquals(setOf(old), settings.pickedInQueue.first())
+        }
+        start()
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
+        until("restored manual pick, then New") { queue() == listOf(ids[1], old, ids[2]) }
     }
 
     @Test fun `Clear can be undone, and what was picked stays picked`() {

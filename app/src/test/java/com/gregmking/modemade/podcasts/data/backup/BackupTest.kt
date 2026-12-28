@@ -124,7 +124,7 @@ class BackupTest {
         assertEquals(1, parsed.episodes.size)
         assertEquals(420_000L, parsed.episodes.single().positionMs)
         assertEquals(600L, parsed.episodes.single().savedAt)
-        assertEquals(listOf(BackupQueueRef("https://example.com/feed", "ep-1")), parsed.queue)
+        assertEquals(listOf(BackupQueueRef("https://example.com/feed", "ep-1", picked = false)), parsed.queue)
         assertEquals(BackupQueueRef("https://example.com/feed", "ep-1"), parsed.lastEpisode)
         assertEquals(1, parsed.listens.size)
         assertEquals(300_000L, parsed.listens.single().msPlayed)
@@ -150,6 +150,7 @@ class BackupTest {
         assertEquals(1.5f, settings.speed.first())
         assertEquals(false, settings.skipAdButton.first())
         assertEquals(listOf(epId), settings.queue.first())
+        assertEquals(emptySet<Long>(), settings.pickedInQueue.first())
         assertEquals(epId, settings.lastEpisodeId.first())
 
         // Restoring a backup with a new listen session imports and counts it without duplicating existing ones.
@@ -283,8 +284,9 @@ class BackupTest {
         val good = "https://example.com/good"
         val slow = "https://example.com/slow"
         val a = episode(show(good, followed = true), "a", savedAt = 5L)
-        episode(show(slow, followed = true), "b", played = true, lastPlayedAt = 6L)
-        settings.setQueue(listOf(a))
+        val b = episode(show(slow, followed = true), "b", played = true, lastPlayedAt = 6L)
+        settings.setQueue(listOf(a, b), setOf(b))
+        settings.setLastEpisodeId(b)
         assertFalse(snapshot().begin())
         snapshot().save()
 
@@ -301,16 +303,110 @@ class BackupTest {
         val restored = db.episodes().byShowAndGuid(back.id, "a")!!
         assertEquals(5L, restored.savedAt)
         assertEquals(listOf(restored.id), settings.queue.first())
+        assertEquals(emptySet<Long>(), settings.pickedInQueue.first())
+        assertNull(settings.lastEpisodeId.first())
         assertNull(db.shows().byFeedUrl(slow))
 
         // Trying again is only for the show that's missing: what you've done since stands.
         db.episodes().setSaved(restored.id, null)
+        settings.setQueue(listOf(restored.id)) // identical service save must not revoke cloud lease
+        settings.setQueue(emptyList(), fromPausedRestore = true) // normalized automatic loading must not revoke it either
+        settings.setLastEpisodeId(restored.id, fromPausedRestore = true)
+        assertEquals(listOf(restored.id), settings.queue.first())
+        assertNull(settings.lastEpisodeId.first())
         feeds[slow] = listOf("b")
         assertTrue(snapshot().begin())
         assertTrue(snapshot().restore(lastTry = false))
         assertNull(db.episodes().episodeNow(restored.id)!!.savedAt)
-        assertTrue(db.episodes().byShowAndGuid(db.shows().byFeedUrl(slow)!!.id, "b")!!.played)
+        val late = db.episodes().byShowAndGuid(db.shows().byFeedUrl(slow)!!.id, "b")!!
+        assertTrue(late.played)
+        assertEquals(listOf(restored.id, late.id), settings.queue.first())
+        assertEquals(setOf(late.id), settings.pickedInQueue.first())
+        assertEquals(late.id, settings.lastEpisodeId.first())
         assertFalse(snapshot().begin())
+    }
+
+    @Test fun `a cloud retry never overwrites queue or last episode changed since first attempt`() = runBlocking {
+        val good = "https://example.com/good"
+        val slow = "https://example.com/slow"
+        val a = episode(show(good, followed = true), "a")
+        val b = episode(show(slow, followed = true), "b")
+        settings.setQueue(listOf(a, b), setOf(b))
+        settings.setLastEpisodeId(b)
+        assertFalse(snapshot().begin())
+        snapshot().save()
+
+        newPhone()
+        assertTrue(snapshot().begin())
+        feeds[good] = listOf("a", "manual")
+        assertFalse(snapshot().restore(lastTry = false))
+        val goodId = db.shows().byFeedUrl(good)!!.id
+        val manual = db.episodes().byShowAndGuid(goodId, "manual")!!.id
+        settings.setQueue(listOf(manual), setOf(manual))
+        settings.setLastEpisodeId(manual)
+        feeds[slow] = listOf("b")
+        assertTrue(snapshot().restore(lastTry = false))
+        assertEquals(listOf(manual), settings.queue.first())
+        assertEquals(setOf(manual), settings.pickedInQueue.first())
+        assertEquals(manual, settings.lastEpisodeId.first())
+    }
+
+    @Test fun `manual picks round trip and old files conservatively preserve noncurrent entries`() = runBlocking {
+        val url = "https://example.com/feed"
+        val id = show(url, followed = true)
+        val current = episode(id, "current")
+        val auto = episode(id, "auto")
+        val manual = episode(id, "manual")
+        settings.setQueue(listOf(current, auto, manual), setOf(manual))
+        settings.setLastEpisodeId(current)
+        val b = reread(backup.collect())
+        assertEquals(listOf(false, false, true), b.queue.map { it.picked })
+        settings.forgetQueue()
+        backup.restore(b)
+        assertEquals(listOf(current, auto, manual), settings.queue.first())
+        assertEquals(setOf(manual), settings.pickedInQueue.first())
+        assertEquals(current, settings.lastEpisodeId.first())
+
+        settings.forgetQueue()
+        backup.restore(reread(b.copy(queue = b.queue.map { it.copy(picked = null) })))
+        assertEquals(setOf(auto, manual), settings.pickedInQueue.first())
+    }
+
+    @Test fun `backup parser verifies exact decoded byte limit and the entire document`() {
+        val json = """{"format":"modemade-podcasts-backup","version":1,"createdAt":42}"""
+        val bytes = json.toByteArray()
+        assertEquals(42L, BackupFile.read(ByteArrayInputStream(bytes), BackupLimits(bytes = bytes.size)).createdAt)
+        assertTrue(runCatching {
+            BackupFile.read(ByteArrayInputStream((json + " ").toByteArray()), BackupLimits(bytes = bytes.size))
+        }.isFailure)
+        assertTrue(runCatching { BackupFile.read(ByteArrayInputStream((json + "{}").toByteArray())) }.isFailure)
+    }
+
+    @Test fun `backup parser bounds records unknown fields and depth before restore`() {
+        val prefix = """{"format":"modemade-podcasts-backup","version":1,"""
+        val record = """{"feedUrl":"https://example.com/feed","title":"Show"}"""
+        val two = prefix + """"shows":[$record,$record]}"""
+        assertEquals(2, BackupFile.read(ByteArrayInputStream(two.toByteArray()), BackupLimits(shows = 2)).shows.size)
+        assertTrue(runCatching { BackupFile.read(ByteArrayInputStream(two.toByteArray()), BackupLimits(shows = 1)) }.isFailure)
+        val giant = prefix + """"unknown":"${"x".repeat(65)}"}"""
+        assertTrue(runCatching { BackupFile.read(ByteArrayInputStream(giant.toByteArray()), BackupLimits(valueBytes = 64)) }.isFailure)
+        val nested = prefix + """"unknown":[[[[0]]]]}"""
+        assertTrue(runCatching { BackupFile.read(ByteArrayInputStream(nested.toByteArray()), BackupLimits(depth = 3)) }.isFailure)
+    }
+
+    @Test fun `oversized backup cannot follow shows or change local state from its valid prefix`() = runBlocking {
+        val existing = show("https://example.com/existing", followed = true)
+        val saved = episode(existing, "saved", savedAt = 9L)
+        val newFeed = "https://example.com/new"
+        feeds[newFeed] = listOf("new")
+        settings.setQueue(listOf(saved), setOf(saved))
+        val file = temp.newFile()
+        file.writeText("""{"format":"modemade-podcasts-backup","version":1,"shows":[{"feedUrl":"$newFeed","title":"New"}],"unknown":"${"x".repeat(128 * 1024 + 1)}"}""")
+        assertNull(backup.import(Uri.fromFile(file)))
+        assertNull(db.shows().byFeedUrl(newFeed))
+        assertEquals(9L, db.episodes().episodeNow(saved)!!.savedAt)
+        assertEquals(listOf(saved), settings.queue.first())
+        assertEquals(setOf(saved), settings.pickedInQueue.first())
     }
 
     @Test fun `updating Earnest isn't taken for a new phone`() = runBlocking {

@@ -42,6 +42,7 @@ class SettingsRepository @Inject constructor(
         .map { prefs ->
             SettingsSnapshot(
                 themeMode = prefs.themeMode(),
+                nothingWallpaperColors = prefs[NOTHING_WALLPAPER_COLORS] ?: false,
                 speed = prefs[SPEED] ?: 1f,
                 trimSilence = prefs[TRIM_SILENCE] ?: false,
                 enhanceDialogue = prefs[ENHANCE_DIALOGUE] ?: false,
@@ -66,6 +67,10 @@ class SettingsRepository @Inject constructor(
     suspend fun setThemeMode(mode: ThemeMode) {
         store.edit { it[THEME] = mode.name }
     }
+
+    val nothingWallpaperColors: Flow<Boolean> = store.data.map { it[NOTHING_WALLPAPER_COLORS] ?: false }.distinctUntilChanged()
+
+    suspend fun setNothingWallpaperColors(enabled: Boolean) { store.edit { it[NOTHING_WALLPAPER_COLORS] = enabled } }
 
     /** How the Shows tab orders shows. */
     val showsSort: Flow<ShowsSort> = store.data.map { prefs ->
@@ -179,33 +184,46 @@ class SettingsRepository @Inject constructor(
     }
 
     /** The episodes in the player, in order, to put back when the app starts. */
-    val queue: Flow<List<Long>> = store.data
-        .map { prefs -> prefs[QUEUE].orEmpty().split(',').mapNotNull { it.toLongOrNull() } }
-        .distinctUntilChanged()
+    val queue: Flow<List<Long>> = store.data.map { it.queueIds() }.distinctUntilChanged()
 
     /** Those of [queue] put in Up next by hand, which stay there when something else is played. */
-    val pickedInQueue: Flow<Set<Long>> = store.data
-        .map { prefs ->
-            // Saved before Earnest told the two apart: what was waiting after the current episode
-            // stays, rather than vanishing the first time something else is played.
-            val picked = prefs[QUEUE_PICKED]
-                ?: return@map prefs[QUEUE].orEmpty().split(',').mapNotNullTo(HashSet()) { it.toLongOrNull() }.minus(setOfNotNull(prefs[LAST_EPISODE]))
-            picked.split(',').mapNotNullTo(HashSet()) { it.toLongOrNull() }.toSet()
-        }
-        .distinctUntilChanged()
+    val pickedInQueue: Flow<Set<Long>> = store.data.map { it.pickedIds() }.distinctUntilChanged()
 
-    suspend fun setQueue(ids: List<Long>, picked: Collection<Long> = emptyList()) {
+    private fun Preferences.queueIds() = this[QUEUE].orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+
+    private fun Preferences.pickedIds(): Set<Long> {
+        // Before Earnest recorded the distinction, preserve later entries rather than dropping them.
+        val picked = this[QUEUE_PICKED] ?: return queueIds().toSet().minus(setOfNotNull(this[LAST_EPISODE]))
+        return picked.split(',').mapNotNullTo(HashSet()) { it.toLongOrNull() }
+    }
+
+    /** All playback identities from the same DataStore snapshot, never mixing revisions. */
+    internal suspend fun playbackSnapshot(): PlaybackSnapshot = store.data.first().let {
+        PlaybackSnapshot(it.queueIds(), it.pickedIds(), it[LAST_EPISODE])
+    }
+
+    suspend fun setQueue(ids: List<Long>, picked: Collection<Long> = emptyList(), fromPausedRestore: Boolean = false) {
+        val selected = picked.toSet().intersect(ids.toSet())
         store.edit {
+            // The service may load a partially resolved cloud queue while paused. Its initial
+            // normalized timeline must not overwrite the persisted restore lease or late entries.
+            if (fromPausedRestore && it[CLOUD_QUEUE_RESTORE] != null) return@edit
+            // Persisting identical state after service restore is not a new user edit.
+            if (it.queueIds() != ids || it.pickedIds() != selected) it.remove(CLOUD_QUEUE_RESTORE)
             it[QUEUE] = ids.joinToString(",")
-            it[QUEUE_PICKED] = picked.joinToString(",")
+            it[QUEUE_PICKED] = selected.joinToString(",")
         }
     }
 
     /** The episode last in the player, to put back (paused) when the app starts. */
     val lastEpisodeId: Flow<Long?> = store.data.map { it[LAST_EPISODE] }.distinctUntilChanged()
 
-    suspend fun setLastEpisodeId(id: Long?) {
-        store.edit { if (id == null) it.remove(LAST_EPISODE) else it[LAST_EPISODE] = id }
+    suspend fun setLastEpisodeId(id: Long?, fromPausedRestore: Boolean = false) {
+        store.edit {
+            if (fromPausedRestore && it[CLOUD_LAST_RESTORE] != null) return@edit
+            if (it[LAST_EPISODE] != id) it.remove(CLOUD_LAST_RESTORE)
+            if (id == null) it.remove(LAST_EPISODE) else it[LAST_EPISODE] = id
+        }
     }
 
     /** Empties the player's saved queue, whose episode ids mean nothing in a library that's made anew. */
@@ -214,6 +232,48 @@ class SettingsRepository @Inject constructor(
             it.remove(QUEUE)
             it.remove(QUEUE_PICKED)
             it.remove(LAST_EPISODE)
+            it.remove(CLOUD_QUEUE_RESTORE)
+            it.remove(CLOUD_LAST_RESTORE)
+        }
+    }
+
+    /** Reserve only untouched portions of playback state for an Android cloud restore attempt. */
+    internal suspend fun beginCloudPlaybackRestore(token: String) {
+        store.edit {
+            if (it.queueIds().isEmpty()) it[CLOUD_QUEUE_RESTORE] = token
+            else it.remove(CLOUD_QUEUE_RESTORE)
+            if (it[LAST_EPISODE] == null) it[CLOUD_LAST_RESTORE] = token
+            else it.remove(CLOUD_LAST_RESTORE)
+        }
+    }
+
+    /**
+     * Manual imports still fill only empty sections. Cloud retries replace only sections still
+     * leased to the same restore, so unresolved references can fill in their original positions
+     * without overriding playback changes a user made meanwhile. Atomic with normal setters.
+     */
+    internal suspend fun restorePlayback(restored: PlaybackSnapshot, cloudToken: String? = null) {
+        store.edit {
+            val queueAllowed = if (cloudToken == null) restored.queue.isNotEmpty() && it.queueIds().isEmpty()
+                else it[CLOUD_QUEUE_RESTORE] == cloudToken
+            if (queueAllowed) {
+                it[QUEUE] = restored.queue.joinToString(",")
+                it[QUEUE_PICKED] = restored.picked.intersect(restored.queue.toSet()).joinToString(",")
+                if (cloudToken == null) it.remove(CLOUD_QUEUE_RESTORE)
+            }
+            val lastAllowed = if (cloudToken == null) it[LAST_EPISODE] == null
+                else it[CLOUD_LAST_RESTORE] == cloudToken
+            if (lastAllowed && restored.last != null) {
+                it[LAST_EPISODE] = restored.last
+                if (cloudToken == null) it.remove(CLOUD_LAST_RESTORE)
+            }
+        }
+    }
+
+    internal suspend fun finishCloudPlaybackRestore(token: String) {
+        store.edit {
+            if (it[CLOUD_QUEUE_RESTORE] == token) it.remove(CLOUD_QUEUE_RESTORE)
+            if (it[CLOUD_LAST_RESTORE] == token) it.remove(CLOUD_LAST_RESTORE)
         }
     }
 
@@ -222,6 +282,7 @@ class SettingsRepository @Inject constructor(
         val p = store.data.first()
         return buildMap {
             p[THEME]?.let { put(THEME.name, it) }
+            put(NOTHING_WALLPAPER_COLORS.name, p[NOTHING_WALLPAPER_COLORS] ?: false)
             p[SPEED]?.let { put(SPEED.name, it.toDouble()) }
             p[TRIM_SILENCE]?.let { put(TRIM_SILENCE.name, it) }
             p[ENHANCE_DIALOGUE]?.let { put(ENHANCE_DIALOGUE.name, it) }
@@ -240,6 +301,7 @@ class SettingsRepository @Inject constructor(
     /** Applies settings from a backup file; unknown or out-of-range values are ignored. */
     suspend fun restoreChoices(values: Map<String, Any>) {
         store.edit { p ->
+            (values[NOTHING_WALLPAPER_COLORS.name] as? Boolean)?.let { p[NOTHING_WALLPAPER_COLORS] = it }
             (values[THEME.name] as? String)?.takeIf { n -> ThemeMode.entries.any { it.name == n } }?.let { p[THEME] = it }
             (values[SPEED.name] as? Number)?.toFloat()?.takeIf { it in 0.5f..3f }?.let { p[SPEED] = it }
             (values[TRIM_SILENCE.name] as? Boolean)?.let { p[TRIM_SILENCE] = it }
@@ -282,6 +344,10 @@ class SettingsRepository @Inject constructor(
         private val QUEUE = stringPreferencesKey("queue")
         private val QUEUE_PICKED = stringPreferencesKey("queue_picked")
         private val LAST_EPISODE = longPreferencesKey("last_episode")
+        // Transient cloud-restore leases are intentionally not included in JSON settings choices.
+        private val CLOUD_QUEUE_RESTORE = stringPreferencesKey("cloud_queue_restore")
+        private val CLOUD_LAST_RESTORE = stringPreferencesKey("cloud_last_restore")
+        private val NOTHING_WALLPAPER_COLORS = booleanPreferencesKey("nothing_wallpaper_colors")
         private val THEME = stringPreferencesKey("theme")
         private val ADS = stringPreferencesKey("ads")
         private val SKIP_AD_BUTTON = booleanPreferencesKey("skip_ad_button")
@@ -290,6 +356,8 @@ class SettingsRepository @Inject constructor(
         private val WELCOMED = booleanPreferencesKey("welcomed")
     }
 }
+
+internal data class PlaybackSnapshot(val queue: List<Long>, val picked: Set<Long>, val last: Long?)
 
 /** Orders for the Shows tab: newest episode first, by name, or most recently followed. */
 enum class ShowsSort { Recent, Title, Followed }
@@ -308,4 +376,5 @@ data class SettingsSnapshot(
     val autoDownload: Boolean = false,
     val downloadOnWifiOnly: Boolean = true,
     val removePlayedDownloads: Boolean = true,
+    val nothingWallpaperColors: Boolean = false,
 )

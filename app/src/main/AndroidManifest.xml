@@ -108,10 +108,10 @@
                 android:resource="@xml/shared_files" />
         </provider>
 
-        <!-- The home screen widget. -->
+        <!-- AppWidget lifecycle broadcasts originate from the system; no playback actions here. -->
         <receiver
             android:name=".playback.widget.EarnestWidget"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -119,6 +119,9 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
         </receiver>
+
+        <!-- Only immutable app-created widget and PiP button PendingIntents dispatch playback. -->
+        <receiver android:name=".playback.widget.EarnestWidgetActionReceiver" android:exported="false" />
 
         <!-- Playback. Exported so system media controls, Bluetooth and the resume card can reach
              it; only Earnest itself gets more than the standard controls (PlaybackService.onConnect). -->
