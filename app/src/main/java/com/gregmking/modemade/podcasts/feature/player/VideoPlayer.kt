@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.PlaybackTimeRow
 import com.gregmking.modemade.design.api.AppChoice
 import com.gregmking.modemade.design.api.AppArtworkTheme
 import com.gregmking.modemade.design.api.AppSeekBar
@@ -430,11 +431,10 @@ fun FullscreenVideoOverlay(
                         onTouch = { scrubbing = it },
                     )
                     val timeStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(clockTime(position), style = timeStyle, color = Color.White)
-                        Spacer(Modifier.weight(1f))
-                        if (duration > 0) Text("\u2212" + clockTime((duration - position).coerceAtLeast(0)), style = timeStyle, color = Color.White.copy(alpha = 0.8f))
-                    }
+                    PlaybackTimeRow(
+                        elapsed = { Text(clockTime(position), style = timeStyle, color = Color.White) },
+                        remaining = { if (duration > 0) Text("\u2212" + clockTime((duration - position).coerceAtLeast(0)), style = timeStyle, color = Color.White.copy(alpha = 0.8f)) },
+                    )
                 }
             }
         }
