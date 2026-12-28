@@ -5,6 +5,7 @@ package com.gregmking.modemade.podcasts.feature.stats
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.collapsesTopBar
 import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
 import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,7 +65,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
@@ -153,7 +153,7 @@ internal fun StatsContent(
             ),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
             if (IS_NOTHING_SKIN) {
                 NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
                 AppText(stringResource(R.string.listening), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
