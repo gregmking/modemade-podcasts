@@ -21,6 +21,7 @@ import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
+import com.gregmking.modemade.podcasts.settings.PlaybackSnapshot
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -233,6 +234,96 @@ class PlaybackServiceTest {
         start()
         send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
         until("restored manual pick, then New") { queue() == listOf(ids[1], old, ids[2]) }
+    }
+
+    @Test fun `a connected paused session receives late cloud picks before playback`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+        assertFalse(browser.playWhenReady)
+        assertEquals(600_000, browser.currentPosition)
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], old, ids[2]), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        until("late picked item appears in the already connected session") {
+            queue() == listOf(ids[1], old, ids[2]) && browser.getMediaItemAt(1).mediaMetadata.isPicked
+        }
+        assertEquals(600_000, browser.currentPosition)
+        assertFalse(browser.playWhenReady)
+        browser.play()
+        until("transport plays the reconciled queue") { browser.playWhenReady }
+        assertEquals(listOf(ids[1], old, ids[2]), queue())
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[0], null))
+        until("late manual pick survives selecting another episode") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
+        assertTrue(browser.getMediaItemAt(1).mediaMetadata.isPicked)
+    }
+
+    @Test fun `late restore never puts a cleared queue back into the live session`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+        browser.clearUpNext()
+        until("clear persists and revokes the lease") {
+            queue() == listOf(ids[1]) && runBlocking {
+                settings.playbackRestoreState.first().let { it.queueLease == null && it.playback.queue == listOf(ids[1]) }
+            }
+        }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], old, ids[2]), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        // Give the settings collector and controller a chance to handle a retry emission.
+        repeat(10) { idle() }
+        assertEquals(listOf(ids[1]), queue())
+        assertEquals(listOf(ids[1]), runBlocking { settings.queue.first() })
+        assertFalse(browser.playWhenReady)
+    }
+
+    @Test fun `selection claims a late committed pick even before the paused timeline refreshes`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], old, ids[2]), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        // No idle/wait for the service observer between the final write and selecting a different episode.
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[0], null))
+        until("the latest saved pick and New") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
+        assertTrue(browser.getMediaItemAt(1).mediaMetadata.isPicked)
+    }
+
+    @Test fun `a cloud restore that initially cannot resolve its last episode reaches an open session`() {
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[2]), setOf(ids[2]), null), token)
+        }
+        send(Commands.RESTORE)
+        assertEquals(emptyList<Long>(), queue())
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), setOf(ids[2]), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        until("a late last episode hydrates without reconnecting") { queue() == listOf(ids[1], ids[2]) }
+        assertFalse(browser.playWhenReady)
+        assertEquals(600_000, browser.currentPosition)
     }
 
     @Test fun `Clear can be undone, and what was picked stays picked`() {
