@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.AppSlider
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -97,6 +101,28 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
     if (max <= min) return
 
     val haptics = rememberHaptics()
+    if (IS_NOTHING_SKIN) {
+        // Volume is a continuous setting; the shared slider emits each changed fraction. The
+        // device/local receiver and Media3 device listener above remain the sole source of truth.
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AppSymbol(UiSymbol.Volume, modifier = Modifier.size(22.dp))
+            AppSlider((volume - min).toFloat() / (max - min), stringResource(R.string.volume), { fraction ->
+                val step = (min + fraction * (max - min)).roundToInt().coerceIn(min, max)
+                if (step != volume) {
+                    haptics.scrubTick()
+                    if (isRemote) {
+                        remoteVolume = step
+                        remoteMuted = step <= min
+                        player?.setDeviceVolume(step, 0)
+                    } else {
+                        localVolume = step
+                        audio.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0)
+                    }
+                }
+            }, modifier = Modifier.weight(1f))
+        }
+        return
+    }
     var dragging by remember(isRemote) { mutableStateOf<Float?>(null) }
     // Critically damped so pressing hardware Volume Down to mute never bounces off zero.
     val animatedVolume by animateFloatAsState(volume.toFloat(), Motion.fade(), label = "volume")

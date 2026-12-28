@@ -38,7 +38,7 @@ internal fun NothingCompatibilityTheme(content: @Composable () -> Unit) {
         surface = c.page, onSurface = c.onPage,
         surfaceVariant = c.raised, onSurfaceVariant = c.secondaryText,
         surfaceTint = c.surface, inverseSurface = c.selected, inverseOnSurface = c.onSelected,
-        error = c.error, onError = c.onAccent,
+        error = c.error, onError = if (dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White,
         errorContainer = c.raised, onErrorContainer = c.error,
         outline = c.outline, outlineVariant = c.outline.copy(alpha = .28f),
         surfaceBright = c.surface, surfaceDim = c.page,

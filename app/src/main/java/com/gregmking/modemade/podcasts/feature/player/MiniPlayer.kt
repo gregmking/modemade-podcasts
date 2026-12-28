@@ -1,5 +1,10 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.AppMiniPlayer
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -103,6 +108,47 @@ fun MiniPlayer(
     val seed = rememberCoverSeed(artUrl)
     val playPause = rememberPlayPauseButtonState(player)
     val haptics = rememberHaptics()
+    if (IS_NOTHING_SKIN && playPause.isEnabled) {
+        AnimatedVisibility(
+            visible = item.mediaItem != null,
+            enter = expandVertically(Motion.surface(), expandFrom = Alignment.Top) + fadeIn(Motion.fade()),
+            exit = shrinkVertically(Motion.surface(), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade()),
+        ) {
+            // Retain the reserved mini-player height beneath the expanded player, just as Pixel.
+            Box(modifier.fillMaxWidth().heightIn(min = 76.dp)) {
+                AnimatedVisibility(visible = !expanded, enter = fadeIn(), exit = fadeOut()) {
+                    val progress = rememberProgressStateWithTickCount(player, totalTickCount = 300)
+                    val minutesLeft by remember(progress, metadata) {
+                        derivedStateOf {
+                            val duration = player.duration.takeIf { it > 0 } ?: metadata.durationMs ?: 0L
+                            (duration * (1f - progress.currentPositionProgress.coerceIn(0f, 1f)) / 60_000f).roundToInt()
+                        }
+                    }
+                    val ad by remember(progress, metadata, ads) {
+                        derivedStateOf {
+                            val duration = player.duration.takeIf { it > 0 } ?: metadata.durationMs ?: 0L
+                            val at = (duration * progress.currentPositionProgress.coerceIn(0f, 1f)).toLong()
+                            ads.firstOrNull { at in it }
+                        }
+                    }
+                    val show = metadata.artist?.toString().orEmpty()
+                    val title = metadata.title?.toString().orEmpty()
+                    val subtitle = if (minutesLeft > 0) stringResource(R.string.show_and_date, show,
+                        stringResource(R.string.time_left, runningTime(minutesLeft * 60_000L))) else show
+                    AppMiniPlayer(title, subtitle, artwork = { Artwork(artUrl, 44.dp) },
+                        playing = !playPause.showPlay,
+                        toggleLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
+                        openLabel = stringResource(R.string.now_playing),
+                        onToggle = { haptics.press(); playPause.onClick() }, onOpen = onOpen,
+                        progress = { progress.currentPositionProgress },
+                        extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad),
+                            { haptics.press(); onSkipAd(detected) }, icon = { NothingGlyph(AppIcons.AdOff) }) },
+                        interactionKey = item.mediaItem?.mediaId)
+                }
+            }
+        }
+        return
+    }
     // Swipe up opens Now Playing: the card lifts a little with resistance and ticks at the
     // point where letting go will open it.
     val scope = rememberCoroutineScope()
@@ -145,13 +191,13 @@ fun MiniPlayer(
                     val c = MaterialTheme.colorScheme
                     // Artwork containers can be mid-tones, where the scheme's on-color reads weakly:
                     // keep its tint but at Material's text contrast.
-                    val titleColor = remember(c) { readableOn(c.primaryContainer, c.onPrimaryContainer, TEXT_RATIO) }
-                    val showColor = remember(c) { readableOn(c.primaryContainer, c.onPrimaryContainer, SECONDARY_TEXT_RATIO) }
-                    val progressColor = remember(c) { readableOn(c.primaryContainer, c.primary, SECONDARY_TEXT_RATIO) }
+                    val titleColor = remember(c) { if (IS_NOTHING_SKIN) c.onSurface else readableOn(c.primaryContainer, c.onPrimaryContainer, TEXT_RATIO) }
+                    val showColor = remember(c) { if (IS_NOTHING_SKIN) c.onSurfaceVariant else readableOn(c.primaryContainer, c.onPrimaryContainer, SECONDARY_TEXT_RATIO) }
+                    val progressColor = remember(c) { if (IS_NOTHING_SKIN) c.primary else readableOn(c.primaryContainer, c.primary, SECONDARY_TEXT_RATIO) }
                     Surface(
                         onClick = onOpen,
-                        shape = RoundedCornerShape(22.dp),
-                        color = c.primaryContainer,
+                        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 16.dp else 22.dp),
+                        color = if (IS_NOTHING_SKIN) c.surfaceContainer else c.primaryContainer,
                         contentColor = titleColor,
                         shadowElevation = 2.dp,
                         modifier = Modifier.fillMaxWidth(),
@@ -209,7 +255,7 @@ fun MiniPlayer(
                                 FilledIconButton(
                                     onClick = { haptics.press(); playPause.onClick() },
                                     enabled = playPause.isEnabled,
-                                    shape = RoundedCornerShape(corner),
+                                    shape = if (IS_NOTHING_SKIN) CircleShape else RoundedCornerShape(corner),
                                     interactionSource = playSource,
                                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.primary, contentColor = c.onPrimary),
                                     modifier = Modifier.size(52.dp, 48.dp),

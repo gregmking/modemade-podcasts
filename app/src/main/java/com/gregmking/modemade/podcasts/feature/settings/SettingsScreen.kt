@@ -9,6 +9,8 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import com.gregmking.modemade.podcasts.core.design.LocalNothingWallpaperPreference
+import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
+import com.gregmking.modemade.podcasts.core.design.skinLicenseText
 import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
 import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
 import androidx.compose.foundation.selection.toggleable
@@ -425,9 +427,12 @@ private val Libraries = listOf(
 @Composable
 fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     var open by rememberSaveable { mutableStateOf<License?>(null) }
+    var openSkin by rememberSaveable { mutableStateOf<Int?>(null) }
+    val skinTitles = remember { skinLicenseTitles() }
     SubScreen(stringResource(R.string.licenses), contentPadding, onBack) {
-        itemsIndexed(Libraries) { i, (name, license) ->
-            SettingRow(icon = null, title = name, subtitle = license, index = i, count = Libraries.size, onClick = null)
+        val libraries = if (IS_NOTHING_SKIN) Libraries + listOf("Geist" to "SIL Open Font License 1.1", "Lucide" to "ISC / MIT") else Libraries
+        itemsIndexed(libraries) { i, (name, license) ->
+            SettingRow(icon = null, title = name, subtitle = license, index = i, count = libraries.size, onClick = null)
         }
         group(R.string.license_texts)
         License.entries.forEachIndexed { i, license ->
@@ -436,8 +441,8 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 val rotation by animateFloatAsState(if (expanded) 180f else 0f, Motion.component(), label = "license-chevron")
                 SettingRow(
                     icon = null, title = license.title, subtitle = null,
-                    index = i, count = License.entries.size,
-                    onClick = { open = if (expanded) null else license },
+                    index = i, count = License.entries.size + skinTitles.size,
+                    onClick = { openSkin = null; open = if (expanded) null else license },
                     trailing = {
                         Icon(
                             painterResource(AppIcons.KeyboardArrowDown),
@@ -453,6 +458,20 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     exit = shrinkVertically(Motion.surface()) + fadeOut(Motion.fade()),
                 ) {
                     LicenseText(license)
+                }
+            }
+        }
+        skinTitles.forEachIndexed { i, title ->
+            item(key = "skin-license-$i") {
+                val expanded = openSkin == i
+                SettingRow(icon = null, title = title, subtitle = null,
+                    index = License.entries.size + i, count = License.entries.size + skinTitles.size,
+                    onClick = { open = null; openSkin = if (expanded) null else i })
+                if (expanded) {
+                    val context = LocalContext.current
+                    val text by produceState("", i) { value = withContext(Dispatchers.IO) { skinLicenseText(context, i) } }
+                    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp))
                 }
             }
         }
