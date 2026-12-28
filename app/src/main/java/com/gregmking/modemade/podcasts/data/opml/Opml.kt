@@ -3,6 +3,7 @@ package com.gregmking.modemade.podcasts.data.opml
 import org.xmlpull.v1.XmlPullParser
 import java.io.InputStream
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 
 /** One show in an OPML file. */
@@ -75,25 +76,56 @@ object Opml {
             } || feeds.sumOf { it.url.length.toLong() + (it.title?.length ?: 0) } > MAX_BYTES) throw OpmlException()
     }
 
-    /** An OPML 2.0 file listing [feeds], as other podcast apps expect it. */
-    fun write(feeds: List<OpmlFeed>, created: String): String = buildString {
+    /** Produce a completely encoded, importer-compatible document before opening a destination. */
+    fun write(feeds: List<OpmlFeed>, created: String): String =
+        encode(feeds, created).toString(Charsets.UTF_8)
+
+    internal fun encode(feeds: List<OpmlFeed>, created: String, maxBytes: Int = MAX_BYTES): ByteArray {
+        validateFeeds(feeds)
+        if (maxBytes !in 0..MAX_BYTES) throw OpmlException()
+        if (created.length > MAX_FIELD_CHARS) throw OpmlException()
+        val out = ByteArrayOutputStream()
+        fun append(text: String) {
+            val bytes = text.toByteArray(Charsets.UTF_8)
+            if (bytes.size > maxBytes - out.size()) throw OpmlException()
+            out.write(bytes)
+        }
         append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         append("<opml version=\"2.0\">\n")
-        append("  <head>\n    <title>Modemade Podcasts subscriptions</title>\n    <dateCreated>").append(escape(created)).append("</dateCreated>\n  </head>\n")
+        append("  <head>\n    <title>Modemade Podcasts subscriptions</title>\n    <dateCreated>" + escape(created) + "</dateCreated>\n  </head>\n")
         append("  <body>\n")
         for (feed in feeds) {
+            // URLs are identities, not presentation: never silently trim, drop or change them.
+            if (feed.url.isBlank() || feed.url != feed.url.trim() || feed.url.any { it.isWhitespace() }) throw OpmlException()
             val title = escape(feed.title ?: feed.url)
-            append("    <outline type=\"rss\" text=\"").append(title).append("\" title=\"").append(title)
-                .append("\" xmlUrl=\"").append(escape(feed.url)).append("\"/>\n")
+            append("    <outline type=\"rss\" text=\"" + title + "\" title=\"" + title +
+                "\" xmlUrl=\"" + escape(feed.url) + "\"/>\n")
         }
         append("  </body>\n</opml>\n")
+        return out.toByteArray()
     }
 
     private fun attr(p: XmlPullParser, name: String): String? =
         p.getAttributeValue(null, name)?.trim()?.takeIf { it.isNotEmpty() }
 
-    private fun escape(s: String) = s
-        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
-        // Characters XML 1.0 doesn't allow at all.
-        .filter { it == '\t' || it == '\n' || it == '\r' || it >= ' ' }
+    /** XML 1.0 valid Unicode only; numeric whitespace references preserve attribute values. */
+    private fun escape(s: String): String = buildString {
+        var index = 0
+        while (index < s.length) {
+            val cp = s.codePointAt(index)
+            when (cp) {
+                0x26 -> append("&amp;")
+                0x3c -> append("&lt;")
+                0x3e -> append("&gt;")
+                0x22 -> append("&quot;")
+                0x27 -> append("&apos;")
+                0x9 -> append("&#x9;")
+                0xa -> append("&#xA;")
+                0xd -> append("&#xD;")
+                in 0x20..0xd7ff, in 0xe000..0xfffd, in 0x10000..0x10ffff -> appendCodePoint(cp)
+                else -> throw OpmlException()
+            }
+            index += Character.charCount(cp)
+        }
+    }
 }

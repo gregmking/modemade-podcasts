@@ -57,4 +57,26 @@ class OpmlTest {
         val valid = "<opml><outline xmlUrl=\"https://example.com/a\"/><outline xmlUrl=\"https://example.com/a\"/></opml>"
         assertEquals(listOf(OpmlFeed("https://example.com/a", null)), parse(valid + " ".repeat(Opml.MAX_BYTES - valid.length)))
     }
+
+    @Test fun encodedByteBoundaryCountsUnicodeAndEscaping() {
+        val feeds = listOf(OpmlFeed("https://example.com/é?a=1&b=2", "東京 & \"Écoute\" 🎧"))
+        val expected = Opml.write(feeds, "synthetic date").toByteArray(Charsets.UTF_8)
+        org.junit.Assert.assertArrayEquals(expected, Opml.encode(feeds, "synthetic date", expected.size))
+        assertThrows(OpmlException::class.java) { Opml.encode(feeds, "synthetic date", expected.size - 1) }
+        assertEquals(feeds, parse(expected.toString(Charsets.UTF_8)))
+    }
+
+    @Test fun exportRejectsLimitsRatherThanDroppingOrTruncatingFollows() {
+        assertThrows(OpmlException::class.java) {
+            Opml.write(listOf(OpmlFeed("https://example.com/a", "x".repeat(Opml.MAX_FIELD_CHARS + 1))), "date")
+        }
+        assertThrows(OpmlException::class.java) {
+            Opml.write(List(Opml.MAX_OUTLINES + 1) { OpmlFeed("https://example.com/$it", null) }, "date")
+        }
+        val costlyTitle = "界&".repeat(4_096)
+        assertThrows(OpmlException::class.java) {
+            Opml.write(List(300) { OpmlFeed("https://example.com/$it", costlyTitle) }, "date")
+        }
+        assertThrows(OpmlException::class.java) { Opml.write(listOf(OpmlFeed("https://example.com/a\u0000", null)), "date") }
+    }
 }
