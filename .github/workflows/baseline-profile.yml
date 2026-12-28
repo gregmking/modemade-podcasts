@@ -1,0 +1,64 @@
+# Generates the app's baseline and startup profiles on an Android emulator, which only a runner
+# with hardware acceleration can run. Its log ends with the profiles, compressed, so they can be
+# committed under app/src/release/generated/baselineProfiles; they're also kept as an artifact.
+# Runs when the generator changes, or by hand from the Actions tab (e.g. before a release).
+name: Baseline profile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baseline-profile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Allow the emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Generate profiles
+        run: >
+          ./gradlew :app:generateMaterialReleaseBaselineProfile :app:generateNothingReleaseBaselineProfile --console=plain
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      # The generator fails with what was on screen when a step doesn't land; show it here.
+      - name: Print test failures
+        if: failure()
+        run: find baselineprofile/build -name 'TEST-*.xml' -exec cat {} +
+
+      - name: Print profiles
+        run: |
+          for f in app/src/release/generated/baselineProfiles/*.txt; do
+            echo "=== $(basename "$f") $(wc -l < "$f") lines, sha256 $(sha256sum "$f" | cut -c1-64)"
+            gzip -9c "$f" | base64 -w 1000
+            echo "=== end"
+          done
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: baseline-profiles
+          path: |
+            app/src/release/generated/baselineProfiles/
+            baselineprofile/build/outputs/
+          retention-days: 14

@@ -1,6 +1,6 @@
 # Architecture and initial decisions
 
-Status: approved foundation plan; only build scaffolding is implemented.
+Status: full source baseline imported; both-skin builds, regression and real-device verification are tracked separately.
 
 ## App identity and build matrix
 
@@ -19,11 +19,19 @@ The wrapper, SDK and Kotlin/Compose toolchain are aligned with the Earnest v1.4.
 
 ## Shared library dependency
 
-After Modemade UI defines its API, add the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to an immutable reviewed commit, and use Gradle includeBuild with explicit dependency substitution where necessary. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
+The app includes the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to the reviewed commit 01a38746fd60f1cd587634a726df07ca840526d7, with Gradle includeBuild and explicit dependency substitution. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
+
+## Renderer boundary
+
+Both product flavors still compile one app implementation of the original repository, ViewModels, workers, playback service and data model. The Material flavor preserves the original expressive design, motion and artwork coloration. The Nothing flavor uses the shared independently implemented Nothing skin for primary navigation/header, text, grouped rows, choice/transport, mini-player, seek controls, dialogs/panels and page composition. Its default palette is monochrome/red; wallpaper color is explicit, opt-in, and stored in the typed app settings, including portable backup/restore; Material ignores the preference.
+
+A small Material compatibility theme maps the Nothing semantic tokens into composition locals required by retained specialized app UI. The app's Nothing flavor is therefore not Material3-free end to end (the shared design-nothing library itself remains Foundation-only). Deliberately retained compatibility pieces include system volume/Cast and video controls, secure authentication input, rich linked transcript/notes and directory search result widgets, pull-to-refresh, snackbar and progress controls, custom charts, magnetic/swipe/reorder/fast-scroll mechanics, and some detailed row icons or disabled-state controls. These are retained to protect app behavior and accessibility while the main surfaces are skin-specific. They are candidates for subsequent focused renderer refinement, not duplicate business implementations.
 
 ## Porting and behavior
 
-Port verified, MIT-licensed app logic and tests from the pinned Earnest v1.4.4 reference (commit 912af6a6726570c2b9c0cd25814bc62f30ea5088), preserving notices and reporting behavior differences. New repository history and app identity are intentional; do not copy old repo history, local state, binaries, private signing configuration or keys. The old app remains independently maintained. Prioritize a subscription/episode browser and Now Playing proof before full parity. See [feature parity roadmap](feature-parity.md).
+Port verified, MIT-licensed app logic and tests from the pinned Earnest v1.4.4 reference (commit 912af6a6726570c2b9c0cd25814bc62f30ea5088), preserving notices and reporting behavior differences. New repository history and app identity are intentional; do not copy old repo history, local state, private signing configuration or keys. Public, license-reviewed runtime assets are explicitly listed in NOTICE.md. The old app remains independently maintained. The complete source port preserves the original feature implementations and regression tests. Skin-specific presentation improvements must share the same data, media session and actions. See [feature parity roadmap](feature-parity.md), [backup bounds and stable queue restoration](backup-restore-bounds.md), and [OPML import bounds](opml-import-bounds.md).
+
+The media session grants private commands only to the matching application package **and UID**, full vehicle browsing/queue actions only to independently verified Android Auto, and recent-resume access to verified trusted system controllers. Other controllers retain ordinary transport but cannot set, inject, clear or reorder the playlist. Widget and PiP playback actions use non-exported receivers and immutable explicit PendingIntents.
 
 Data safety, minimal permissions, testable bounded decoding, private feed credential boundaries, reliable offline files and single session ownership are non-negotiable invariants. A later data migration/import is explicit and user-controlled, not automatic cross-app access. Scope and privacy docs must evolve with implemented features.
 

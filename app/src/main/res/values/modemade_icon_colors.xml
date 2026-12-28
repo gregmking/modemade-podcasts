@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared Modemade family background; Music uses a record, Podcasts a broadcast mic. -->
+    <color name="modemade_podcasts_icon_background">#333E54</color>
+</resources>

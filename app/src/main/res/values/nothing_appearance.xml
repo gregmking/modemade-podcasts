@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_accent">Wallpaper colors</string>
+    <string name="wallpaper_accent_summary">Use colors from your wallpaper for highlights instead of red.</string>
+</resources>

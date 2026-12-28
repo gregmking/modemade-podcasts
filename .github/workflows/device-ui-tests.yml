@@ -1,0 +1,75 @@
+# Separate device execution, not a claim of physical device verification.
+name: Emulator UI tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/device-ui-tests.yml
+      - app/src/androidTest/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-ui-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instrumentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # Same KVM setup as the source project's baseline profile workflow.
+      - name: Allow emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::Hosted runner does not expose /dev/kvm; emulator UI tests have not run."
+            exit 1
+          fi
+          ls -l /dev/kvm
+          # The disposable Actions runner has no other user workload. Apply the same udev rule
+          # directly if the existing device node wasn't updated by the trigger.
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            sudo chmod 0666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::Runner exposes /dev/kvm but the job cannot read/write it; instrumentation not run."
+            exit 1
+          fi
+
+      - name: Execute Material instrumentation on managed Pixel 6
+        run: >-
+          ./gradlew :app:pixel6Api34MaterialDebugAndroidTest --console=plain
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      - name: Execute Nothing instrumentation on managed Pixel 6
+        run: >-
+          ./gradlew :app:pixel6Api34NothingDebugAndroidTest --console=plain
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      - name: Retain managed-device reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: podcasts-emulator-ui-test-results
+          path: |
+            app/build/outputs/androidTest-results/
+            app/build/reports/androidTests/
+          if-no-files-found: warn
+          retention-days: 14

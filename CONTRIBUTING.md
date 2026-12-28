@@ -17,17 +17,17 @@ To smoke-test on Android 13 or newer:
 ./gradlew :app:installMaterialDebug :app:installNothingDebug
 ```
 
-Both debug app labels identify the respective flavor; each debug app has its own application ID/data. The placeholder displays its flavor and works in light and dark mode. Release builds are unsigned and share a single application ID, so choosing between signed release APKs later will replace that app in place, provided signing identity and upgrade-compatible version are the same. There is no release publishing workflow.
+Both debug app labels identify the respective flavor; each debug app has its own application ID/data. The app uses separate flavor names and storage. Release builds are unsigned and share a single application ID, so choosing between signed release APKs later will replace that app in place, provided signing identity and upgrade-compatible version are the same. There is no release publishing workflow.
 
 ## Project structure
 
-- app/src/main: platform host and skin-independent code (currently the placeholder).
-- app/src/material and app/src/nothing: per-flavor resources and future renderer wiring.
+- app/src/main: platform host and skin-independent code (source-ported podcast features).
+- app/src/material and app/src/nothing: per-flavor resources and skin-specific renderer wiring.
 - app/src/materialDebug and app/src/nothingDebug: debug-only launcher names.
 - app/src/test: JVM tests shared by both flavors.
 - gradle/libs.versions.toml: pinned dependencies shared with the Modemade ecosystem.
 
-Modemade UI integration is deliberately deferred until its API is established and a specific commit can be pinned via the approved Git submodule/composite build strategy.
+Initialize the pinned Modemade UI submodule with `git submodule update --init --recursive`. Gradle composite dependency substitution selects the recorded version; each flavor consumes its matching skin. Optional Podcast Index credentials may be configured locally as `podcastindex.key` and `podcastindex.secret` in untracked local.properties (or environment variables PODCASTINDEX_KEY/PODCASTINDEX_SECRET). Without them search is unavailable; direct feed and OPML flows work. Never commit credentials.
 
 Use focused branches and PRs into main. Verify each issue against the code, add regression tests, run CI on both flavors, and request independent review before merging. Report what could not be verified. Avoid duplicate skin-specific state or services, unnecessary libraries, unsupported feature claims, copied OEM assets, and app signing or release activity outside a release task.
 
