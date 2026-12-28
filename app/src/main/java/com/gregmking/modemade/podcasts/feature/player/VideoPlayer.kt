@@ -1,5 +1,13 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.AppChoice
+import com.gregmking.modemade.design.api.AppArtworkTheme
+import com.gregmking.modemade.design.api.AppSeekBar
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.Choice
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusGroup
@@ -36,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -111,6 +120,14 @@ fun AudioVideoToggle(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    if (IS_NOTHING_SKIN) {
+        AppChoice(listOf(
+            Choice(stringResource(R.string.mode_audio), icon = { AppSymbol(UiSymbol.Headphones) }),
+            Choice(stringResource(R.string.mode_video), icon = { AppSymbol(UiSymbol.Video) }),
+        ), if (isVideo) 1 else 0, { if ((it == 1) != isVideo) { haptics.tick(); onSelectVideo(it == 1) } },
+            modifier.widthIn(max = 320.dp))
+        return
+    }
     val c = MaterialTheme.colorScheme
     val colors = ToggleButtonDefaults.colors(
         containerColor = c.surfaceContainerHighest,
@@ -387,7 +404,21 @@ fun FullscreenVideoOverlay(
                 var scrub by remember { mutableStateOf<Float?>(null) }
                 val position = scrub?.let { (it * duration).toLong() } ?: progress.currentPositionMs
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    WavySeekBar(
+                    if (IS_NOTHING_SKIN) {
+                        val resources = LocalResources.current
+                        // The fullscreen video itself uses a dark backdrop even in light mode.
+                        AppArtworkTheme(seed = null, dark = true) {
+                            AppSeekBar(
+                                position = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else null },
+                                label = stringResource(R.string.seek),
+                                onCommit = { f -> if (duration > 0 && player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) player.seekTo((f * duration).toLong()) },
+                                enabled = duration > 0 && player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM),
+                                positionLabel = { f -> resources.getString(R.string.position_of_duration, clockTime((f * duration).toLong()), clockTime(duration)) },
+                                interactionKey = player.currentMediaItem?.mediaId,
+                                onPreviewChange = { scrub = it }, onTouchChange = { scrubbing = it },
+                            )
+                        }
+                    } else WavySeekBar(
                         progress = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else 0f },
                         playing = !playPause.showPlay,
                         onSeek = { f -> if (duration > 0) player.seekTo((f * duration).toLong()) },
