@@ -294,12 +294,9 @@ class PodcastRepository @Inject constructor(
         episodes.setState(before.id, before.played, before.positionMs, before.lastPlayedAt)
 
     /** Follows every show in an OPML file, a few at a time. Shows already followed count as followed. */
-    suspend fun importOpml(feeds: List<OpmlFeed>): ImportSummary = coroutineScope {
-        val gate = Semaphore(4)
-        val results = feeds.map { feed ->
-            async { gate.withPermit { runCatching { follow(feed.url) } } }
-        }.awaitAll()
-        ImportSummary(followed = results.count { it.isSuccess }, failed = results.count { it.isFailure })
+    suspend fun importOpml(feeds: List<OpmlFeed>): ImportSummary {
+        val results = importFeedsBounded(feeds) { follow(it.url) }
+        return ImportSummary(followed = results.count { it }, failed = results.count { !it })
     }
 
     /** Your followed shows as an OPML file, for another app. */
@@ -608,3 +605,30 @@ data class RefreshSummary(
 internal val serialOrder = compareBy<EpisodeEntity>(
     { it.season ?: Int.MAX_VALUE }, { it.number ?: Int.MAX_VALUE }, { it.publishedAt }, { it.id },
 )
+
+/** Four workers total, rather than one deferred per outline. Results retain input order;
+ * cancellation propagates, rather than counting as a failed subscription. */
+internal suspend fun importFeedsBounded(
+    feeds: List<OpmlFeed>,
+    follow: suspend (OpmlFeed) -> Unit,
+): List<Boolean> = coroutineScope {
+    Opml.validateFeeds(feeds)
+    val results = BooleanArray(feeds.size)
+    val workers = minOf(4, feeds.size)
+    (0 until workers).map { worker ->
+        async {
+            for (index in worker until feeds.size step workers) {
+                ensureActive()
+                results[index] = try {
+                    follow(feeds[index])
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+            }
+        }
+    }.awaitAll()
+    results.toList()
+}

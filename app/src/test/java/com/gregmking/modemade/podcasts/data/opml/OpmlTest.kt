@@ -35,4 +35,26 @@ class OpmlTest {
         assertThrows(OpmlException::class.java) { parse("<rss><channel/></rss>") }
         assertThrows(OpmlException::class.java) { parse("hello") }
     }
+
+    @Test fun rejectsOversizedTrailingBytesBeforeReturningAnyFeeds() {
+        val valid = "<opml><body><outline xmlUrl=\"https://example.com/first\"/></body></opml>"
+        assertThrows(OpmlException::class.java) { parse(valid + " ".repeat(Opml.MAX_BYTES)) }
+    }
+
+    @Test fun rejectsExcessDepthDuplicateAndFolderOutlinesAndLongFields() {
+        assertThrows(OpmlException::class.java) { parse("<opml>" + "<outline>".repeat(Opml.MAX_DEPTH) + "</outline>".repeat(Opml.MAX_DEPTH) + "</opml>") }
+        assertThrows(OpmlException::class.java) { parse("<opml>" + "<outline text=\"folder\"/>".repeat(Opml.MAX_OUTLINES + 1) + "</opml>") }
+        assertThrows(OpmlException::class.java) { parse("<opml><outline xmlUrl=\"https://example.com/a\" title=\"" + "x".repeat(Opml.MAX_FIELD_CHARS + 1) + "\"/></opml>") }
+    }
+
+    @Test fun rejectsMalformedOrNonOpmlRootAndDoctype() {
+        assertThrows(OpmlException::class.java) { parse("<opml><outline xmlUrl=\"https://example.com/a\"/>") }
+        assertThrows(OpmlException::class.java) { parse("<other><opml/></other>") }
+        assertThrows(OpmlException::class.java) { parse("<!DOCTYPE opml [<!ENTITY x 'abc'>]><opml/>") }
+    }
+
+    @Test fun exactByteBudgetAndDuplicateEntriesRemainCompatible() {
+        val valid = "<opml><outline xmlUrl=\"https://example.com/a\"/><outline xmlUrl=\"https://example.com/a\"/></opml>"
+        assertEquals(listOf(OpmlFeed("https://example.com/a", null)), parse(valid + " ".repeat(Opml.MAX_BYTES - valid.length)))
+    }
 }

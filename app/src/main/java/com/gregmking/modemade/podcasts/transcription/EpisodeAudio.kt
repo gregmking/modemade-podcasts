@@ -8,7 +8,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,7 +35,9 @@ class EpisodeAudio @Inject constructor(
     private val root get() = File(context.noBackupFilesDir, "audio")
 
     /** One download per address at a time: an offline download and a transcription share the same file. */
-    private val locks = ConcurrentHashMap<String, Mutex>()
+    private val locks = Array(64) { Mutex() }
+    internal val lockStripeCount get() = locks.size
+    internal fun lockFor(audioUrl: String): Mutex = locks[Math.floorMod(audioUrl.hashCode(), locks.size)]
 
     /** Where the copy of [audioUrl] is kept, whether or not it's there. Named by the address, so the player can find it. */
     fun file(audioUrl: String): File {
@@ -56,7 +57,7 @@ class EpisodeAudio @Inject constructor(
 
     /** Downloads [audioUrl] unless it's here already. [onProgress] gets 0 to 1 when the size is known. */
     suspend fun download(audioUrl: String, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
-        locks.getOrPut(audioUrl) { Mutex() }.withLock { downloadLocked(audioUrl, onProgress) }
+        lockFor(audioUrl).withLock { downloadLocked(audioUrl, onProgress) }
     }
 
     /**
@@ -159,7 +160,7 @@ class EpisodeAudio @Inject constructor(
 
     /** Forgets a download that was cancelled, once it has stopped. */
     suspend fun dropPartial(audioUrl: String) = withContext(Dispatchers.IO) {
-        locks.getOrPut(audioUrl) { Mutex() }.withLock { drop(file(audioUrl)) }
+        lockFor(audioUrl).withLock { drop(file(audioUrl)) }
     }
 
     /** Clears out what downloads left that nobody came back for. */
