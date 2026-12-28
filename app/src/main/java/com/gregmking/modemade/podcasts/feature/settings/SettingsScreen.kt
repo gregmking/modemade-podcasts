@@ -9,7 +9,6 @@ import com.gregmking.modemade.design.api.Choice
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.design.LocalNothingWallpaperPreference
 import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
 import com.gregmking.modemade.podcasts.core.design.skinLicenseText
 import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
@@ -271,9 +270,9 @@ fun SettingsScreen(
         }
 
         if (IS_NOTHING_SKIN) item {
-            LocalNothingWallpaperPreference.current?.let { preference ->
+            if (IS_NOTHING_SKIN) {
                 Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem) {
-                    AppToggle(stringResource(R.string.wallpaper_accent), preference.enabled, preference::set,
+                    AppToggle(stringResource(R.string.wallpaper_accent), s.nothingWallpaperColors, vm::setNothingWallpaperColors,
                         detail = stringResource(R.string.wallpaper_accent_summary))
                 }
             }

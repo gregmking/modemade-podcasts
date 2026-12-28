@@ -21,22 +21,8 @@ import org.robolectric.annotation.Config
 class NothingAppearanceTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun wallpaperAccentIsOptInAndPersists() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val prefs = context.getSharedPreferences("appearance-test", Context.MODE_PRIVATE)
-        prefs.edit().clear().commit()
-        val initial = NothingWallpaperPreference(prefs)
-        assertFalse(initial.enabled)
-        initial.set(true)
-        assertTrue(NothingWallpaperPreference(prefs).enabled)
-        initial.set(false)
-        assertFalse(NothingWallpaperPreference(prefs).enabled)
-    }
-
     @Test fun nothingArtworkDoesNotRecolorTheExistingPlayer() {
         assumeTrue(IS_NOTHING_SKIN)
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("nothing_appearance", Context.MODE_PRIVATE).edit().clear().commit()
         var base = Color.Transparent
         var artwork = Color.Transparent
         rule.setContent {

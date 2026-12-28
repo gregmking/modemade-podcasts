@@ -513,7 +513,7 @@ fun NowPlayingScreen(
                     )
                     Spacer(Modifier.height(gap / 2))
                     SeekSection(
-                        player, progress, metadata.durationMs, playing = !playPause.showPlay, chapters, onScrubbing,
+                        player, progress, metadata.durationMs, playing = active, chapters, onScrubbing,
                         onChapters = { sheet = Sheet.Chapters },
                         ads = ads,
                         onSkipAd = { haptics.press(); vm.skipAd(it) },
@@ -785,16 +785,18 @@ private fun ColumnScope.SeekSection(
 ) {
     val c = MaterialTheme.colorScheme
     val duration = progress.durationMs.takeIf { it > 0 } ?: metadataDurationMs ?: 0L
-    var scrub by remember { mutableStateOf<Float?>(null) }
+    val seekSession = rememberSeekSession(player)
+    val seekTarget = seekSession.target
+    var scrub by remember(seekTarget) { mutableStateOf<Float?>(null) }
     val position = scrub?.let { (it * duration).toLong() } ?: progress.currentPositionMs
     if (IS_NOTHING_SKIN) {
         val resources = LocalResources.current
-        val mediaIdentity = player.currentMediaItem?.mediaId
+        val mediaIdentity = seekTarget
         AppSeekBar(
             position = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else null },
             label = stringResource(R.string.seek),
-            onCommit = { f -> if (duration > 0 && player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) player.seekTo((f * duration).toLong()) },
-            enabled = duration > 0 && player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM),
+            onCommit = { f -> seekSession.commit(seekTarget, f) },
+            enabled = seekTarget.enabled,
             positionLabel = { f -> resources.getString(R.string.position_of_duration, clockTime((f * duration).toLong()), clockTime(duration)) },
             interactionKey = mediaIdentity,
             onPreviewChange = { scrub = it },
@@ -812,7 +814,8 @@ private fun ColumnScope.SeekSection(
     } else WavySeekBar(
         progress = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else 0f },
         playing = playing,
-        onSeek = { f -> if (duration > 0) player.seekTo((f * duration).toLong()) },
+        onSeek = { f -> seekSession.commit(seekTarget, f) },
+        interactionKey = seekTarget, enabled = seekTarget.enabled,
         valueText = stringResource(R.string.position_of_duration, clockTime(position), clockTime(duration)),
         onScrub = { scrub = it },
         onTouch = onScrubbing,

@@ -60,6 +60,7 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
     var localVolume by remember(audio) { mutableIntStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC)) }
     var deviceInfo by remember(player) { mutableStateOf(player?.deviceInfo ?: DeviceInfo.UNKNOWN) }
     var remoteVolume by remember(player) { mutableIntStateOf(player?.deviceVolume ?: 0) }
+    var canSetRemote by remember(player) { mutableStateOf(player?.isCommandAvailable(Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS) == true) }
     var remoteMuted by remember(player) { mutableStateOf(player?.isDeviceMuted == true) }
 
     DisposableEffect(context, audio, player) {
@@ -76,6 +77,9 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
                     remoteVolume = it.deviceVolume
                     remoteMuted = it.isDeviceMuted
                 }
+            }
+            override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
+                player?.let { deviceInfo = it.deviceInfo; canSetRemote = it.isCommandAvailable(Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS) }
             }
             override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) {
                 remoteVolume = volume
@@ -94,11 +98,11 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
         }
     }
 
-    val isRemote = player != null && deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE && deviceInfo.maxVolume > deviceInfo.minVolume
+    val isRemote = player != null && deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
     val min = if (isRemote) deviceInfo.minVolume else localMin
     val max = if (isRemote) deviceInfo.maxVolume else localMax
     val volume = if (isRemote) (if (remoteMuted) min else remoteVolume.coerceIn(min, max)) else localVolume
-    if (max <= min) return
+    if (max <= min || (isRemote && !canSetRemote)) return
 
     val haptics = rememberHaptics()
     if (IS_NOTHING_SKIN) {
@@ -108,7 +112,7 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
             AppSymbol(UiSymbol.Volume, modifier = Modifier.size(22.dp))
             AppSlider((volume - min).toFloat() / (max - min), stringResource(R.string.volume), { fraction ->
                 val step = (min + fraction * (max - min)).roundToInt().coerceIn(min, max)
-                if (step != volume) {
+                if (step != volume && volumeRouteMatches(player, isRemote)) {
                     haptics.scrubTick()
                     if (isRemote) {
                         remoteVolume = step
@@ -157,7 +161,7 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
             onValueChange = { value ->
                 dragging = value
                 val step = value.roundToInt()
-                if (step != volume) {
+                if (step != volume && volumeRouteMatches(player, isRemote)) {
                     haptics.scrubTick()
                     if (isRemote) {
                         remoteVolume = step
@@ -177,3 +181,11 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
 
 /** The system's (long-standing, unlisted) broadcast for stream volume changes. */
 private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+
+/** A route switch invalidates a held slider; remote routes never write the phone stream. */
+internal fun volumeRouteMatches(player: Player?, expectedRemote: Boolean): Boolean {
+    val info = player?.deviceInfo
+    val remote = info?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+    return remote == expectedRemote && (!remote || (info != null && info.maxVolume > info.minVolume &&
+        player?.isCommandAvailable(Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS) == true))
+}

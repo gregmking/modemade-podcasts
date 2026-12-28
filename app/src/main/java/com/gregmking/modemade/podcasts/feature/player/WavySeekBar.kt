@@ -69,8 +69,10 @@ fun WavySeekBar(
     onTouch: (Boolean) -> Unit = {},
     marks: List<Float> = emptyList(),
     highlights: List<ClosedFloatingPointRange<Float>> = emptyList(),
+    interactionKey: Any? = Unit,
+    enabled: Boolean = true,
 ) {
-    var dragging by remember { mutableStateOf<Float?>(null) }
+    var dragging by remember(interactionKey, enabled) { mutableStateOf<Float?>(null) }
     val haptics = rememberHaptics()
     // Scrubbing ticks every 5% of the track, so it feels the same on a short episode or a long one.
     var step by remember { mutableIntStateOf(-1) }
@@ -89,7 +91,7 @@ fun WavySeekBar(
     // Amplitude and phase are read only while drawing, so the moving wave redraws the bar
     // without recomposing it. The phase only runs while there's a wave to see: paused, the wave
     // flattens and then nothing ticks.
-    val waving = playing && dragging == null
+    val waving = enabled && playing && dragging == null
     val amplitude = animateFloatAsState(if (waving) 1f else 0f, Motion.color(), label = "amplitude")
     val phase = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(waving) {
@@ -105,7 +107,7 @@ fun WavySeekBar(
     }
     val path = remember { Path() }
     val cuts = remember { Path() }
-    val seek by rememberUpdatedState(onSeek)
+    val seek = onSeek
     val scrub by rememberUpdatedState(onScrub)
     val touch by rememberUpdatedState(onTouch)
     val label = stringResource(R.string.seek)
@@ -121,10 +123,13 @@ fun WavySeekBar(
             .semantics {
                 contentDescription = label
                 stateDescription = valueText
-                progressBarRangeInfo = ProgressBarRangeInfo(shown(), 0f..1f)
-                setProgress { seek(it.coerceIn(0f, 1f)); true }
+                if (enabled) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(shown(), 0f..1f)
+                    setProgress { seek(it.coerceIn(0f, 1f)); true }
+                }
             }
-            .pointerInput(Unit) {
+            .pointerInput(interactionKey, enabled) {
+                if (!enabled) return@pointerInput
                 // Reports a finger on the bar from the moment it lands until it lifts, without
                 // taking the touch, so Now Playing can hold still for the whole scrub.
                 awaitEachGesture {
@@ -139,10 +144,12 @@ fun WavySeekBar(
                     }
                 }
             }
-            .pointerInput(Unit) {
+            .pointerInput(interactionKey, enabled) {
+                if (!enabled) return@pointerInput
                 detectTapGestures { haptics.press(); seek((it.x / size.width).coerceIn(0f, 1f)) }
             }
-            .pointerInput(Unit) {
+            .pointerInput(interactionKey, enabled) {
+                if (!enabled) return@pointerInput
                 // Any direction: once a drag starts here it's a scrub, so a slightly vertical
                 // scrub never reaches Now Playing's pull-down. Only x moves the handle.
                 detectDragGestures(
