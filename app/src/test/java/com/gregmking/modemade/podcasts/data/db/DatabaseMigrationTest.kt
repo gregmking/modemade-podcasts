@@ -97,7 +97,7 @@ class DatabaseMigrationTest {
         }
     }
 
-    @Test fun `migrates v5 to v8, preserving data and adding downloads, saved, and notifications`() = runBlocking {
+    @Test fun `migrates v5 to v8, adding downloads, saved and notifications`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dbFile = File(context.cacheDir, "migration-v5-v8-test.db").apply { delete() }
         try {

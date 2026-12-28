@@ -293,7 +293,7 @@ class PlaybackServiceTest {
         assertFalse(browser.playWhenReady)
     }
 
-    @Test fun `untrusted external playlist edits are denied without revoking a pending restore`() {
+    @Test fun `untrusted playlist edits are denied, keeping a pending restore`() {
         val token = "retry"
         val old = older()
         runBlocking {
@@ -413,7 +413,7 @@ class PlaybackServiceTest {
         assertNull(runBlocking { settings.playbackRestoreState.first().restoreToken })
     }
 
-    @Test fun `selection claims a late committed pick even before the paused timeline refreshes`() {
+    @Test fun `selection claims a late pick before the timeline refreshes`() {
         val old = older()
         val token = "retry"
         runBlocking {
@@ -443,7 +443,7 @@ class PlaybackServiceTest {
         repeat(5) { idle() }
     }
 
-    @Test fun `add immediately after a cloud retry keeps both the late picked episode and new pick`() {
+    @Test fun `add right after a cloud retry keeps the late and new picks`() {
         val old = older()
         val token = "retry"
         runBlocking {
@@ -502,7 +502,7 @@ class PlaybackServiceTest {
         assertFalse(browser.playWhenReady)
     }
 
-    @Test fun `direct removal targets the visible identity rather than an unseen late pick`() {
+    @Test fun `direct removal targets the visible item, not a late pick`() {
         val old = older()
         val token = "retry"
         runBlocking {
@@ -554,7 +554,7 @@ class PlaybackServiceTest {
         }
     }
 
-    @Test fun `stale client remove and move packets act on the intended identities after observer hydrates first`() {
+    @Test fun `stale remove and move packets act on the intended identities`() {
         val old = older()
         val token = "retry"
         runBlocking {
@@ -606,7 +606,7 @@ class PlaybackServiceTest {
         until("retry still hydrates late entry") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
     }
 
-    @Test fun `semantic Add followed immediately by Play Up Next preserves both late and new picks`() {
+    @Test fun `Add then Play Up Next at once keeps both late and new picks`() {
         val old = older()
         val token = "retry"
         runBlocking {
@@ -631,7 +631,7 @@ class PlaybackServiceTest {
         }
     }
 
-    @Test fun `a cloud restore that initially cannot resolve its last episode reaches an open session`() {
+    @Test fun `a cloud restore missing its last episode reaches an open session`() {
         val token = "retry"
         runBlocking {
             settings.beginCloudPlaybackRestore(token)
@@ -715,7 +715,7 @@ class PlaybackServiceTest {
         MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(words).build()).build(),
     )
 
-    @Test fun `asking for a serial starts with the first unplayed episode and continues in order`() {
+    @Test fun `a serial starts with the first unplayed episode, in order`() {
         runBlocking {
             val show = db.shows().showNow(repository.episodeNow(ids.first())!!.showId)!!
             db.shows().update(show.copy(serial = true))
@@ -753,7 +753,7 @@ class PlaybackServiceTest {
         assertFalse(runBlocking { repository.episodeNow(ids[0])!!.played })
     }
 
-    @Test fun `playing something else keeps a paused episode's place without counting as listening`() {
+    @Test fun `playing something else keeps a paused episode's place`() {
         send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
         until("in History") { runBlocking { repository.episodeNow(ids[1])!!.lastPlayedAt != 600_000L } }
         browser.pause()

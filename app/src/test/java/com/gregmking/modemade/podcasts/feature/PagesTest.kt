@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
+import com.gregmking.modemade.podcasts.decodeImagesOnAnyComputer
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
@@ -113,6 +114,7 @@ class PagesTest {
     )
 
     @Before fun setUp() {
+        decodeImagesOnAnyComputer(ApplicationProvider.getApplicationContext())
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), EarnestDatabase::class.java).allowMainThreadQueries().build()
         repository = PodcastRepository(db, OkHttpClient())
         val now = System.currentTimeMillis()

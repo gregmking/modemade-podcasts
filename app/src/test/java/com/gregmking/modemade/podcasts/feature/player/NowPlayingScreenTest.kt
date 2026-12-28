@@ -30,6 +30,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.gregmking.modemade.podcasts.decodeImagesOnAnyComputer
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
@@ -87,6 +88,7 @@ class NowPlayingScreenTest {
     private var held = false
 
     @Before fun setUp() {
+        decodeImagesOnAnyComputer(ApplicationProvider.getApplicationContext())
         db = Room.inMemoryDatabaseBuilder(context, EarnestDatabase::class.java).allowMainThreadQueries().build()
         player = ExoPlayer.Builder(context).build()
         val show = runBlocking {
