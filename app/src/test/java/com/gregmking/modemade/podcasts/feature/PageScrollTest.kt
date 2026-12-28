@@ -1,5 +1,12 @@
 package com.gregmking.modemade.podcasts.feature
 
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import org.robolectric.annotation.GraphicsMode
+import com.gregmking.modemade.podcasts.BuildConfig
+import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import java.io.File
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
@@ -69,16 +76,25 @@ class PageScrollTest {
     @get:Rule val rule = createComposeRule()
     @get:Rule val temp = TemporaryFolder()
 
-    @Test fun yourListening() {
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun yourListening() {
         val shows = List(20) { TopShow("Show $it", 600_000, 2, null, null) }
         val summary = ListeningSummary(
             ListenTotals(sessions = 9, ms = 12_000_000, episodes = 40, shows = 20, trimmedMs = 0, adsSkippedMs = 0),
             shows, ListenPatterns.of(emptyList(), java.time.ZoneOffset.UTC), newShows = 0, range = StatsRange(0, Long.MAX_VALUE),
         )
         rule.setContent {
-            EarnestTheme { StatsContent(StatsPeriod.AllTime, summary, emptyList(), PaddingValues(), {}, {}, {}, {}) }
+            EarnestTheme(ThemeMode.Dark) { StatsContent(StatsPeriod.AllTime, summary, emptyList(), PaddingValues(), {}, {}, {}, {}) }
         }
+        fun capture(edge: String) {
+            val path = File("build/podcast-renders", "${BuildConfig.FLAVOR}-stats-$edge.png")
+            path.parentFile!!.mkdirs()
+            val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+            path.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        }
+        capture("initial")
         dragsTo("Show 19")
+        capture("end")
     }
 
     @Test fun saved() = library { repository, _ ->

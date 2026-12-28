@@ -189,7 +189,7 @@ class PagesTest {
         ShowScreen(id, PaddingValues(), onBack = {}, onOpenEpisode = {}, vm = vm)
     }
 
-    private fun episodePage(loaded: Long? = null, id: Long = ids[0], waitFor: String = "Afterword") = set(loaded, waitFor) {
+    private fun episodePage(loaded: Long? = null, id: Long = ids[0], waitFor: String = "Afterword", mode: ThemeMode = ThemeMode.System) = set(loaded, waitFor, mode) {
         val vm = androidx.compose.runtime.remember {
             val client = OkHttpClient()
             val transcripts = TranscriptRepository(db.transcripts(), client)
@@ -260,6 +260,17 @@ class PagesTest {
         rule.onNodeWithText("Hide played").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("A census taker's diary").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText("The ferry ledger").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w411dp-h914dp-420dpi")
+    fun renderDarkEpisodeWithNotes() {
+        episodePage(mode = ThemeMode.Dark)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("June Ashby", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Today · 52 min · 32 min left").assertIsDisplayed()
+        val path = File("build/podcast-renders", "${BuildConfig.FLAVOR}-episode-dark.png")
+        path.parentFile!!.mkdirs()
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        path.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }
 
     @Test fun `an episode names its show and who makes it, and its times play from there`() {

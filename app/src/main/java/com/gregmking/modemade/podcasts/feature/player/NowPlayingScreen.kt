@@ -544,7 +544,7 @@ fun NowPlayingScreen(
                         onNotAnAd = { ad -> episodeId?.let { onNotAnAd(it, ad) } },
                     )
                     Controls(player, speed, onSpeed = { sheet = Sheet.Speed }, Modifier.padding(top = gap / 2), playHeight = if (gap < 16.dp) 72.dp else 88.dp)
-                    if (IS_NOTHING_SKIN && LocalDensity.current.fontScale >= 1.3f) {
+                    if (LocalDensity.current.fontScale >= 1.3f) {
                         Column(Modifier.fillMaxWidth().padding(vertical = gap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             VolumeSlider(player = player, modifier = Modifier.fillMaxWidth())
                             OutputChip(player, Modifier.align(Alignment.End))
@@ -578,17 +578,18 @@ fun NowPlayingScreen(
                 } else {
                     // Too short for a cover (split screen): the controls alone, scrolling if they must.
                     val compact = maxHeight < COMPACT_HEIGHT
-                    val largeNothing = IS_NOTHING_SKIN && LocalDensity.current.fontScale >= 1.3f
+                    val largeText = LocalDensity.current.fontScale >= 1.3f
+                    val limitedCoverHeight = min(280.dp, maxHeight * .32f)
                     val scroll = rememberScrollState()
                     Column(
                         Modifier.widthIn(max = 560.dp).fillMaxSize()
-                            .then(if (compact || largeNothing) Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0) else Modifier),
+                            .then(if (compact || largeText) Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0) else Modifier),
                     ) {
                         Box(Modifier.padding(horizontal = 12.dp)) { topBar() }
-                        Column((if (largeNothing) Modifier.fillMaxWidth() else Modifier.weight(1f, fill = !compact)).padding(horizontal = 24.dp)) {
+                        Column((if (largeText) Modifier.fillMaxWidth() else Modifier.weight(1f, fill = !compact)).padding(horizontal = 24.dp)) {
                             // The cover takes the room the controls leave, so nothing runs off the bottom.
                             if (!compact) BoxWithConstraints(
-                                (if (largeNothing) Modifier.height(280.dp) else Modifier.weight(1f))
+                                (if (largeText) Modifier.height(limitedCoverHeight) else Modifier.weight(1f))
                                     .fillMaxWidth().padding(vertical = gap), contentAlignment = Alignment.Center) {
                                 mediaStage(min(maxWidth, maxHeight).coerceAtMost(420.dp))
                             }

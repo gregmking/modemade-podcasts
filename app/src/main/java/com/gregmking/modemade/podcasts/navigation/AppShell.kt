@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.navigation
 
+import com.gregmking.modemade.design.api.LocalPaneWidth
+import com.gregmking.modemade.design.api.libraryPaneWidth
+import androidx.compose.ui.platform.LocalDensity
 import com.gregmking.modemade.design.api.AppScaffold
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.NavDestination
@@ -327,7 +330,8 @@ fun AppShell(
     var playerCovers by remember { mutableStateOf(false) }
     // Wide windows (landscape, unfolded, tablets) get a navigation rail at the side instead of
     // the bar along the bottom.
-    val wide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val wide = LocalPaneWidth.current?.let { it >= 600.dp }
+        ?: currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
     // Page transitions: forward pages fade and grow in, back pages shrink away; during a
     // predictive back swipe the page follows the gesture.
@@ -458,14 +462,17 @@ fun AppShell(
                         )
                     }
                     entry<ShowRoute> { route ->
+                        val sidebar = rememberLazyListState()
                         BoxWithConstraints(Modifier.fillMaxSize()) {
+                            val pane = libraryPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
                             val split = showAlongsideLibrary(maxWidth, maxHeight,
                                 currentWindowAdaptiveInfoV2().windowPosture.hingeList.any { it.isSeparating })
                             Row(Modifier.fillMaxSize()) {
-                                if (split) {
-                                    Box(Modifier.width(360.dp)) {
+                                if (split && pane != null) {
+                                    Box(Modifier.width(pane)) {
                                         ShowsTab(
                                             padding,
+                                            listState = sidebar,
                                             onSettings = { push(SettingsRoute) },
                                             onFindShow = ::findShow,
                                             onOpenShow = { id ->
@@ -678,4 +685,4 @@ fun AppShell(
 
 /** Available width excludes the navigation rail. Keep the detail pane usable when resized. */
 internal fun showAlongsideLibrary(width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, separating: Boolean) =
-    width >= 736.dp && height >= 480.dp && !separating
+    !separating && libraryPaneWidth(width, height, 1f) != null

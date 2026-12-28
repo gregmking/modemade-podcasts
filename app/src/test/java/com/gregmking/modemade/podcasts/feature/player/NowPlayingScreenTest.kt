@@ -1,5 +1,11 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.PaneWindow
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.performScrollTo
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -131,11 +137,14 @@ class NowPlayingScreenTest {
         db.close()
     }
 
+    private val hinge = mutableStateOf<IntRect?>(null)
+
     private fun show(
         mode: ThemeMode = ThemeMode.System,
         direction: LayoutDirection = LayoutDirection.Ltr,
         feedback: HapticFeedback? = null,
         controls: Player = player,
+        fontScale: Float = 1f,
     ) {
         val settings = SettingsRepository(PreferenceDataStoreFactory.create { files.newFile("settings.preferences_pb") })
         val podcasts = PodcastRepository(db, OkHttpClient())
@@ -152,9 +161,15 @@ class NowPlayingScreenTest {
             CompositionLocalProvider(
                 LocalSnackbarHostState provides remember { SnackbarHostState() },
                 LocalLayoutDirection provides direction,
+                LocalDensity provides Density(LocalDensity.current.density, fontScale),
                 LocalHapticFeedback provides (feedback ?: LocalHapticFeedback.current),
             ) {
-                EarnestTheme(mode) { NowPlayingScreen(controls, vm, transcriptVm, onClose = { closed = true }, onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it }) }
+                EarnestTheme(mode) {
+                    PaneWindow(hinge.value) {
+                        NowPlayingScreen(controls, vm, transcriptVm, onClose = { closed = true },
+                            onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it })
+                    }
+                }
             }
         }
         // Its details come from the database a moment later.
@@ -194,7 +209,40 @@ class NowPlayingScreenTest {
             if (!present) Thread.sleep(80)
             present
         }
-        val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-player-${mode.name.lowercase()}.png")
+        capture("player-${mode.name.lowercase()}")
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w320dp-h620dp-mdpi")
+    fun largeTextCanReachTheLastPlayerControl() {
+        player.seekTo(1_120_000L)
+        show(ThemeMode.Dark, fontScale = 1.5f)
+        rule.onNodeWithContentDescription("Close player").assertIsDisplayed()
+        capture("narrow-initial")
+        rule.onNodeWithText("This phone").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Volume").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        capture("narrow-controls")
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w900dp-h700dp-land-mdpi")
+    fun foldingKeepsTheEpisodeAndPositionOnOnePanel() {
+        player.seekTo(1_120_000L)
+        show(ThemeMode.Light)
+        for (bounds in listOf(IntRect(440, 0, 460, 700), null)) {
+            rule.runOnIdle { hinge.value = bounds }
+            rule.waitForIdle()
+            rule.onNodeWithText("18:40").assertIsDisplayed()
+            rule.onNodeWithText("The long way to the harbor").assertIsDisplayed()
+            val play = rule.onNodeWithContentDescription("Play").assertIsDisplayed().fetchSemanticsNode()
+            assertTrue(if (bounds == null) play.boundsInRoot.left >= 460 else play.boundsInRoot.right <= 440)
+            capture(if (bounds == null) "unfolded" else "folded")
+        }
+    }
+
+    private fun capture(name: String) {
+        val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-$name.png")
         output.parentFile!!.mkdirs()
         rule.waitForIdle()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
