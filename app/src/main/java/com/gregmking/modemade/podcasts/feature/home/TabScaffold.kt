@@ -3,6 +3,15 @@ package com.gregmking.modemade.podcasts.feature.home
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppStatus
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.design.api.StatusKind
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.design.api.TextTone
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -96,7 +105,18 @@ fun TabScaffold(
         ) {
             item(contentType = "title") {
                 Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 20.dp, bottom = 12.dp)) {
-                    Row(
+                    if (IS_NOTHING_SKIN) {
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            AppText(title, Modifier.semantics { heading() }, role = TextRole.Display)
+                            action?.let { AppButton(it.label, { haptics.press(); it.onClick() },
+                                enabled = it.enabled, kind = if (it.tonal) ButtonKind.Secondary else ButtonKind.Primary) }
+                        }
+                    } else Row(
                         // Same height with or without an action, so the title sits in the same place on every tab.
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -157,6 +177,11 @@ fun EmptyState(
     action: HeaderAction? = null,
 ) {
     val haptics = rememberHaptics()
+    if (IS_NOTHING_SKIN) {
+        AppStatus(StatusKind.Empty, title, modifier = Modifier.padding(vertical = 56.dp), detail = message,
+            action = action?.let { LabeledAction(it.label, { haptics.press(); it.onClick() }, it.enabled) })
+        return
+    }
     Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 96.dp), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

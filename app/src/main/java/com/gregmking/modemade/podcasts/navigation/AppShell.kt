@@ -1,5 +1,11 @@
 package com.gregmking.modemade.podcasts.navigation
 
+import com.gregmking.modemade.design.api.AppScaffold
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.NavDestination
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -173,7 +179,8 @@ fun AppShell(
     val showNav = current !is SettingsRoute && current !is LicensesRoute && current !is RecapRoute
     val searchState = rememberSearchBarState()
     val searchField = rememberTextFieldState()
-    val search = remember(searchState, searchField) { PodcastSearch(searchState, searchField) }
+    val nothingExpanded = rememberSaveable { mutableStateOf(false) }
+    val search = remember(searchState, searchField, nothingExpanded) { PodcastSearch(searchState, searchField, nothingExpanded) }
     // How many pages were open when a search result was: back down to that many, the results return.
     var resultsUnder by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -247,13 +254,13 @@ fun AppShell(
             },
             positionOf = { id -> playerVm.player.value?.takeIf { it.currentMediaItem?.episodeId == id }?.currentPosition },
             openShow = { id ->
-                val searching = searchState.currentValue == SearchBarValue.Expanded
+                val searching = search.expanded
                 if (backStack.lastOrNull() != ShowRoute(id)) {
                     if (searching) resultsUnder = backStack.size
                     backStack.add(ShowRoute(id))
                 }
                 // The page opens under search.
-                if (searching) scope.launch { searchState.animateToCollapsed() }
+                if (searching) scope.launch { search.collapse() }
             },
             setSaved = { id, saved ->
                 playerVm.setSaved(id, saved) { before ->
@@ -306,7 +313,7 @@ fun AppShell(
         if (openNowPlaying == 0) return@LaunchedEffect
         playerOpen = true
         // Search is a window of its own, over the player.
-        if (searchState.currentValue == SearchBarValue.Expanded) searchState.animateToCollapsed()
+        if (search.expanded) search.collapse()
         // Nothing came to play (Play new, with nothing new): don't open over a later episode.
         delay(5_000)
         if (playerVm.player.value?.currentMediaItem == null) playerOpen = false
@@ -346,7 +353,7 @@ fun AppShell(
     // Never the last page: a second tap on a back arrow, landing before the first has finished,
     // would otherwise empty the stack, which navigation can't show.
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-    fun findShow() { resultsUnder = 0; scope.launch { searchState.animateToExpanded() } }
+    fun findShow() { resultsUnder = 0; if (IS_NOTHING_SKIN) search.requestKeyboard = true; scope.launch { search.expand() } }
 
     LaunchedEffect(openSearch) {
         if (openSearch == 0) return@LaunchedEffect
@@ -361,101 +368,31 @@ fun AppShell(
     LaunchedEffect(openEpisode) {
         val id = openEpisode?.second ?: return@LaunchedEffect
         playerOpen = false
-        val searching = searchState.currentValue == SearchBarValue.Expanded
+        val searching = search.expanded
         if (backStack.lastOrNull() != EpisodeRoute(id)) {
             // Back returns to the search, as from one of its results.
             if (searching) resultsUnder = backStack.size
             push(EpisodeRoute(id))
         }
         // The page opens under search.
-        if (searching) searchState.animateToCollapsed()
+        if (searching) search.collapse()
     }
 
     // Leaving search starts the next one afresh, unless it was to look at a result.
     LaunchedEffect(searchState) {
-        snapshotFlow { searchState.currentValue }.drop(1).collect { if (it == SearchBarValue.Collapsed && resultsUnder == 0) searchField.clearText() }
+        snapshotFlow { search.expanded }.drop(1).collect { if (!it && resultsUnder == 0) searchField.clearText() }
     }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(searchState) {
         snapshotFlow { resultsUnder > 0 && backStack.size <= resultsUnder }.filter { it }.collect {
             resultsUnder = 0
-            searchState.animateToExpanded()
+            search.expand()
             // Back to the results, not to typing.
             keyboard?.hide()
         }
     }
 
-    CompositionLocalProvider(
-        LocalPodcastSearch provides search,
-        LocalSnackbarHostState provides snackbar,
-        LocalNowPlaying provides nowPlaying,
-        LocalDownloads provides downloadState,
-        LocalPlayerActions provides playerActions,
-    ) {
-    // Surface provides the page color and the matching content color for everything below.
-    Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() }) {
-    Row(Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = wide && showNav,
-            enter = expandHorizontally(Motion.surface()),
-            exit = shrinkHorizontally(Motion.surface()),
-        ) {
-            WideNavigationRail(
-                colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.page),
-                arrangement = Arrangement.Center,
-            ) {
-                Tab.entries.forEach { tab ->
-                    val selected = tab == currentTab
-                    WideNavigationRailItem(
-                        selected = selected,
-                        onClick = { selectTab(tab) },
-                        icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
-                        label = { FitText(stringResource(tab.label)) },
-                        railExpanded = false,
-                    )
-                }
-            }
-        }
-        // System bars + display cutouts without IME, so a keyboard doesn't push the bar up.
-        val barInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.page,
-            // Include display cutouts in horizontal padding so pages clear the camera in landscape.
-            contentWindowInsets = barInsets,
-            // The rail already keeps clear of the side the system bars or cutout are on.
-            modifier = if (wide && showNav) Modifier.consumeWindowInsets(barInsets.only(WindowInsetsSides.Start)) else Modifier,
-            snackbarHost = { EarnestSnackbarHost(snackbar) },
-            bottomBar = {
-                Column {
-                    if (current !is RecapRoute) player?.let { p ->
-                        // Without the bar below it, the card keeps clear of the system navigation itself.
-                        MiniPlayer(
-                            p, expanded = playerOpen, onOpen = { playerOpen = true },
-                            modifier = if (showNav && !wide) Modifier else Modifier.navigationBarsPadding(),
-                            ads = if (!skipAdButton) emptyList() else miniAds,
-                            onSkipAd = playerVm::skipAd,
-                        )
-                    }
-                    AnimatedVisibility(
-                        visible = showNav && !wide,
-                        enter = expandVertically(Motion.surface()),
-                        exit = shrinkVertically(Motion.surface()),
-                    ) {
-                        ShortNavigationBar {
-                            Tab.entries.forEach { tab ->
-                                val selected = tab == currentTab
-                                ShortNavigationBarItem(
-                                    selected = selected,
-                                    onClick = { selectTab(tab) },
-                                    icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
-                                    label = { FitText(stringResource(tab.label)) },
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-        ) { padding ->
+    val renderNavigation: @Composable (PaddingValues) -> Unit = { padding ->
             NavDisplay(
                 backStack = backStack,
                 onBack = { pop() },
@@ -550,7 +487,113 @@ fun AppShell(
                     entry<LicensesRoute> { LicensesScreen(padding, onBack = ::pop) }
                 },
             )
+    }
+
+    CompositionLocalProvider(
+        LocalPodcastSearch provides search,
+        LocalSnackbarHostState provides snackbar,
+        LocalNowPlaying provides nowPlaying,
+        LocalDownloads provides downloadState,
+        LocalPlayerActions provides playerActions,
+    ) {
+    if (IS_NOTHING_SKIN) {
+        val icons = listOf(UiSymbol.New, UiSymbol.Shows, UiSymbol.History)
+        val currentIcons = listOf(UiSymbol.NewSelected, UiSymbol.ShowsSelected, UiSymbol.HistorySelected)
+        AppScaffold(
+            title = stringResource(R.string.app_name),
+            destinations = if (showNav) Tab.entries.mapIndexed { index, tab ->
+                NavDestination(stringResource(tab.label), icon = { AppSymbol(icons[index]) },
+                    selectedIcon = { AppSymbol(currentIcons[index]) })
+            } else emptyList(),
+            selectedIndex = currentTab.ordinal,
+            onNavigate = { selectTab(Tab.entries[it]) },
+            showHeader = false,
+            modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() },
+            accessory = {
+                if (current !is RecapRoute) player?.let { p ->
+                    MiniPlayer(
+                        p, expanded = playerOpen, onOpen = { playerOpen = true },
+                        ads = if (!skipAdButton) emptyList() else miniAds,
+                        onSkipAd = playerVm::skipAd,
+                    )
+                }
+            },
+        ) {
+            // The Nothing frame consumes system/chrome insets itself. Existing screens receive
+            // zero scaffold padding rather than applying the Material bottom bar a second time.
+            Box(Modifier.fillMaxSize()) {
+                renderNavigation(PaddingValues(0.dp))
+                Box(Modifier.align(Alignment.BottomCenter)) { EarnestSnackbarHost(snackbar) }
+            }
         }
+    } else {
+    // Surface provides the page color and the matching content color for everything below.
+    Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() }) {
+    Row(Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = wide && showNav,
+            enter = expandHorizontally(Motion.surface()),
+            exit = shrinkHorizontally(Motion.surface()),
+        ) {
+            WideNavigationRail(
+                colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.page),
+                arrangement = Arrangement.Center,
+            ) {
+                Tab.entries.forEach { tab ->
+                    val selected = tab == currentTab
+                    WideNavigationRailItem(
+                        selected = selected,
+                        onClick = { selectTab(tab) },
+                        icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
+                        label = { FitText(stringResource(tab.label)) },
+                        railExpanded = false,
+                    )
+                }
+            }
+        }
+        // System bars + display cutouts without IME, so a keyboard doesn't push the bar up.
+        val barInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.page,
+            // Include display cutouts in horizontal padding so pages clear the camera in landscape.
+            contentWindowInsets = barInsets,
+            // The rail already keeps clear of the side the system bars or cutout are on.
+            modifier = if (wide && showNav) Modifier.consumeWindowInsets(barInsets.only(WindowInsetsSides.Start)) else Modifier,
+            snackbarHost = { EarnestSnackbarHost(snackbar) },
+            bottomBar = {
+                Column {
+                    if (current !is RecapRoute) player?.let { p ->
+                        // Without the bar below it, the card keeps clear of the system navigation itself.
+                        MiniPlayer(
+                            p, expanded = playerOpen, onOpen = { playerOpen = true },
+                            modifier = if (showNav && !wide) Modifier else Modifier.navigationBarsPadding(),
+                            ads = if (!skipAdButton) emptyList() else miniAds,
+                            onSkipAd = playerVm::skipAd,
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = showNav && !wide,
+                        enter = expandVertically(Motion.surface()),
+                        exit = shrinkVertically(Motion.surface()),
+                    ) {
+                        ShortNavigationBar {
+                            Tab.entries.forEach { tab ->
+                                val selected = tab == currentTab
+                                ShortNavigationBarItem(
+                                    selected = selected,
+                                    onClick = { selectTab(tab) },
+                                    icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
+                                    label = { FitText(stringResource(tab.label)) },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            renderNavigation(padding)
+        }
+    }
     }
     }
     PodcastSearchView(onOpenShow = { pushResult(ShowRoute(it)) }, onOpenEpisode = { pushResult(EpisodeRoute(it)) })

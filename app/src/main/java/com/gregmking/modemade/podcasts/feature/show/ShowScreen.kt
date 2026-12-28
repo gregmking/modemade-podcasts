@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.show
 
 import androidx.activity.compose.BackHandler
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
@@ -410,7 +411,7 @@ private fun Header(show: ShowEntity, state: ShowState, onFollow: (Boolean) -> Un
     val actions = LocalPlayerActions.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Artwork(show.imageUrl, 128.dp)
+            Artwork(show.imageUrl, if (IS_NOTHING_SKIN) 108.dp else 128.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     show.title,
@@ -447,7 +448,7 @@ private fun Header(show: ShowEntity, state: ShowState, onFollow: (Boolean) -> Un
         ConnectedButtons(
             primary = latest ?: follow,
             secondary = follow.takeIf { latest != null },
-            modifier = Modifier.padding(top = 20.dp),
+            modifier = Modifier.padding(top = if (IS_NOTHING_SKIN) 12.dp else 20.dp),
         )
         show.description?.let { html ->
             val text = remember(html) { AnnotatedString.fromHtml(html.trim()) }
@@ -457,10 +458,10 @@ private fun Header(show: ShowEntity, state: ShowState, onFollow: (Boolean) -> Un
                 text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (expanded) Int.MAX_VALUE else 3,
+                maxLines = if (expanded) Int.MAX_VALUE else if (IS_NOTHING_SKIN) 2 else 3,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { if (it.hasVisualOverflow) long = true },
-                modifier = Modifier.fillMaxWidth().padding(top = 20.dp).animateContentSize(),
+                modifier = Modifier.fillMaxWidth().padding(top = if (IS_NOTHING_SKIN) 12.dp else 20.dp).animateContentSize(),
             )
             if (long) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.align(Alignment.Start).offset(x = -ButtonDefaults.TextButtonContentPadding.calculateStartPadding(LocalLayoutDirection.current))) {
                 Text(stringResource(if (expanded) R.string.less_about_show else R.string.more_about_show))

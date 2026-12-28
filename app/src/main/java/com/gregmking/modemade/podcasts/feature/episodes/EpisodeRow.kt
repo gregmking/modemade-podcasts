@@ -4,6 +4,8 @@ import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import androidx.compose.animation.animateColorAsState
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -280,8 +282,8 @@ fun EpisodeRow(
 @Composable
 fun PlayChip(episode: EpisodeEntity, current: Boolean, playing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (current) c.primary else c.secondaryContainer, Motion.fade(), label = "chip")
-    val content by animateColorAsState(if (current) c.onPrimary else c.onSecondaryContainer, Motion.fade(), label = "chip-content")
+    val container by animateColorAsState(if (IS_NOTHING_SKIN) c.secondaryContainer else if (current) c.primary else c.secondaryContainer, Motion.fade(), label = "chip")
+    val content by animateColorAsState(if (IS_NOTHING_SKIN) { if (current) c.primary else c.onSecondaryContainer } else if (current) c.onPrimary else c.onSecondaryContainer, Motion.fade(), label = "chip-content")
     Surface(
         onClick = onClick,
         shape = CircleShape,
@@ -290,7 +292,7 @@ fun PlayChip(episode: EpisodeEntity, current: Boolean, playing: Boolean, onClick
         modifier = modifier,
     ) {
         Row(
-            Modifier.heightIn(min = 36.dp).padding(start = 10.dp, end = 14.dp),
+            Modifier.heightIn(min = if (IS_NOTHING_SKIN) 48.dp else 36.dp).padding(start = 10.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -333,7 +335,7 @@ fun EpisodeProgress(episode: EpisodeEntity, modifier: Modifier = Modifier, thick
     // Flat: this only shows for an episode that isn't playing, and a wave means playing.
     LinearProgressIndicator(
         progress = { (episode.positionMs.toFloat() / episode.durationMs).coerceIn(0f, 1f) },
-        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+        trackColor = if (IS_NOTHING_SKIN) Modemade.tokens.colors.outline else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
         gapSize = 0.dp,
         drawStopIndicator = {},
         modifier = modifier.height(thickness),

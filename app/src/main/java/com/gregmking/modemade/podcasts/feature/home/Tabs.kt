@@ -4,6 +4,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.FlowRow
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import com.gregmking.modemade.design.api.AppListGroup
+import com.gregmking.modemade.design.api.AppListRow
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.GroupPosition
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -153,7 +161,7 @@ fun ShowsTab(
     BoxWithConstraints {
         val stackCards = maxWidth < 380.dp || LocalDensity.current.fontScale > 1.2f
         // Artwork about 150 dp wide, at least two across.
-        val columns = ((maxWidth - 24.dp) / 150.dp).toInt().coerceAtLeast(2)
+        val columns = if (IS_NOTHING_SKIN && (maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f)) 1 else ((maxWidth - 24.dp) / 150.dp).toInt().coerceAtLeast(2)
         TabScaffold(
             title = stringResource(R.string.tab_shows),
             subtitle = s?.shows?.takeIf { it.isNotEmpty() }?.let { shows ->
@@ -176,7 +184,23 @@ fun ShowsTab(
         ) {
             if (s == null) return@TabScaffold
             item(key = "library-cards", contentType = "library-cards") {
-                FlowRow(
+                if (IS_NOTHING_SKIN) {
+                    AppListGroup(Modifier.padding(bottom = 12.dp)) {
+                        AppListRow(stringResource(R.string.saved),
+                            subtitle = if (s.savedCount > 0) count(R.plurals.episode_count, s.savedCount) else null,
+                            leading = { AppSymbol(UiSymbol.Bookmark) }, trailing = { AppSymbol(UiSymbol.ChevronRight) },
+                            groupPosition = GroupPosition(0, 2), onClick = onOpenSaved)
+                        AppListRow(stringResource(R.string.downloads), subtitle = when {
+                            s.failedCount > 0 -> stringResource(R.string.failed_count, formatNumber(s.failedCount))
+                            s.downloadingCount > 0 -> stringResource(R.string.downloading_count, formatNumber(s.downloadingCount))
+                            s.queuedCount > 0 -> stringResource(R.string.queued_count, formatNumber(s.queuedCount))
+                            s.downloadedCount > 0 -> count(R.plurals.episode_count, s.downloadedCount)
+                            else -> null
+                        }, leading = { AppSymbol(UiSymbol.Downloaded) }, trailing = { AppSymbol(UiSymbol.ChevronRight) },
+                            groupPosition = GroupPosition(1, 2), onClick = onOpenDownloads)
+                    }
+                    if (s.shows.isNotEmpty()) AppText(stringResource(R.string.following), Modifier.padding(bottom = 8.dp), role = TextRole.Section)
+                } else FlowRow(
                     Modifier.fillMaxWidth().padding(bottom = 16.dp),
                     maxItemsInEachRow = if (stackCards) 1 else 2,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -453,7 +477,7 @@ private fun ShowsControls(sort: ShowsSort, grid: Boolean, onSort: (ShowsSort) ->
 @Composable
 private fun ShowTile(summary: ShowSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(bottom = 4.dp),
+        modifier.clip(RoundedCornerShape(if (IS_NOTHING_SKIN) 10.dp else 20.dp)).clickable(onClick = onClick).padding(bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box {
@@ -476,6 +500,14 @@ private fun ShowTile(summary: ShowSummary, modifier: Modifier = Modifier, onClic
 /** A followed show in the list: artwork, name, and what's waiting in it. */
 @Composable
 private fun ShowRow(summary: ShowSummary, index: Int, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    if (IS_NOTHING_SKIN) {
+        AppListRow(summary.show.title, modifier = modifier, subtitle = showStatus(summary),
+            artwork = { Artwork(summary.show.imageUrl, 48.dp) }, artworkSize = 48.dp,
+            groupPosition = GroupPosition(index, count), trailing = { AppSymbol(UiSymbol.ChevronRight) },
+            onClick = onClick)
+        return
+    }
+
     Surface(shape = segmentShape(index, count), color = MaterialTheme.colorScheme.listItem, modifier = modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
