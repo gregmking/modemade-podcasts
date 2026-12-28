@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   instrumentation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -37,8 +37,21 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          test -e /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
+          sudo udevadm settle
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::Hosted runner does not expose /dev/kvm; emulator UI tests have not run."
+            exit 1
+          fi
+          ls -l /dev/kvm
+          # The disposable Actions runner has no other user workload. Apply the same udev rule
+          # directly if the existing device node wasn't updated by the trigger.
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            sudo chmod 0666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::Runner exposes /dev/kvm but the job cannot read/write it; instrumentation not run."
+            exit 1
+          fi
 
       - name: Execute Material instrumentation on managed Pixel 6
         run: >-

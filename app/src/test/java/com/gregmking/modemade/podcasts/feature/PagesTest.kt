@@ -25,6 +25,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.BuildConfig
+import com.gregmking.modemade.podcasts.renderCover
+import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.design.page
@@ -162,15 +164,28 @@ class PagesTest {
     fun renderActualShowDark() = renderShow(ThemeMode.Dark)
 
     private fun renderShow(mode: ThemeMode) {
-        showPage(waitFor = "Paper Trail", mode = mode)
-        rule.onNodeWithText("Paper Trail").assertIsDisplayed()
-        rule.onNodeWithText("Latest").assertIsDisplayed()
-        val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-show-${mode.name.lowercase()}.png")
-        output.parentFile!!.mkdirs()
-        rule.waitForIdle()
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-        assertTrue(bitmap.width > 0 && bitmap.height > 0)
-        output.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val cover = File.createTempFile("synthetic-podcast-cover-", ".png", context.cacheDir)
+        try {
+            val artwork = renderCover(cover)
+            runBlocking { db.shows().update(db.shows().showNow(show)!!.copy(imageUrl = artwork)) }
+            showPage(waitFor = "Paper Trail", mode = mode)
+            rule.onNodeWithText("Paper Trail").assertIsDisplayed()
+            rule.onNodeWithText("Latest").assertIsDisplayed()
+            rule.waitUntil(10_000) {
+                val present = rule.onRoot().captureToImage().asAndroidBitmap().containsRenderCover(.04f, .06f, .42f, .27f)
+                if (!present) Thread.sleep(80)
+                present
+            }
+            val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-show-${mode.name.lowercase()}.png")
+            output.parentFile!!.mkdirs()
+            rule.waitForIdle()
+            val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+            assertTrue(bitmap.width > 0 && bitmap.height > 0)
+            output.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally {
+            cover.delete()
+        }
     }
 
     @Test fun `a show says how often it comes out, and plays its latest`() {

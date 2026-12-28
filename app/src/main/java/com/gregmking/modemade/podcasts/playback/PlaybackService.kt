@@ -53,10 +53,13 @@ import com.gregmking.modemade.podcasts.di.ApplicationScope
 import com.gregmking.modemade.podcasts.playback.widget.EarnestWidget
 import com.gregmking.modemade.podcasts.playback.widget.WidgetState
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
+import com.gregmking.modemade.podcasts.settings.PlaybackRestoreState
+import com.gregmking.modemade.podcasts.settings.PlaybackSnapshot
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -64,6 +67,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -205,6 +209,23 @@ class PlaybackService : MediaLibraryService() {
         // Skip forward inside an ad goes to its end, from the app, the notification, earbuds or a car.
         // Also keeps custom skip intervals working while casting remotely.
         val sessionPlayer = object : ForwardingPlayer(player) {
+            // Before ordinary Play starts, atomically claim the latest resolved cloud queue.
+            // This also covers notification, headset and widget transport through the session.
+            override fun play() = playFromTransport()
+
+            override fun pause() {
+                touchCloudPlayback()
+                super.pause()
+            }
+
+            override fun setPlayWhenReady(playWhenReady: Boolean) {
+                if (playWhenReady) playFromTransport()
+                else {
+                    touchCloudPlayback()
+                    super.setPlayWhenReady(false)
+                }
+            }
+
             override fun getSeekBackIncrement(): Long =
                 if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) skipBackMs else super.getSeekBackIncrement()
 
@@ -241,6 +262,16 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(open)
             .setMediaButtonPreferences(skipButtons(SettingsRepository.DEFAULT_SKIP_BACK, SettingsRepository.DEFAULT_SKIP_FORWARD))
             .build()
+
+        // A cloud retry may complete after the app's first controller has restored a partial
+        // queue (or nothing at all). Keep that untouched paused timeline in sync.
+        scope.launch {
+            settings.playbackRestoreState.collectLatest { state ->
+                if (state.restoreToken != null && !cloudPlaybackTouched) {
+                    hydrateCloudPlayback(state, cloudPlaybackRevision, claimed = false)
+                }
+            }
+        }
 
         scope.launch {
             settings.speed.collect {
@@ -407,9 +438,13 @@ class PlaybackService : MediaLibraryService() {
         if (player.mediaItemCount > 0) {
             return repository.episodesNow(player.upNext().filter { it.mediaMetadata.isPicked }.mapNotNull { it.episodeId })
         }
-        val picked = settings.pickedInQueue.first()
-        val last = settings.lastEpisodeId.first()
-        return savedQueue().filter { it.episode.id in picked && it.episode.id != last }
+        val snapshot = settings.playbackSnapshot()
+        // A cloud restore can resolve picked episodes before it finds the old current item.
+        // An explicit new playback selection should keep those already resolved picks too.
+        if (snapshot.last == null) {
+            return repository.episodesNow(snapshot.queue.filter { it in snapshot.picked }).filterNot { it.episode.played }
+        }
+        return savedQueue(snapshot).filter { it.episode.id in snapshot.picked && it.episode.id != snapshot.last }
     }
 
     /**
@@ -453,10 +488,11 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** The last episode and those after it, as they were when the app last ran; empty if there's nothing to resume. */
-    private suspend fun savedQueue(): List<EpisodeWithShow> {
-        val last = settings.lastEpisodeId.first() ?: return emptyList()
-        val saved = settings.queue.first()
-        return resumeQueue(saved, last, repository.episodesNow((saved + last).distinct()))
+    private suspend fun savedQueue(): List<EpisodeWithShow> = savedQueue(settings.playbackSnapshot())
+
+    private suspend fun savedQueue(snapshot: PlaybackSnapshot): List<EpisodeWithShow> {
+        val last = snapshot.last ?: return emptyList()
+        return resumeQueue(snapshot.queue, last, repository.episodesNow((snapshot.queue + last).distinct()))
     }
 
     /** [savedQueue] for the player, with what you put there yourself still marked so. */
@@ -468,13 +504,108 @@ class PlaybackService : MediaLibraryService() {
     // Only while setting the initial paused timeline; ordinary user/transport actions revoke
     // any cloud backup lease when they change the saved playback state.
     private var restoringPausedQueue = false
+    private var restoringCloudQueue = false
+    private var cloudPlaybackTouched = false
+    private var cloudPlaybackRevision = 0L
+    private var appliedCloudPlayback: PlaybackSnapshot? = null
+    private var hydratedCloudTimeline: PlaybackSnapshot? = null
+
+    // Media3 forwarding layers may deliver a playlist callback after setMediaItems returns.
+    // Suppress only the exact hydrated timeline until a real command claims playback.
+    private fun isCloudHydrationEcho(): Boolean {
+        if (restoringCloudQueue) return true
+        if (cloudPlaybackTouched || player.playWhenReady) return false
+        val expected = hydratedCloudTimeline ?: return false
+        if (player.currentMediaItem?.episodeId != expected.last || player.mediaItemCount != expected.queue.size) return false
+        return expected.queue.indices.all { index ->
+            val item = player.getMediaItemAt(index)
+            item.episodeId == expected.queue[index] && item.mediaMetadata.isPicked == (item.episodeId in expected.picked)
+        }
+    }
+
+    /**
+     * Reconcile an untouched paused local session from one atomic settings snapshot. A newer
+     * restore emission cancels the observer; a user action invalidates any in-flight Room read.
+     * The current episode's real position survives adding late queue entries. Do not echo a
+     * normalized partial timeline back into DataStore, even when the final lease just finished.
+     */
+    private suspend fun hydrateCloudPlayback(state: PlaybackRestoreState, revision: Long, claimed: Boolean) {
+        if (state.restoreToken == null || state.playback == appliedCloudPlayback) return
+        if (revision != cloudPlaybackRevision || (!claimed && cloudPlaybackTouched) || player.playWhenReady ||
+            player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
+
+        val queue = savedQueue(state.playback)
+        if (queue.isEmpty()) return
+        val items = queue.map { it.toMediaItem(picked = it.episode.id in state.playback.picked) }
+
+        if (!claimed && settings.playbackRestoreState.first() != state) return
+        if (revision != cloudPlaybackRevision || (!claimed && cloudPlaybackTouched) || player.playWhenReady ||
+            player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
+
+        val first = queue.first().episode
+        val here = player.currentMediaItem?.episodeId == first.id
+        val position = if (here) player.currentPosition.coerceAtLeast(0L) else first.positionMs
+        val liveMatches = here && player.currentMediaItemIndex == 0 && player.mediaItemCount == items.size &&
+            items.indices.all { index ->
+                val loaded = player.getMediaItemAt(index)
+                loaded.episodeId == items[index].episodeId &&
+                    loaded.mediaMetadata.isPicked == items[index].mediaMetadata.isPicked
+            }
+        appliedCloudPlayback = state.playback
+        hydratedCloudTimeline = PlaybackSnapshot(queue.map { it.episode.id },
+            queue.map { it.episode.id }.toSet().intersect(state.playback.picked), first.id)
+        if (liveMatches) return
+        restoringPausedQueue = true
+        restoringCloudQueue = true
+        try {
+            player.setMediaItems(items, 0, position)
+            player.prepare()
+        } finally {
+            restoringCloudQueue = false
+            restoringPausedQueue = false
+        }
+    }
+
+    /** A synchronous transport/queue change wins over any delayed cloud reconciliation. */
+    private fun touchCloudPlayback() {
+        cloudPlaybackRevision++
+        if (cloudPlaybackTouched) return
+        cloudPlaybackTouched = true
+        scope.launch { settings.relinquishCloudPlaybackRestore() }
+    }
+
+    /** Explicit playback can use the latest completed portion, then ends the restore's lease. */
+    private suspend fun claimCloudPlayback(hydrate: Boolean = true): Boolean {
+        val revision = ++cloudPlaybackRevision
+        if (!cloudPlaybackTouched) {
+            cloudPlaybackTouched = true
+            val state = settings.relinquishCloudPlaybackRestore()
+            if (hydrate) hydrateCloudPlayback(state, revision, claimed = true)
+        }
+        return revision == cloudPlaybackRevision
+    }
+
+    private fun playFromTransport() {
+        if (cloudPlaybackTouched) {
+            cloudPlaybackRevision++
+            player.play()
+        } else scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (claimCloudPlayback()) player.play()
+        }
+    }
 
     /** Puts the last queue back, paused where you stopped, so the mini player shows it. */
     private suspend fun restore() {
+        val revision = cloudPlaybackRevision
+        val state = settings.playbackRestoreState.first()
+        if (!cloudPlaybackTouched && state.restoreToken != null) {
+            hydrateCloudPlayback(state, revision, claimed = false)
+            return
+        }
         if (player.mediaItemCount > 0) return
-        val queue = savedQueue()
-        val items = queue.toSavedItems()
-        if (items.isEmpty() || player.mediaItemCount > 0) return
+        val queue = savedQueue(state.playback)
+        val items = queue.map { it.toMediaItem(picked = it.episode.id in state.playback.picked) }
+        if (items.isEmpty() || player.mediaItemCount > 0 || revision != cloudPlaybackRevision) return
         restoringPausedQueue = true
         try {
             player.setMediaItems(items, 0, queue.first().episode.positionMs)
@@ -654,6 +785,7 @@ class PlaybackService : MediaLibraryService() {
                 setSleepTimer(SleepArgs.OFF)
                 finishCurrent { if (player.hasNextMediaItem()) player.seekToNextMediaItem() else unload() }
             } else if (playWhenReady) {
+                touchCloudPlayback()
                 // Played on after being marked played: you're listening to it again.
                 val id = currentId ?: return
                 val at = player.currentPosition
@@ -690,7 +822,7 @@ class PlaybackService : MediaLibraryService() {
             lastDurationMs = player.duration
             val loaded = currentId
             val pausedRestore = restoringPausedQueue
-            scope.launch { settings.setLastEpisodeId(loaded, fromPausedRestore = pausedRestore) }
+            if (!isCloudHydrationEcho()) scope.launch { settings.setLastEpisodeId(loaded, fromPausedRestore = pausedRestore) }
             session?.notifyChildrenChanged(CarLibrary.TAB_PROGRESS, Int.MAX_VALUE, null)
             // Set with a place of its own when it was chosen; otherwise the queue got here by itself.
             val fromQueue = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
@@ -711,7 +843,8 @@ class PlaybackService : MediaLibraryService() {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             // The next episode is made ready while this one still plays, so its length can arrive here.
             saveLength()
-            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED || isCloudHydrationEcho()) return
+            if (!restoringPausedQueue) touchCloudPlayback()
             val items = List(player.mediaItemCount) { player.getMediaItemAt(it) }
             val picked = items.filter { it.mediaMetadata.isPicked }.mapNotNull { it.episodeId }
             val pausedRestore = restoringPausedQueue
@@ -732,6 +865,8 @@ class PlaybackService : MediaLibraryService() {
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             if (reason != Player.DISCONTINUITY_REASON_SILENCE_SKIP) recordListening(player.isPlaying, discontinuity = true)
             // Moved while paused, when nothing else notes the place: it's what's saved if another episode is played next.
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && !restoringPausedQueue &&
+                oldPosition.mediaItemIndex != newPosition.mediaItemIndex) touchCloudPlayback()
             if (reason == Player.DISCONTINUITY_REASON_SEEK && player.currentMediaItem?.episodeId == currentId) {
                 lastPositionMs = newPosition.positionMs
             }
@@ -749,6 +884,10 @@ class PlaybackService : MediaLibraryService() {
                 heard = false
             }
             whilePlaying(isPlaying)
+        }
+
+        override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) {
+            if (deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) touchCloudPlayback()
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
@@ -790,6 +929,23 @@ class PlaybackService : MediaLibraryService() {
                 .build()
         }
 
+        override fun onPlayerCommandRequest(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            playerCommand: Int,
+        ): Int {
+            // These direct commands cannot await DataStore. Invalidate immediately; normal
+            // player listeners will persist the user's new timeline and position.
+            if (playerCommand in setOf(
+                    Player.COMMAND_CHANGE_MEDIA_ITEMS, Player.COMMAND_SET_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_MEDIA_ITEM, Player.COMMAND_SEEK_TO_NEXT,
+                    Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_PREVIOUS,
+                    Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, Player.COMMAND_STOP,
+                )
+            ) touchCloudPlayback()
+            return super.onPlayerCommandRequest(session, controller, playerCommand)
+        }
+
         override fun onCustomCommand(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -798,17 +954,19 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<SessionResult> = scope.future {
             when (customCommand.customAction) {
                 Commands.PLAY_EPISODE -> {
+                    if (!claimCloudPlayback()) return@future SessionResult(SessionError.ERROR_INVALID_STATE)
                     val id = args.getLong(Args.EPISODE_ID)
                     val start = if (args.containsKey(Args.START_MS)) args.getLong(Args.START_MS) else null
                     if (!playLoaded(id, start)) play(repository.playQueue(id, settings.keepPlaying.first()), start)
                 }
                 Commands.PLAY_NEW -> {
+                    if (!claimCloudPlayback()) return@future SessionResult(SessionError.ERROR_INVALID_STATE)
                     val startedOnly = args.getBoolean(Args.STARTED_ONLY)
                     play(repository.newQueue().filter { !startedOnly || it.episode.positionMs > 0 }, null)
                 }
                 Commands.RESTORE -> restore()
                 Commands.SET_SLEEP_TIMER -> setSleepTimer(SleepArgs.minutes(args))
-                Commands.SET_VIDEO_MODE -> setVideoMode(args.getBoolean(Args.VIDEO_MODE))
+                Commands.SET_VIDEO_MODE -> if (claimCloudPlayback()) setVideoMode(args.getBoolean(Args.VIDEO_MODE))
                 else -> return@future SessionResult(SessionError.ERROR_NOT_SUPPORTED)
             }
             SessionResult(SessionResult.RESULT_SUCCESS)
@@ -820,6 +978,7 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
+            if (isForPlayback && !claimCloudPlayback(hydrate = false)) throw IllegalStateException("Playback changed")
             val queue = savedQueue().ifEmpty { throw IllegalStateException("Nothing to resume") }
             MediaSession.MediaItemsWithStartPosition(queue.toSavedItems(), 0, queue.first().episode.positionMs)
         }

@@ -198,8 +198,26 @@ class SettingsRepository @Inject constructor(
     }
 
     /** All playback identities from the same DataStore snapshot, never mixing revisions. */
-    internal suspend fun playbackSnapshot(): PlaybackSnapshot = store.data.first().let {
-        PlaybackSnapshot(it.queueIds(), it.pickedIds(), it[LAST_EPISODE])
+    private fun Preferences.playbackSnapshot() = PlaybackSnapshot(queueIds(), pickedIds(), this[LAST_EPISODE])
+
+    internal suspend fun playbackSnapshot(): PlaybackSnapshot = store.data.first().playbackSnapshot()
+
+    private fun Preferences.restoreState() =
+        PlaybackRestoreState(playbackSnapshot(), this[CLOUD_QUEUE_RESTORE], this[CLOUD_LAST_RESTORE], this[CLOUD_RESTORE_TOKEN])
+
+    /** Coherent persisted playback and both restore leases, for live-session hydration. */
+    internal val playbackRestoreState: Flow<PlaybackRestoreState> = store.data.map { it.restoreState() }.distinctUntilChanged()
+
+    /** Explicit user transport intent wins over an in-flight cloud restore. */
+    internal suspend fun relinquishCloudPlaybackRestore(): PlaybackRestoreState {
+        var before: PlaybackRestoreState? = null
+        store.edit {
+            before = it.restoreState()
+            it.remove(CLOUD_QUEUE_RESTORE)
+            it.remove(CLOUD_LAST_RESTORE)
+            it.remove(CLOUD_RESTORE_TOKEN)
+        }
+        return checkNotNull(before)
     }
 
     suspend fun setQueue(ids: List<Long>, picked: Collection<Long> = emptyList(), fromPausedRestore: Boolean = false) {
@@ -234,6 +252,7 @@ class SettingsRepository @Inject constructor(
             it.remove(LAST_EPISODE)
             it.remove(CLOUD_QUEUE_RESTORE)
             it.remove(CLOUD_LAST_RESTORE)
+            it.remove(CLOUD_RESTORE_TOKEN)
         }
     }
 
@@ -244,6 +263,8 @@ class SettingsRepository @Inject constructor(
             else it.remove(CLOUD_QUEUE_RESTORE)
             if (it[LAST_EPISODE] == null) it[CLOUD_LAST_RESTORE] = token
             else it.remove(CLOUD_LAST_RESTORE)
+            if (it[CLOUD_QUEUE_RESTORE] == token || it[CLOUD_LAST_RESTORE] == token) it[CLOUD_RESTORE_TOKEN] = token
+            else it.remove(CLOUD_RESTORE_TOKEN)
         }
     }
 
@@ -347,6 +368,8 @@ class SettingsRepository @Inject constructor(
         // Transient cloud-restore leases are intentionally not included in JSON settings choices.
         private val CLOUD_QUEUE_RESTORE = stringPreferencesKey("cloud_queue_restore")
         private val CLOUD_LAST_RESTORE = stringPreferencesKey("cloud_last_restore")
+        // Keep the successful restore identity after leases finish: DataStore Flow is conflated.
+        private val CLOUD_RESTORE_TOKEN = stringPreferencesKey("cloud_restore_token")
         private val NOTHING_WALLPAPER_COLORS = booleanPreferencesKey("nothing_wallpaper_colors")
         private val THEME = stringPreferencesKey("theme")
         private val ADS = stringPreferencesKey("ads")
@@ -358,6 +381,12 @@ class SettingsRepository @Inject constructor(
 }
 
 internal data class PlaybackSnapshot(val queue: List<Long>, val picked: Set<Long>, val last: Long?)
+internal data class PlaybackRestoreState(
+    val playback: PlaybackSnapshot,
+    val queueLease: String?,
+    val lastLease: String?,
+    val restoreToken: String?,
+)
 
 /** Orders for the Shows tab: newest episode first, by name, or most recently followed. */
 enum class ShowsSort { Recent, Title, Followed }

@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.Modemade
@@ -122,5 +123,48 @@ internal fun NothingCheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) ->
             Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(22.dp)
                 .clip(CircleShape).background(if (checked) c.onSelected else c.secondaryText))
         }
+    }
+}
+
+/** Raised, round OS5 player/show toolbar control. Badge state stays distinct from click role. */
+@Composable
+internal fun NothingToolbarAction(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    checked: Boolean? = null,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    symbol: UiSymbol? = null,
+) {
+    val c = Modemade.tokens.colors
+    val active = checked == true
+    val action = if (checked != null && onCheckedChange != null)
+        Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
+    else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    Box(modifier.size(48.dp).alpha(if (enabled) 1f else .4f).clip(CircleShape)
+        .background(if (active) c.raised else c.surface)
+        .semantics {
+            contentDescription = label
+            if (checked != null && onCheckedChange == null) selected = checked
+        }.then(action), contentAlignment = Alignment.Center) {
+        if (symbol != null) AppSymbol(symbol, modifier = Modifier.size(22.dp))
+        else NothingGlyph(icon, modifier = Modifier.size(22.dp))
+        if (active) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp)
+            .background(c.accent, CircleShape))
+    }
+}
+
+/** Chapter chooser retains the approved central glyph and its full accessible title. */
+@Composable
+internal fun NothingChapterPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val tokens = Modemade.tokens
+    Row(modifier.heightIn(min = 48.dp).clip(CircleShape).background(tokens.colors.raised)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppSymbol(UiSymbol.Chapters, modifier = Modifier.size(18.dp))
+        BasicText(label, Modifier.weight(1f), style = tokens.typography.label.copy(color = tokens.colors.onRaised),
+            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

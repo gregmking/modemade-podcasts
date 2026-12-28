@@ -2,6 +2,7 @@ package com.gregmking.modemade.podcasts.feature.player
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.net.Uri
 import android.content.Context
 import android.os.Bundle
 import androidx.annotation.OptIn
@@ -30,6 +31,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.BuildConfig
+import com.gregmking.modemade.podcasts.renderCover
+import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
@@ -149,9 +152,30 @@ class NowPlayingScreenTest {
     fun renderActualPlayerDark() = renderPlayer(ThemeMode.Dark)
 
     private fun renderPlayer(mode: ThemeMode) {
+        val artwork = renderCover(files.newFile("synthetic-cover.png"))
+        val item = player.currentMediaItem!!
+        val id = item.mediaId.toLong()
+        player.setMediaItem(item.buildUpon().setMediaMetadata(
+            item.mediaMetadata.buildUpon().setArtworkUri(Uri.parse(artwork)).build(),
+        ).build())
+        runBlocking {
+            db.chapters().replace(id, listOf(
+                ChapterEntity(id, 0, "Cold open", null, null),
+                ChapterEntity(id, 900_000, "Leaving the inland road", null, null),
+                ChapterEntity(id, 1_400_000, "Across the harbor", null, null),
+                ChapterEntity(id, 2_100_000, "Afterword", null, null),
+            ))
+        }
+        // No prepare/play: show a real seeded local position using the unprepared test player.
+        player.seekTo(1_120_000L)
         show(mode)
         rule.onNodeWithText("The long way to the harbor").assertIsDisplayed()
         rule.onNodeWithContentDescription("Play").assertIsDisplayed()
+        rule.waitUntil(10_000) {
+            val present = rule.onRoot().captureToImage().asAndroidBitmap().containsRenderCover(.16f, .13f, .84f, .53f)
+            if (!present) Thread.sleep(80)
+            present
+        }
         val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-player-${mode.name.lowercase()}.png")
         output.parentFile!!.mkdirs()
         rule.waitForIdle()
