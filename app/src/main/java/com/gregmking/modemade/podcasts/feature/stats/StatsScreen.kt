@@ -2,6 +2,12 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -147,7 +153,10 @@ internal fun StatsContent(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
-            LargeFlexibleTopAppBar(
+            if (IS_NOTHING_SKIN) {
+                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
+                AppText(stringResource(R.string.listening), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
+            } else LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.listening), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
@@ -174,7 +183,9 @@ internal fun StatsContent(
                             StatsPeriod.AllTime to R.string.stats_all_time,
                         )
                         options.forEachIndexed { i, (p, label) ->
-                            ToggleButton(
+                            if (IS_NOTHING_SKIN) NothingToggleAction(stringResource(label), period == p,
+                                { if (period != p) { haptics.tick(); onSelect(p) } }, Modifier.weight(1f))
+                            else ToggleButton(
                                 checked = period == p,
                                 onCheckedChange = { if (period != p) { haptics.tick(); onSelect(p) } },
                                 shapes = when (i) {
@@ -201,7 +212,7 @@ internal fun StatsContent(
                 val s = summary
                 if (s == null) {
                     item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { if (IS_NOTHING_SKIN) CircularProgressIndicator() else LoadingIndicator() }
                     }
                     return@LazyColumn
                 }
@@ -241,7 +252,7 @@ private fun Hero(s: ListeningSummary, showNewShows: Boolean) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 12.dp else 28.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column(Modifier.padding(24.dp)) {
@@ -285,14 +296,14 @@ private fun RecapCard(year: Int, onClick: () -> Unit) {
         onClick = onClick,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 12.dp else 28.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(56.dp)
-                    .clip(MaterialShapes.Sunny.toShape())
+                    .clip(if (IS_NOTHING_SKIN) RoundedCornerShape(12.dp) else MaterialShapes.Sunny.toShape())
                     .background(MaterialTheme.colorScheme.tertiary),
                 contentAlignment = Alignment.Center,
             ) {
@@ -377,7 +388,7 @@ private fun Patterns(p: ListenPatterns) {
     val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 12.dp else 28.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

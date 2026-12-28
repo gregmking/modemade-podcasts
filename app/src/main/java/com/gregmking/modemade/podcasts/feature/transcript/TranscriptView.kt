@@ -1,5 +1,11 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -297,9 +303,15 @@ private fun Progress(status: TranscriptionStatus.Running, onStop: () -> Unit, mo
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val shown by animateFloatAsState(status.fraction, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "transcribe-progress")
-        if (measured) LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
-        else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-        TextButton(onClick = onStop) { Text(stringResource(R.string.stop)) }
+        if (IS_NOTHING_SKIN) {
+            if (measured) LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth(), color = Modemade.tokens.colors.accent)
+            else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Modemade.tokens.colors.accent)
+            AppButton(stringResource(R.string.stop), onStop, kind = ButtonKind.Text)
+        } else {
+            if (measured) LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
+            else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            TextButton(onClick = onStop) { Text(stringResource(R.string.stop)) }
+        }
     }
 }
 
@@ -462,7 +474,7 @@ private fun Message(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (loading) {
-            LoadingIndicator()
+            if (IS_NOTHING_SKIN) CircularProgressIndicator() else LoadingIndicator()
             return@Column
         }
         Icon(

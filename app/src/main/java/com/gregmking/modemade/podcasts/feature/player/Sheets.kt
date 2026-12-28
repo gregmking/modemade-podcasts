@@ -1,5 +1,20 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.AppSeekBar
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppToggle
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingPanel
+import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +96,13 @@ fun SpeedSheet(
     enhanceDialogue: Boolean = false,
     onEnhanceDialogue: (Boolean) -> Unit = {},
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    if (IS_NOTHING_SKIN) {
+        NothingPanel(onDismiss) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                SpeedControls(speed, trimSilence, onSpeed, onTrimSilence, enhanceDialogue, onEnhanceDialogue)
+            }
+        }
+    } else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         SpeedControls(speed, trimSilence, onSpeed, onTrimSilence, enhanceDialogue, onEnhanceDialogue)
     }
 }
@@ -98,9 +119,48 @@ internal fun SpeedControls(
 ) {
     val haptics = rememberHaptics()
     var shown by remember { mutableFloatStateOf(speed) }
+    var committed by remember { mutableFloatStateOf(speed) }
     fun set(value: Float) {
         shown = ((value * 20).roundToInt() / 20f).coerceIn(MIN_SPEED, MAX_SPEED)
+        committed = shown
         onSpeed(shown)
+    }
+    if (IS_NOTHING_SKIN) {
+        val resources = LocalResources.current
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AppText(stringResource(R.string.playback_speed), Modifier.weight(1f).semantics { heading() }, role = TextRole.Title)
+                AppButton(stringResource(R.string.reset), { haptics.press(); set(1f) }, kind = ButtonKind.Text, enabled = shown != 1f)
+            }
+            AppText(stringResource(R.string.speed_value, formatSpeed(shown)), Modifier.align(Alignment.CenterHorizontally)
+                .semantics { liveRegion = LiveRegionMode.Polite }, role = TextRole.Display)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NothingIconAction(AppIcons.Remove, stringResource(R.string.slower), { haptics.tick(); set(shown - .1f) }, enabled = shown > MIN_SPEED)
+                AppSeekBar(position = { (shown - MIN_SPEED) / (MAX_SPEED - MIN_SPEED) }, label = stringResource(R.string.playback_speed),
+                    onCommit = { set(MIN_SPEED + it * (MAX_SPEED - MIN_SPEED)) },
+                    modifier = Modifier.weight(1f),
+                    positionLabel = { resources.getString(R.string.speed_value, formatSpeed(MIN_SPEED + it * (MAX_SPEED - MIN_SPEED))) },
+                    onPreviewChange = { fraction ->
+                        if (fraction == null) shown = committed
+                        else {
+                            val stepped = ((MIN_SPEED + fraction * (MAX_SPEED - MIN_SPEED)) * 20).roundToInt() / 20f
+                            if ((stepped * 10).roundToInt() != (shown * 10).roundToInt()) haptics.scrubTick()
+                            shown = stepped.coerceIn(MIN_SPEED, MAX_SPEED)
+                        }
+                    })
+                NothingIconAction(AppIcons.Add, stringResource(R.string.faster), { haptics.tick(); set(shown + .1f) }, enabled = shown < MAX_SPEED)
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Presets.forEach { preset ->
+                    NothingToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics.tick(); set(preset) })
+                }
+            }
+            AppToggle(stringResource(R.string.trim_silence), trimSilence, { haptics.toggle(it); onTrimSilence(it) },
+                detail = stringResource(R.string.trim_silence_summary))
+            AppToggle(stringResource(R.string.enhance_dialogue), enhanceDialogue, { haptics.toggle(it); onEnhanceDialogue(it) },
+                detail = stringResource(R.string.enhance_dialogue_summary))
+        }
+        return
     }
     Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -215,7 +275,7 @@ fun ChaptersSheet(
     val hasArtwork = remember(chapters) { chapters.any { !it.imageUrl.isNullOrBlank() } }
     val autoGenerated = chapters.firstOrNull()?.source == ChapterEntity.CHAPTERS_MODEL
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (current - 1).coerceAtLeast(0))
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    val content: @Composable ColumnScope.() -> Unit = {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -250,6 +310,8 @@ fun ChaptersSheet(
             }
         }
     }
+    if (IS_NOTHING_SKIN) NothingPanel(onDismiss, content)
+    else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, content = content)
 }
 
 /** How far [positionMs] is from [startMs] to [endMs], or null when the chapter's end isn't known. */

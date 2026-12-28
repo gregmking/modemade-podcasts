@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.show
 
 import androidx.activity.compose.BackHandler
+import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -164,7 +165,12 @@ fun ShowScreen(
     BackHandler(enabled = searching) { closeSearch() }
     mark?.let { before ->
         val all = before == Long.MAX_VALUE
-        AlertDialog(
+        if (IS_NOTHING_SKIN) AppDialog(
+            stringResource(if (all) R.string.mark_show else R.string.mark_older),
+            stringResource(if (all) R.string.confirm_show else R.string.confirm_older),
+            stringResource(R.string.mark_played), stringResource(R.string.cancel),
+            onConfirm = { playerActions.markBefore(showId, before); mark = null }, onDismiss = { mark = null },
+        ) else AlertDialog(
             onDismissRequest = { mark = null },
             title = { Text(stringResource(if (all) R.string.mark_show else R.string.mark_older)) },
             text = { Text(stringResource(if (all) R.string.confirm_show else R.string.confirm_older)) },
