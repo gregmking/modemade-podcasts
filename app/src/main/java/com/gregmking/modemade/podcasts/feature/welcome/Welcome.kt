@@ -1,5 +1,15 @@
 package com.gregmking.modemade.podcasts.feature.welcome
 
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.AppSurface
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.SurfaceTone
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -105,8 +115,12 @@ fun WelcomeScreen(
                     .padding(horizontal = 28.dp),
             ) {
                 // Too short for the art (landscape on a phone): the words and buttons come first.
-                if (screen >= MIN_HEIGHT_FOR_ART) WelcomeArt(Modifier.fillMaxWidth().weight(1f)) else Spacer(Modifier.height(24.dp))
-                Text(
+                if (screen >= MIN_HEIGHT_FOR_ART) {
+                    if (IS_NOTHING_SKIN) NothingWelcomeArt(Modifier.fillMaxWidth().weight(1f))
+                    else WelcomeArt(Modifier.fillMaxWidth().weight(1f))
+                } else Spacer(Modifier.height(24.dp))
+                if (IS_NOTHING_SKIN) AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
+                else Text(
                     stringResource(R.string.welcome_title),
                     style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp),
                     modifier = Modifier.semantics { heading() },
@@ -117,6 +131,13 @@ fun WelcomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, bottom = 36.dp),
                 )
+                if (IS_NOTHING_SKIN) {
+                    AppButton(stringResource(R.string.find_a_show), { haptics.press(); onFindShow() },
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp))
+                    AppButton(stringResource(if (importing) R.string.opml_importing else R.string.welcome_import),
+                        { haptics.press(); onImport() }, Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
+                        kind = ButtonKind.Secondary, enabled = !importing)
+                } else {
                 Button(
                     onClick = { haptics.press(); onFindShow() },
                     shapes = ButtonDefaults.shapes(),
@@ -134,6 +155,7 @@ fun WelcomeScreen(
                     else Icon(painterResource(AppIcons.UploadFile), contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(if (importing) R.string.opml_importing else R.string.welcome_import), style = MaterialTheme.typography.titleMedium)
+                }
                 }
                 Text(
                     stringResource(R.string.welcome_import_summary),
@@ -173,3 +195,18 @@ private fun WelcomeArt(modifier: Modifier) {
 }
 
 private val MIN_HEIGHT_FOR_ART = 560.dp
+
+
+/** An original, quiet hardware-inspired mark, not the Pixel rotating cookie/flower. */
+@Composable
+private fun NothingWelcomeArt(modifier: Modifier) {
+    val tokens = Modemade.tokens
+    Box(modifier, contentAlignment = Alignment.Center) {
+        AppSurface(Modifier.size(196.dp), SurfaceTone.Selected) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AppSymbol(UiSymbol.Shows, modifier = Modifier.size(92.dp))
+            }
+        }
+        Box(Modifier.align(Alignment.Center).offset(x = 88.dp, y = -88.dp).size(16.dp).background(tokens.colors.accent, CircleShape))
+    }
+}

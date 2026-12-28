@@ -3,12 +3,17 @@ package com.gregmking.modemade.podcasts.feature.episode
 import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
+import com.gregmking.modemade.design.api.AppDialog
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -191,17 +196,7 @@ fun EpisodeScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var confirmRemoveDownload by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
-    ) {
-        TopAppBar(
-            title = {},
-            navigationIcon = {
-                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                    Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                }
-            },
-            actions = {
+    val toolbarActions: @Composable RowScope.() -> Unit = {
                 val e = item
                 if (e != null) {
                     val ep = e.episode
@@ -275,7 +270,12 @@ fun EpisodeScreen(
                     IconButton(onClick = { context.startActivity(shareIntent(e)) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
                     }
-                    if (confirmRemoveDownload) AlertDialog(
+                    if (confirmRemoveDownload && IS_NOTHING_SKIN) AppDialog(
+                        stringResource(R.string.remove_download_title), stringResource(R.string.remove_download_message),
+                        stringResource(R.string.remove), stringResource(R.string.cancel),
+                        onConfirm = { confirmRemoveDownload = false; actions.removeDownload(ep.id) },
+                        onDismiss = { confirmRemoveDownload = false },
+                    ) else if (confirmRemoveDownload) AlertDialog(
                         onDismissRequest = { confirmRemoveDownload = false },
                         title = { Text(stringResource(R.string.remove_download_title)) },
                         text = { Text(stringResource(R.string.remove_download_message)) },
@@ -312,7 +312,25 @@ fun EpisodeScreen(
                         ).filter { it.isNotEmpty() },
                     )
                 }
+            }
+
+    Column(
+        Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
+    ) {
+        if (IS_NOTHING_SKIN) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
+                Spacer(Modifier.weight(1f))
+                toolbarActions()
+            }
+        } else TopAppBar(
+            title = {},
+            navigationIcon = {
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
+                }
             },
+            actions = toolbarActions,
             windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
             colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
         )

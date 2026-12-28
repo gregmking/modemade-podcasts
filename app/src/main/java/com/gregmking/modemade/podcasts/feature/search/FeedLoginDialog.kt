@@ -1,5 +1,20 @@
 package com.gregmking.modemade.podcasts.feature.search
 
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.AppSurface
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.SurfaceTone
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,14 +43,8 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
     fun signIn() {
         if (valid) submit(FeedLogin(request.space, user, password.text.toString()))
     }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
-            securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn,
-        ),
-        title = { Text(stringResource(R.string.private_feed)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+    val form: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier.verticalScroll(rememberScrollState())) {
                 Text(request.space.origin)
                 if (request.rejected) Text(stringResource(R.string.login_failed), color = MaterialTheme.colorScheme.error)
                 OutlinedTextField(user, { user = it }, singleLine = true,
@@ -49,7 +58,28 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                     label = { Text(stringResource(R.string.password)) })
             }
-        },
+    }
+    if (IS_NOTHING_SKIN) {
+        // Keep the existing secure fields and validation; the neutral dialog is also SecureOn.
+        Dialog(onDismissRequest = dismiss, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)) {
+            AppSurface(Modifier.widthIn(max = 420.dp).fillMaxWidth(), SurfaceTone.Surface) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppText(stringResource(R.string.private_feed), role = TextRole.Headline)
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f, fill = false)) { form(Modifier) }
+                    AppButton(stringResource(R.string.sign_in), ::signIn, Modifier.fillMaxWidth(), enabled = valid)
+                    AppButton(stringResource(R.string.cancel), dismiss, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+                }
+            }
+        }
+        return
+    }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn,
+        ),
+        title = { Text(stringResource(R.string.private_feed)) },
+        text = { form(Modifier) },
         confirmButton = {
             TextButton(::signIn, enabled = valid) {
                 Text(stringResource(R.string.sign_in))

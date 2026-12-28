@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -131,7 +133,7 @@ fun RecapScreen(
     CoverTheme(seed = seed) {
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             when {
-                s == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                s == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (IS_NOTHING_SKIN) CircularProgressIndicator() else LoadingIndicator() }
                 s.isEmpty -> Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     CloseButton(onClose, Modifier.align(Alignment.TopEnd))
                     Text(
@@ -258,6 +260,11 @@ private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun BoxScope.TurningShape(shape: Shape, size: Dp) {
+    if (IS_NOTHING_SKIN) {
+        Box(Modifier.align(Alignment.Center).size(size).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer))
+        return
+    }
     val turn = rememberInfiniteTransition(label = "recap-turn")
     val angle by turn.animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "recap-angle")
     Box(
@@ -342,7 +349,7 @@ private fun TopShowCard(s: ListeningSummary, onOpenShow: (Long) -> Unit) {
         Eyebrow(stringResource(R.string.recap_top_show))
         FillArtwork(
             url = top.imageUrl,
-            shape = MaterialShapes.Cookie9Sided.toShape(),
+            shape = if (IS_NOTHING_SKIN) RoundedCornerShape(12.dp) else MaterialShapes.Cookie9Sided.toShape(),
             modifier = Modifier
                 .padding(vertical = 12.dp)
                 .size(240.dp)
@@ -482,7 +489,7 @@ private fun SummaryCard(year: Int, s: ListeningSummary) {
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            shape = RoundedCornerShape(32.dp),
+            shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 12.dp else 32.dp),
             modifier = Modifier
                 .widthIn(max = 400.dp)
                 .fillMaxWidth()

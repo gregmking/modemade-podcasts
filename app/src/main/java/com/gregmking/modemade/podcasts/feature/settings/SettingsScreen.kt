@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.design.api.AppChoice
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.AppText
@@ -30,6 +31,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -302,7 +305,11 @@ fun SettingsScreen(
             )
         }
     }
-    if (confirmClearAudio) AlertDialog(
+    if (confirmClearAudio && IS_NOTHING_SKIN) AppDialog(
+        stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
+        stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
+        onConfirm = { confirmClearAudio = false; vm.clearKeptAudio() }, onDismiss = { confirmClearAudio = false },
+    ) else if (confirmClearAudio) AlertDialog(
         onDismissRequest = { confirmClearAudio = false },
         title = { Text(stringResource(R.string.clear_downloads_title)) },
         text = { Text(stringResource(R.string.clear_downloads_message)) },
@@ -356,8 +363,15 @@ private fun OptionsRow(
                 }
             }
             if (IS_NOTHING_SKIN) {
-                AppChoice(options.mapIndexed { i, label -> Choice(descriptions?.get(i) ?: label) },
-                    selected, { if (it != selected) { haptics.tick(); onSelect(it) } }, Modifier.padding(top = 12.dp))
+                FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    options.forEachIndexed { i, label ->
+                        NothingToggleAction(label, i == selected, { if (i != selected) { haptics.tick(); onSelect(i) } },
+                            modifier = descriptions?.get(i)?.let { description ->
+                                Modifier.semantics { contentDescription = description }
+                            } ?: Modifier)
+                    }
+                }
             } else Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                 val sources = remember { List(options.size) { MutableInteractionSource() } }
                 val pressed = sources.map { it.collectIsPressedAsState().value }

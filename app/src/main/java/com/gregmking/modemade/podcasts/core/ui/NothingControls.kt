@@ -114,12 +114,13 @@ internal fun NothingToggleAction(
 @Composable
 internal fun NothingCheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
     val c = Modemade.tokens.colors
-    Box(Modifier.size(48.dp, 28.dp).clip(CircleShape)
-        .background(if (checked) c.selected else c.raised)
-        .border(1.dp, c.outline, CircleShape)
-        .then(if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange) else Modifier)
-        .padding(3.dp)) {
-        Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(22.dp)
-            .clip(CircleShape).background(if (checked) c.onSelected else c.secondaryText))
+    Box(Modifier.size(48.dp, if (onCheckedChange != null) 48.dp else 28.dp)
+        .then(if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange) else Modifier),
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp, 28.dp).clip(CircleShape)
+            .background(if (checked) c.selected else c.raised).border(1.dp, c.outline, CircleShape).padding(3.dp)) {
+            Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(22.dp)
+                .clip(CircleShape).background(if (checked) c.onSelected else c.secondaryText))
+        }
     }
 }

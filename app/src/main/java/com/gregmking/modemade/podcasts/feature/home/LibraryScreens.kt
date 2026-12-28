@@ -4,11 +4,18 @@ import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import com.gregmking.modemade.podcasts.data.downloads.DownloadTask
 import android.text.format.Formatter
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppDialog
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.design.api.TextTone
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -109,7 +116,12 @@ fun SavedScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
-            LargeFlexibleTopAppBar(
+            if (IS_NOTHING_SKIN) {
+                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
+                AppText(stringResource(R.string.saved), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
+                episodes?.takeIf { it.isNotEmpty() }?.let { AppText(count(R.plurals.episode_count, it.size),
+                    Modifier.padding(horizontal = 16.dp), role = TextRole.Caption, tone = TextTone.Secondary) }
+            } else LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.saved), modifier = Modifier.semantics { heading() }) },
                 subtitle = episodes?.takeIf { it.isNotEmpty() }?.let { list ->
                     { Text(count(R.plurals.episode_count, list.size)) }
@@ -213,7 +225,19 @@ fun DownloadsScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
-            LargeFlexibleTopAppBar(
+            if (IS_NOTHING_SKIN) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
+                    Spacer(Modifier.weight(1f))
+                    if (s != null && !empty) NothingIconAction(AppIcons.DeleteSweep, stringResource(R.string.clear_downloads), { confirmClear = true })
+                }
+                AppText(stringResource(R.string.downloads), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
+                s?.takeIf { it.downloaded.isNotEmpty() }?.let { current ->
+                    val label = count(R.plurals.episode_count, current.downloaded.size)
+                    val detail = if (current.totalBytes > 0) "$label · ${Formatter.formatShortFileSize(context, current.totalBytes)}" else label
+                    AppText(detail, Modifier.padding(horizontal = 16.dp), role = TextRole.Caption, tone = TextTone.Secondary)
+                }
+            } else LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.downloads), modifier = Modifier.semantics { heading() }) },
                 subtitle = s?.takeIf { it.downloaded.isNotEmpty() }?.let { current ->
                     {
@@ -277,7 +301,11 @@ fun DownloadsScreen(
         }
     }
 
-    if (confirmClear) AlertDialog(
+    if (confirmClear && IS_NOTHING_SKIN) AppDialog(
+        stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
+        stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
+        onConfirm = { confirmClear = false; vm.clearAll() }, onDismiss = { confirmClear = false },
+    ) else if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text(stringResource(R.string.clear_downloads_title)) },
         text = { Text(stringResource(R.string.clear_downloads_message)) },

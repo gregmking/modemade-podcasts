@@ -1,5 +1,15 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.AppListRow
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.GroupPosition
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingPanel
+import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +87,7 @@ internal fun SleepTimerSheet(timer: SleepTimer, hasChapters: Boolean = false, on
     fun pick(minutes: Int) {
         haptics.tick()
         onSet(minutes)
-        scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+        if (IS_NOTHING_SKIN) onDismiss() else scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
     }
     val options = listOfNotNull(
         if (hasChapters || timer.endOfChapter) SleepArgs.END_OF_CHAPTER to stringResource(R.string.chapter_end) else null,
@@ -87,7 +97,7 @@ internal fun SleepTimerSheet(timer: SleepTimer, hasChapters: Boolean = false, on
         60 to stringResource(R.string.one_hour),
         SleepArgs.END_OF_EPISODE to stringResource(R.string.end_of_episode),
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), sheetState = state) {
+    val content: @Composable ColumnScope.() -> Unit = {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -121,7 +131,8 @@ internal fun SleepTimerSheet(timer: SleepTimer, hasChapters: Boolean = false, on
             if (timer.endsAt > 0L) {
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     for (extra in listOf(SleepArgs.EXTEND_FIVE, SleepArgs.EXTEND_FIFTEEN)) {
-                        androidx.compose.material3.AssistChip({ haptics.tick(); onSet(extra) }, { Text(stringResource(R.string.extend_timer, -extra)) })
+                        if (IS_NOTHING_SKIN) AppButton(stringResource(R.string.extend_timer, -extra), { haptics.tick(); onSet(extra) }, kind = ButtonKind.Secondary)
+                        else androidx.compose.material3.AssistChip({ haptics.tick(); onSet(extra) }, { Text(stringResource(R.string.extend_timer, -extra)) })
                     }
                 }
             }
@@ -145,6 +156,8 @@ internal fun SleepTimerSheet(timer: SleepTimer, hasChapters: Boolean = false, on
             }
         }
     }
+    if (IS_NOTHING_SKIN) NothingPanel(onDismiss, content)
+    else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), sheetState = state, content = content)
 }
 
 /** A sheet row: an action, which [selected] marks as the one in effect. */
@@ -157,6 +170,12 @@ private fun SheetRow(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
+    if (IS_NOTHING_SKIN) {
+        val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { NothingGlyph(drawable) } }
+        AppListRow(label, leading = leading, trailing = if (selected) { { AppSymbol(UiSymbol.Check) } } else null,
+            groupPosition = GroupPosition(index, count), selected = selected, onClick = onClick)
+        return
+    }
     val c = MaterialTheme.colorScheme
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     SegmentedListItem(

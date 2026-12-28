@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingPanel
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -106,7 +109,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             stack.reorderingIndex = b
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    val content: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(if (shown.isEmpty()) R.string.nothing_up_next else R.string.up_next),
@@ -178,6 +181,8 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             }
         }
     }
+    if (IS_NOTHING_SKIN) NothingPanel(onDismiss, content)
+    else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, content = content)
 }
 
 @Composable

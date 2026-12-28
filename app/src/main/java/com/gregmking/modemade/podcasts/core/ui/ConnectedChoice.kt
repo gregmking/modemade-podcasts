@@ -37,7 +37,9 @@ class Choice(val label: String, @param:DrawableRes val icon: Int? = null)
 fun ConnectedChoice(options: List<Choice>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     if (IS_NOTHING_SKIN) {
         AppChoice(options.map { option ->
-            UiChoice(option.label, icon = option.icon?.let { icon -> { NothingGlyph(icon) } }, iconOnly = option.icon != null)
+            val iconSlot: com.gregmking.modemade.design.api.UiSlot? =
+                option.icon?.let { icon -> { NothingGlyph(icon) } }
+            UiChoice(option.label, icon = iconSlot, iconOnly = option.icon != null)
         }, selected, onSelect, modifier)
         return
     }
