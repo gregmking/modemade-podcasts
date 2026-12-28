@@ -31,7 +31,8 @@ internal fun NothingCompatibilityTheme(content: @Composable () -> Unit) {
     val colors = base.copy(
         primary = c.accent, onPrimary = c.onAccent,
         primaryContainer = c.selected, onPrimaryContainer = c.onSelected,
-        inversePrimary = c.accent,
+        // Snackbar actions sit on the inverse surface. The normal accent is tuned for the page.
+        inversePrimary = c.onSelected,
         secondary = c.secondaryText, onSecondary = c.surface,
         secondaryContainer = c.raised, onSecondaryContainer = c.onRaised,
         tertiary = c.accent, onTertiary = c.onAccent,

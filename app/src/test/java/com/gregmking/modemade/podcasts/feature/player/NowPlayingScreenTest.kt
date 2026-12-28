@@ -1,5 +1,12 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.Player
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
@@ -124,7 +131,12 @@ class NowPlayingScreenTest {
         db.close()
     }
 
-    private fun show(mode: ThemeMode = ThemeMode.System) {
+    private fun show(
+        mode: ThemeMode = ThemeMode.System,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        feedback: HapticFeedback? = null,
+        controls: Player = player,
+    ) {
         val settings = SettingsRepository(PreferenceDataStoreFactory.create { files.newFile("settings.preferences_pb") })
         val podcasts = PodcastRepository(db, OkHttpClient())
         val transcripts = TranscriptRepository(db.transcripts(), OkHttpClient())
@@ -137,8 +149,12 @@ class NowPlayingScreenTest {
             transcripts, podcasts, Transcriptions(context), SpeechModels(context, OkHttpClient()), settings, ads, analyzer,
         )
         rule.setContent {
-            CompositionLocalProvider(LocalSnackbarHostState provides remember { SnackbarHostState() }) {
-                EarnestTheme(mode) { NowPlayingScreen(player, vm, transcriptVm, onClose = { closed = true }, onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it }) }
+            CompositionLocalProvider(
+                LocalSnackbarHostState provides remember { SnackbarHostState() },
+                LocalLayoutDirection provides direction,
+                LocalHapticFeedback provides (feedback ?: LocalHapticFeedback.current),
+            ) {
+                EarnestTheme(mode) { NowPlayingScreen(controls, vm, transcriptVm, onClose = { closed = true }, onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it }) }
             }
         }
         // Its details come from the database a moment later.
@@ -193,6 +209,49 @@ class NowPlayingScreenTest {
     fun `everything fits in landscape`() = checkControls()
 
     @Test fun `everything fits on a Pixel`() = checkControls()
+
+    @Test fun elapsedTimeStaysLeftInRtl() {
+        player.seekTo(1_120_000L)
+        show(direction = LayoutDirection.Rtl)
+        val elapsed = rule.onNodeWithText("18:40").fetchSemanticsNode().boundsInRoot
+        val remaining = rule.onNodeWithText("\u221221:20").fetchSemanticsNode().boundsInRoot
+        assertTrue(elapsed.right < remaining.left)
+    }
+
+    private val events = mutableListOf<HapticFeedbackType>()
+    private val feedbackRecorder = object : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            events.add(hapticFeedbackType)
+        }
+    }
+
+    @Test fun miniPlayRequestsOneHaptic() {
+        rule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides feedbackRecorder) {
+                EarnestTheme { MiniPlayer(player, expanded = false, onOpen = {}) }
+            }
+        }
+        rule.onNodeWithContentDescription("Play").performClick()
+        rule.runOnIdle { assertEquals(1, events.size) }
+    }
+
+    @Test fun eachTransportTapRequestsOneHaptic() {
+        // An unprepared ExoPlayer has no seekable timeline. Supply the session commands
+        // without preparing external media, so the test actually exercises enabled buttons.
+        val seekable = object : ForwardingPlayer(player) {
+            override fun getAvailableCommands(): Player.Commands = super.getAvailableCommands().buildUpon()
+                .add(Player.COMMAND_SEEK_FORWARD).add(Player.COMMAND_SEEK_BACK).build()
+            override fun isCommandAvailable(command: Int) = availableCommands.contains(command)
+            override fun seekForward() = Unit
+            override fun seekBack() = Unit
+        }
+        show(feedback = feedbackRecorder, controls = seekable)
+        for (action in listOf("Skip forward 30 seconds", "Skip back 10 seconds", "Play")) {
+            rule.runOnIdle { events.clear() }
+            rule.onNodeWithContentDescription(action).assertIsEnabled().performClick()
+            rule.runOnIdle { assertEquals(action, 1, events.size) }
+        }
+    }
 
     private fun checkControls() {
         show()

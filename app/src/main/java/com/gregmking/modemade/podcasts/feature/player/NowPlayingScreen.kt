@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.PlaybackTimeRow
 import com.gregmking.modemade.design.api.AppSeekBar
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppText
@@ -852,11 +853,10 @@ private fun ColumnScope.SeekSection(
     )
     val timeStyle = if (IS_NOTHING_SKIN) Modemade.tokens.typography.numeric else MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
     val elapsedColor by animateColorAsState(if (scrub != null) c.primary else c.onSurfaceVariant, Motion.fade(), label = "elapsed")
-    Row(Modifier.fillMaxWidth()) {
-        Text(clockTime(position), style = timeStyle, color = elapsedColor)
-        Spacer(Modifier.weight(1f))
-        if (duration > 0) Text("\u2212" + clockTime((duration - position).coerceAtLeast(0)), style = timeStyle, color = c.onSurfaceVariant)
-    }
+    PlaybackTimeRow(
+        elapsed = { Text(clockTime(position), style = timeStyle, color = elapsedColor) },
+        remaining = { if (duration > 0) Text("\u2212" + clockTime((duration - position).coerceAtLeast(0)), style = timeStyle, color = c.onSurfaceVariant) },
+    )
     // In an ad: Skip ad takes the chapters' place until it's over.
     val ad = ads.firstOrNull { position in it }
     if (ad != null) {
@@ -962,17 +962,18 @@ private fun Controls(player: Player, speed: Float, onSpeed: () -> Unit, modifier
         AppTransport(
             playing = !playPause.showPlay,
             toggleLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
-            onToggle = { haptics.press(); playPause.onClick() },
+            // Shared Nothing controls own the selection haptic for each tap.
+            onToggle = { playPause.onClick() },
             modifier = modifier,
             before = LabeledAction(pluralStringResource(R.plurals.skip_back, backSeconds, backSeconds),
-                { haptics.tick(); back.onClick() }, back.isEnabled,
+                { back.onClick() }, back.isEnabled,
                 icon = { NothingSkipGlyph(backSeconds, false) }),
             after = LabeledAction(pluralStringResource(R.plurals.skip_forward, forwardSeconds, forwardSeconds),
-                { haptics.tick(); forward.onClick() }, forward.isEnabled,
+                { forward.onClick() }, forward.isEnabled,
                 icon = { NothingSkipGlyph(forwardSeconds, true) }),
-            leading = LabeledAction(stringResource(R.string.speed_button, formatSpeed(speed)), { haptics.press(); onSpeed() },
+            leading = LabeledAction(stringResource(R.string.speed_button, formatSpeed(speed)), onSpeed,
                 icon = { AppText(stringResource(R.string.speed_value, formatSpeed(speed)), role = TextRole.Numeric) }),
-            trailing = LabeledAction(stringResource(R.string.next_episode), { haptics.press(); next.onClick() }, next.isEnabled,
+            trailing = LabeledAction(stringResource(R.string.next_episode), { next.onClick() }, next.isEnabled,
                 icon = { AppSymbol(UiSymbol.Next) }),
         )
         return

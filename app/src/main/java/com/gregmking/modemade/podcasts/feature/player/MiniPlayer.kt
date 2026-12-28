@@ -139,10 +139,10 @@ fun MiniPlayer(
                         playing = !playPause.showPlay,
                         toggleLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
                         openLabel = stringResource(R.string.now_playing),
-                        onToggle = { haptics.press(); playPause.onClick() }, onOpen = onOpen,
+                        onToggle = { playPause.onClick() }, onOpen = onOpen,
                         progress = { progress.currentPositionProgress },
                         extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad),
-                            { haptics.press(); onSkipAd(detected) }, icon = { NothingGlyph(AppIcons.AdOff) }) },
+                            { onSkipAd(detected) }, icon = { NothingGlyph(AppIcons.AdOff) }) },
                         interactionKey = item.mediaItem?.mediaId)
                 }
             }

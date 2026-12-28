@@ -1,5 +1,10 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.rememberWavePhase
+import com.gregmking.modemade.design.api.seekKeyboard
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.foundation.layout.padding
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -16,11 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import kotlin.coroutines.coroutineContext
-import androidx.compose.ui.MotionDurationScale
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -93,18 +93,8 @@ fun WavySeekBar(
     // flattens and then nothing ticks.
     val waving = enabled && playing && dragging == null
     val amplitude = animateFloatAsState(if (waving) 1f else 0f, Motion.color(), label = "amplitude")
-    val phase = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(waving) {
-        // With Remove animations on, the wave stands still.
-        if ((coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) == 0f) return@LaunchedEffect
-        var last = -1L
-        while (waving || amplitude.value > 0f) {
-            withFrameNanos { now ->
-                if (last >= 0) phase.floatValue = (phase.floatValue + (now - last) / WAVE_PERIOD_NS) % 1f
-                last = now
-            }
-        }
-    }
+    val phase = rememberWavePhase(waving)
+    var focused by remember { mutableStateOf(false) }
     val path = remember { Path() }
     val cuts = remember { Path() }
     val seek = onSeek
@@ -120,13 +110,15 @@ fun WavySeekBar(
         modifier
             .fillMaxWidth()
             .height(48.dp)
+            .then(if (enabled) Modifier.seekKeyboard(progress, onSeek) { focused = it } else Modifier)
+            .then(if (enabled && focused) Modifier.border(2.dp, active, RoundedCornerShape(12.dp)) else Modifier)
             .semantics {
                 contentDescription = label
                 stateDescription = valueText
                 if (enabled) {
                     progressBarRangeInfo = ProgressBarRangeInfo(shown(), 0f..1f)
                     setProgress { seek(it.coerceIn(0f, 1f)); true }
-                }
+                } else disabled()
             }
             .pointerInput(interactionKey, enabled) {
                 if (!enabled) return@pointerInput
@@ -227,6 +219,3 @@ fun WavySeekBar(
 private const val SCRUB_STEPS = 20
 
 private val MARK_GAP = 3.dp
-
-/** How long the wave takes to travel one wavelength. */
-private const val WAVE_PERIOD_NS = 1.2e9f
