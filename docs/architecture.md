@@ -19,7 +19,7 @@ The wrapper, SDK and Kotlin/Compose toolchain are aligned with the Earnest v1.4.
 
 ## Shared library dependency
 
-The app includes the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to the reviewed commit 1245637ffe2aa107eb8305eebec053a5a503f355, with Gradle includeBuild and explicit dependency substitution. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
+The app includes the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to the reviewed commit 042e1d825586aa09cab61a97ae955365cad0eda1, with Gradle includeBuild and explicit dependency substitution. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
 
 ## Renderer boundary
 

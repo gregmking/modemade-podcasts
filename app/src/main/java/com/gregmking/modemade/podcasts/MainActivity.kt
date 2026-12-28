@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts
 
+import com.gregmking.modemade.design.api.FoldAwareWindow
 import android.app.Activity
 import android.app.SearchManager
 import android.app.PictureInPictureParams
@@ -109,14 +110,16 @@ class MainActivity : ComponentActivity() {
                 val theme by settings.themeMode.collectAsStateWithLifecycle(first)
                 val wallpaperColors by settings.nothingWallpaperColors.collectAsStateWithLifecycle(initialWallpaperColors)
                 EarnestTheme(theme, wallpaperColors) {
-                    AppShell(
-                        openNowPlaying = openNowPlaying,
-                        openSearch = openSearch,
-                        sharedFeed = feed,
-                        document = document,
-                        consumed = { feed = null; document = null },
-                        openEpisode = openEpisode,
-                    )
+                    FoldAwareWindow {
+                        AppShell(
+                            openNowPlaying = openNowPlaying,
+                            openSearch = openSearch,
+                            sharedFeed = feed,
+                            document = document,
+                            consumed = { feed = null; document = null },
+                            openEpisode = openEpisode,
+                        )
+                    }
                 }
             }
         }
