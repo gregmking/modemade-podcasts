@@ -27,3 +27,7 @@ Record device/OS, app build commit, flavor, test result and any defect. Device v
 ## Host visual evidence
 
 CI executes the actual ShowScreen and NowPlayingScreen with in-memory Room fixtures in both flavors and light/dark modes. The eight PNGs are diagnostic host renders (not device screenshots) in the `podcasts-host-renders` artifact. No synthetic media is packaged or played. Inspect them alongside the approved shared UI showcase.
+
+## Managed emulator checks
+
+The separate Emulator UI tests workflow runs the existing AndroidTest suite on an API 34 managed Pixel 6 emulator for each debug skin, using hardware acceleration when available. It is triggered when introduced or instrumentation sources change and can be dispatched manually thereafter. It does not replace hardware playback, notifications, Cast, Auto, native transcription or device-specific accessibility checks.

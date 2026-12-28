@@ -81,6 +81,15 @@ android {
         unitTests.isIncludeAndroidResources = true // Robolectric reads the app's strings and icons
     }
 
+    // Optional managed-device verification, matching the original baseline profile emulator.
+    testOptions.managedDevices.localDevices {
+        create("pixel6Api34") {
+            device = "Pixel 6"
+            apiLevel = 34
+            systemImageSource = "aosp-atd"
+        }
+    }
+
     lint {
         // A language ships only when it's complete: a missing or stray translation fails the build.
         error += listOf("MissingTranslation", "ExtraTranslation")
