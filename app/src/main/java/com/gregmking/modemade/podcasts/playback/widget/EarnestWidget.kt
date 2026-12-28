@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.playback.widget
 
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -97,6 +98,8 @@ class EarnestWidget : AppWidgetProvider() {
 
     companion object {
         private const val TAG = "EarnestWidget"
+        private const val SQUARE_SUBTITLE = 0xFFC5C5C5.toInt()
+        private const val SQUARE_PLAY = 0xFF171717.toInt()
         private const val PREFS = "widget"
         private const val TITLE = "title"
         private const val SHOW = "show"
@@ -190,20 +193,24 @@ class EarnestWidget : AppWidgetProvider() {
             setTextViewText(R.id.widget_subtitle, if (state.title == null) context.getString(R.string.widget_empty) else state.show.orEmpty())
             setImageViewResource(R.id.widget_play_pause, if (state.playing) R.drawable.ic_pause_fill else R.drawable.ic_play_arrow_fill)
             // A pill while paused and a rounded square while playing, as in the app.
-            setInt(R.id.widget_play_pause, "setBackgroundResource", if (state.playing) R.drawable.widget_play_playing_bg else R.drawable.widget_play_bg)
+            setInt(R.id.widget_play_pause, "setBackgroundResource", if (state.playing && !IS_NOTHING_SKIN) R.drawable.widget_play_playing_bg else R.drawable.widget_play_bg)
             setContentDescription(R.id.widget_play_pause, context.getString(if (state.playing) R.string.pause else R.string.play))
 
             setViewVisibility(R.id.widget_art, if (look != null) View.VISIBLE else View.GONE)
             setViewVisibility(R.id.widget_art_placeholder, if (look != null) View.GONE else View.VISIBLE)
             if (square) setViewVisibility(R.id.widget_scrim, if (look != null) View.VISIBLE else View.GONE)
-            if (look != null) {
-                setImageViewBitmap(R.id.widget_art, look.art)
+            if (look != null) setImageViewBitmap(R.id.widget_art, look.art)
+            // Nothing keeps its own black and white around a cover, rather than taking its colors.
+            if (look != null && (square || !IS_NOTHING_SKIN)) {
                 if (square) {
                     // Over the darkened cover, whatever the phone's theme.
                     val c = look.dark
                     setInt(R.id.widget_title, "setTextColor", Color.WHITE)
-                    setInt(R.id.widget_subtitle, "setTextColor", c.primary.toArgb())
-                    tint(R.id.widget_play_pause, c, c) { primary to onPrimary }
+                    setInt(R.id.widget_subtitle, "setTextColor", if (IS_NOTHING_SKIN) SQUARE_SUBTITLE else c.primary.toArgb())
+                    if (IS_NOTHING_SKIN) {
+                        setColorStateList(R.id.widget_play_pause, "setBackgroundTintList", Color.WHITE.list())
+                        setColorStateList(R.id.widget_play_pause, "setImageTintList", SQUARE_PLAY.list())
+                    } else tint(R.id.widget_play_pause, c, c) { primary to onPrimary }
                 } else {
                     val (light, dark) = look.light to look.dark
                     setColorInt(R.id.widget_title, "setTextColor", light.onSurface.toArgb(), dark.onSurface.toArgb())
@@ -236,7 +243,7 @@ class EarnestWidget : AppWidgetProvider() {
             setOnClickPendingIntent(id, button(context, action, code))
             // Nothing to skip in.
             setBoolean(id, "setEnabled", state.title != null)
-            if (look != null) tint(id, look.light, look.dark) { secondaryContainer to onSecondaryContainer }
+            if (look != null && !IS_NOTHING_SKIN) tint(id, look.light, look.dark) { secondaryContainer to onSecondaryContainer }
             else tint(id, R.color.widget_skip_bg, R.color.widget_icon)
         }
 

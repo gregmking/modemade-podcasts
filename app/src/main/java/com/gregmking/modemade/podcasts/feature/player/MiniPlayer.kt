@@ -32,8 +32,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
+import com.gregmking.modemade.podcasts.core.ui.FilledIconButton
+import com.gregmking.modemade.podcasts.core.ui.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -108,7 +108,7 @@ fun MiniPlayer(
     val seed = rememberCoverSeed(artUrl)
     val playPause = rememberPlayPauseButtonState(player)
     val haptics = rememberHaptics()
-    if (IS_NOTHING_SKIN && playPause.isEnabled) {
+    if (IS_NOTHING_SKIN) {
         AnimatedVisibility(
             visible = item.mediaItem != null,
             enter = expandVertically(Motion.surface(), expandFrom = Alignment.Top) + fadeIn(Motion.fade()),
@@ -143,7 +143,7 @@ fun MiniPlayer(
                         progress = { progress.currentPositionProgress },
                         extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad),
                             { onSkipAd(detected) }, icon = { NothingGlyph(AppIcons.AdOff) }) },
-                        interactionKey = item.mediaItem?.mediaId)
+                        interactionKey = item.mediaItem?.mediaId, toggleEnabled = playPause.isEnabled)
                 }
             }
         }

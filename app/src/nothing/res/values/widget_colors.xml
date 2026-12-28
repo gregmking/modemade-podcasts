@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same quiet black and white as the Music widget in this skin. -->
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_title">#171717</color>
+    <color name="widget_subtitle">#565656</color>
+    <color name="widget_play_bg">#171717</color>
+    <color name="widget_play_fg">#FFFFFF</color>
+    <color name="widget_skip_bg">#E4E4E2</color>
+    <color name="widget_icon">#171717</color>
+    <color name="widget_art_bg">#E4E4E2</color>
+</resources>

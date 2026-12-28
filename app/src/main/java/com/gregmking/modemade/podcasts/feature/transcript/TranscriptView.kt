@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.Modemade
@@ -17,14 +18,14 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.IconButton
+import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.material3.FilledTonalButton
+import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
 import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.annotation.StringRes
@@ -48,16 +49,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.gregmking.modemade.podcasts.core.ui.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
+import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -158,7 +159,7 @@ fun TranscriptView(
             var quote by remember(t.transcript.episodeId) { mutableStateOf<TranscriptLineEntity?>(null) }
             val share: (TranscriptLineEntity) -> Unit = { quote = it }
             quote?.let { line ->
-                androidx.compose.material3.AlertDialog(
+                AlertDialog(
                     onDismissRequest = { quote = null },
                     title = { Text(stringResource(R.string.share_quote)) },
                     text = { Text(line.text, maxLines = 8, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
@@ -255,7 +256,7 @@ private fun Centered(modifier: Modifier, content: @Composable () -> Unit) =
 @Composable
 fun MeteredTranscribeDialog(vm: TranscriptViewModel) {
     val ask by vm.askMetered.collectAsStateWithLifecycle()
-    if (ask) androidx.compose.material3.AlertDialog(
+    if (ask) AlertDialog(
         onDismissRequest = vm::dismissMetered,
         title = { Text(stringResource(R.string.metered_transcribe)) },
         text = { Text(stringResource(R.string.metered_transcribe_detail)) },

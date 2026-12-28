@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.core.design
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -57,10 +58,12 @@ internal fun NothingCompatibilityTheme(content: @Composable () -> Unit) {
     val type = Typography(
         displayLarge = t.display, displayMedium = t.display, displaySmall = t.display,
         headlineLarge = t.display, headlineMedium = t.headline, headlineSmall = t.headline,
-        titleLarge = t.title, titleMedium = t.title, titleSmall = t.section,
+        titleLarge = t.title, titleMedium = t.section, titleSmall = t.section,
         bodyLarge = t.body, bodyMedium = t.body, bodySmall = t.supporting,
         labelLarge = t.label, labelMedium = t.label, labelSmall = t.caption,
     )
+    // Material's theme would bring back its ripple.
+    val indication = LocalIndication.current
     MaterialExpressiveTheme(
         colorScheme = colors, typography = type,
         shapes = Shapes(
@@ -72,6 +75,6 @@ internal fun NothingCompatibilityTheme(content: @Composable () -> Unit) {
     ) {
         // Without this, any text or icon that names no color, on a page that isn't inside a
         // Surface, falls back to black and can't be read in the dark theme.
-        CompositionLocalProvider(LocalContentColor provides colors.onSurface, content = content)
+        CompositionLocalProvider(LocalContentColor provides colors.onSurface, LocalIndication provides indication, content = content)
     }
 }

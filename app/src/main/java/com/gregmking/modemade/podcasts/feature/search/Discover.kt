@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.search
 
+import com.gregmking.modemade.podcasts.core.ui.FilterChip
+import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
@@ -122,6 +124,6 @@ internal fun DiscoveryRecentQuery(term:String, onClick:()->Unit) {
 }
 @Composable
 internal fun DiscoveryCategory(name:String, selected:Boolean, onClick:()->Unit) {
-    if(IS_NOTHING_SKIN) NothingToggleAction(name,selected,{onClick()})
+    if(IS_NOTHING_SKIN) NothingToggleAction(name,selected,{onClick()},choice=true)
     else FilterChip(selected,onClick,{Text(name)})
 }

@@ -63,6 +63,7 @@
     <string name="skip_back_setting">Skip back</string>
     <string name="skip_forward_setting">Skip forward</string>
     <string name="settings_playback">Playback</string>
+    <string name="close">Close</string>
     <string name="close_player">Close player</string>
     <string name="now_playing">Now playing</string>
     <string name="speed_button">Playback speed, <xliff:g id="speed" example="1.5">%1$s</xliff:g> times</string>

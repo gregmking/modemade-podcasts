@@ -2,21 +2,10 @@ package com.gregmking.modemade.podcasts.core.ui
 
 import com.gregmking.modemade.design.api.AppListGroup
 import com.gregmking.modemade.design.api.AppListRow
-import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Spacer
@@ -54,23 +43,16 @@ class MenuAction(
 @Composable
 fun GroupedMenu(expanded: Boolean, onDismissRequest: () -> Unit, groups: List<List<MenuAction>>) {
     if (IS_NOTHING_SKIN) {
-        if (expanded) Dialog(onDismissRequest = onDismissRequest,
-            properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                val height = maxHeight * .86f
-                Box(Modifier.matchParentSize().clickable(onClick = onDismissRequest))
-                AppSurface(Modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = height)) {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-                        groups.filter { it.isNotEmpty() }.forEachIndexed { index, items ->
-                            if (index != 0) Spacer(Modifier.height(8.dp))
-                            AppListGroup {
-                                items.forEachIndexed { i, item ->
-                                    val leading: (@Composable () -> Unit)? = item.icon?.let { icon -> { NothingGlyph(icon) } }
-                                    AppListRow(stringResource(item.label), groupPosition = GroupPosition(i, items.size),
-                                        leading = leading, supportingContent = item.supporting,
-                                        onClick = { onDismissRequest(); item.onClick() })
-                                }
-                            }
+        if (expanded) NothingPanel(onDismissRequest) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                groups.filter { it.isNotEmpty() }.forEachIndexed { index, items ->
+                    if (index != 0) Spacer(Modifier.height(8.dp))
+                    AppListGroup {
+                        items.forEachIndexed { i, item ->
+                            val leading: (@Composable () -> Unit)? = item.icon?.let { icon -> { NothingGlyph(icon) } }
+                            AppListRow(stringResource(item.label), groupPosition = GroupPosition(i, items.size),
+                                leading = leading, supportingContent = item.supporting,
+                                onClick = { onDismissRequest(); item.onClick() })
                         }
                     }
                 }

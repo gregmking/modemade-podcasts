@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import androidx.compose.foundation.selection.selectable
+import com.gregmking.modemade.design.api.AppSwitch
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,12 +42,21 @@ internal fun nothingGlyph(@DrawableRes icon: Int): UiSymbol? = when (icon) {
     AppIcons.Info -> UiSymbol.Info
     AppIcons.Description, AppIcons.Transcript -> UiSymbol.Lyrics
     AppIcons.Check, AppIcons.CheckCircle, AppIcons.CheckCircleFilled -> UiSymbol.Check
-    // Remove (a minus, for "Slower") has no shared symbol yet, so it keeps the app's own glyph.
+    AppIcons.Remove -> UiSymbol.Remove
+    AppIcons.Share -> UiSymbol.Share
+    AppIcons.Delete, AppIcons.DeleteSweep -> UiSymbol.Delete
+    AppIcons.OpenInNew -> UiSymbol.OpenLink
+    AppIcons.RemoveFromQueue -> UiSymbol.QueueRemove
+    AppIcons.DragHandle -> UiSymbol.DragHandle
+    AppIcons.Sync -> UiSymbol.Refresh
+    AppIcons.Fullscreen -> UiSymbol.Fullscreen
+    AppIcons.FullscreenExit -> UiSymbol.FullscreenExit
     AppIcons.Close -> UiSymbol.Close
     AppIcons.KeyboardArrowDown -> UiSymbol.Down
     AppIcons.Headphones -> UiSymbol.Headphones
     AppIcons.MobileSpeaker -> UiSymbol.Output
-    AppIcons.VolumeDown, AppIcons.VolumeUp, AppIcons.VolumeOff -> UiSymbol.Volume
+    AppIcons.VolumeDown, AppIcons.VolumeUp -> UiSymbol.Volume
+    AppIcons.VolumeOff -> UiSymbol.Muted
     AppIcons.GridView -> UiSymbol.Grid
     AppIcons.GridViewFilled, AppIcons.Podcasts -> UiSymbol.Shows
     AppIcons.ViewList -> UiSymbol.List
@@ -95,13 +106,16 @@ internal fun NothingIconAction(
 internal fun NothingToggleAction(
     label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, iconOnly: Boolean = false,
+    /** One of several where picking it unpicks the others, and is announced so. */
+    choice: Boolean = false,
 ) {
     val tokens = Modemade.tokens
     val c = tokens.colors
     val ink = if (checked) c.onSelected else c.onRaised
     Row(modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(CircleShape)
         .background(if (checked) c.selected else c.raised)
-        .toggleable(checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+        .then(if (choice) Modifier.selectable(checked, role = Role.RadioButton) { onCheckedChange(true) }
+            else Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onCheckedChange))
         .then(if (iconOnly) Modifier.semantics { contentDescription = label } else Modifier)
         .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -114,18 +128,7 @@ internal fun NothingToggleAction(
 }
 
 @Composable
-internal fun NothingCheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
-    val c = Modemade.tokens.colors
-    Box(Modifier.size(48.dp, if (onCheckedChange != null) 48.dp else 28.dp)
-        .then(if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange) else Modifier),
-        contentAlignment = Alignment.Center) {
-        Box(Modifier.size(48.dp, 28.dp).clip(CircleShape)
-            .background(if (checked) c.selected else c.raised).border(1.dp, c.outline, CircleShape).padding(3.dp)) {
-            Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(22.dp)
-                .clip(CircleShape).background(if (checked) c.onSelected else c.secondaryText))
-        }
-    }
-}
+internal fun NothingCheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) = AppSwitch(checked, onCheckedChange)
 
 /** Raised, round OS5 player/show toolbar control. Badge state stays distinct from click role. */
 @Composable
