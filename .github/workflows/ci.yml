@@ -17,16 +17,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - name: Check pinned shared library
+        run: test "$(git -C modemade-ui rev-parse HEAD)" = "$(git rev-parse HEAD:modemade-ui)"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Lint both release skins
         run: ./gradlew :app:lintMaterialRelease :app:lintNothingRelease --console=plain
@@ -38,6 +42,20 @@ jobs:
         run: >-
           ./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug
           :app:assembleMaterialRelease :app:assembleNothingRelease --console=plain
+
+      - name: Build both unsigned release bundles
+        run: ./gradlew :app:bundleMaterialRelease :app:bundleNothingRelease --console=plain
+
+      - name: Verify tracked Room schemas match generated schema
+        run: |
+          git diff --exit-code -- app/schemas
+          test -z "$(git ls-files --others --exclude-standard app/schemas)"
+
+      - name: Verify resolved skin isolation
+        run: ./gradlew :app:checkSkinIsolation --no-configuration-cache --console=plain
+
+      - name: Verify requested permissions
+        run: python3 tools/check-permissions.py
 
       - name: Compile device instrumentation APKs
         run: ./gradlew :app:assembleMaterialDebugAndroidTest :app:assembleNothingDebugAndroidTest --console=plain
@@ -59,7 +77,7 @@ jobs:
 
       - name: Keep actual screen captures
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: podcasts-host-renders
           path: app/build/podcast-renders/*.png
@@ -68,7 +86,7 @@ jobs:
 
       - name: Keep installable debug APKs
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: podcasts-debug-apks
           path: app/build/outputs/apk/*/debug/*.apk
@@ -77,7 +95,7 @@ jobs:
 
       - name: Keep unsigned release APKs for verification only
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: podcasts-unsigned-release-apks
           path: app/build/outputs/apk/*/release/*.apk
@@ -86,7 +104,7 @@ jobs:
 
       - name: Keep JVM test results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: podcasts-test-results
           path: app/build/test-results/
@@ -95,7 +113,7 @@ jobs:
 
       - name: Keep reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports
           path: |
