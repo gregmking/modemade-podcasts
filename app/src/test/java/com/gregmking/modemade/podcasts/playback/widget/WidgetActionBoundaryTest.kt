@@ -45,7 +45,7 @@ class WidgetActionBoundaryTest {
         override suspend fun playNew() { events += "playNew" }
         override fun back() { events += "back" }
         override fun forward() { events += "forward" }
-        override fun play() { events += "play" }
+        override suspend fun play() { events += "play" }
         override fun pause() { events += "pause" }
     }
 
