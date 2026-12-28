@@ -21,6 +21,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,7 +63,10 @@ class LibrarySnapshot @Inject constructor(
      */
     private val stateFile = File(context.noBackupFilesDir, "library-restore")
     private val tokenFile = File(context.noBackupFilesDir, "library-restore-token")
+    /** Shows that couldn't be read by the last try, with your place in their episodes. */
+    private val unreadFile = File(context.noBackupFilesDir, "library-unread.json.gz")
     private val lock = Mutex()
+    private var watching: Job? = null
 
     private fun marker(file: File): String? = try {
         AtomicFile(file).openRead().bufferedReader().use { it.readText() }
@@ -107,6 +113,7 @@ class LibrarySnapshot @Inject constructor(
             }
             if (state() == DONE) {
                 marker(tokenFile)?.let { settings.finishCloudPlaybackRestore(it); AtomicFile(tokenFile).delete() }
+                watchUnread()
                 false
             } else true
         }
@@ -116,21 +123,87 @@ class LibrarySnapshot @Inject constructor(
     suspend fun save(): Unit = lock.withLock {
         withContext(Dispatchers.IO) {
             if (state() != DONE) return@withContext
-            val contents = backup.collect()
-            file.parentFile?.mkdirs()
-            val target = AtomicFile(file)
-            val out = target.startWrite()
+            val unread = settleUnread()
+            val here = backup.collect()
+            write(file, if (unread == null) here else here.plusUnread(unread))
+        }
+    }
+
+    private fun write(to: File, contents: BackupContents) {
+        to.parentFile?.mkdirs()
+        val target = AtomicFile(to)
+        val out = target.startWrite()
+        try {
+            // Closing the compressor closes the file too, so it's finished by hand instead.
+            val zip = GZIPOutputStream(out)
+            BackupFile.write(object : FilterOutputStream(zip) {
+                override fun write(b: ByteArray, off: Int, len: Int) = zip.write(b, off, len)
+                override fun close() = zip.finish()
+            }, contents)
+            target.finishWrite(out)
+        } catch (e: Throwable) {
+            target.failWrite(out)
+            throw e
+        }
+    }
+
+    /** What's still unread stays in Android's copy, so another new phone gets it too. */
+    private fun BackupContents.plusUnread(unread: BackupContents): BackupContents {
+        val listed = shows.mapTo(HashSet()) { it.feedUrl }
+        val known = episodes.mapTo(HashSet()) { it.feedUrl to it.guid }
+        return copy(
+            shows = shows + unread.shows.filter { it.feedUrl !in listed },
+            episodes = episodes + unread.episodes.filter { (it.feedUrl to it.guid) !in known },
+        )
+    }
+
+    /**
+     * Puts your place back in shows that have been read since, and forgets the ones you've
+     * unfollowed. Returns what's still unread, if anything. Call with the [lock] held.
+     */
+    private suspend fun settleUnread(): BackupContents? {
+        val unread = try {
+            GZIPInputStream(AtomicFile(unreadFile).openRead()).use(BackupFile::read)
+        } catch (_: FileNotFoundException) {
+            return null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read the shows left to restore", e)
+            AtomicFile(unreadFile).delete()
+            return null
+        }
+        val read = HashSet<String>()
+        val left = HashSet<String>()
+        for (show in unread.shows) {
+            val here = db.shows().byAnyFeedUrl(show.feedUrl)
+            when {
+                here != null && here.refreshedAt > 0L -> read += show.feedUrl
+                // Only its saved episodes brought it here, so it isn't listed until you open it.
+                !show.followed || here?.followed == true -> left += show.feedUrl
+            }
+        }
+        if (left.size == unread.shows.size) return unread
+        backup.restoreEpisodes(unread.episodes.filter { it.feedUrl in read })
+        if (left.isEmpty()) {
+            AtomicFile(unreadFile).delete()
+            return null
+        }
+        return unread.onlyShows(left, retainPlayback = false).also { write(unreadFile, it) }
+    }
+
+    /** Waits for shows left unread to be read, however that comes about, until none are left. */
+    private fun watchUnread() {
+        if (watching?.isActive == true || !unreadFile.exists()) return
+        watching = scope.launch {
             try {
-                // Closing the compressor closes the file too, so it's finished by hand instead.
-                val zip = GZIPOutputStream(out)
-                BackupFile.write(object : FilterOutputStream(zip) {
-                    override fun write(b: ByteArray, off: Int, len: Int) = zip.write(b, off, len)
-                    override fun close() = zip.finish()
-                }, contents)
-                target.finishWrite(out)
-            } catch (e: Throwable) {
-                target.failWrite(out)
+                db.shows().readCount().distinctUntilChanged().first {
+                    lock.withLock { withContext(Dispatchers.IO) { settleUnread() == null } }
+                }
+            } catch (e: CancellationException) {
                 throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't finish restoring the library", e)
             }
         }
     }
@@ -153,7 +226,8 @@ class LibrarySnapshot @Inject constructor(
 
     /**
      * Puts the library back from the file. True once there's nothing more to do; false to try
-     * again later for shows that couldn't be read, unless this is the [lastTry].
+     * again later for shows that couldn't be read. After the [lastTry] those are listed anyway,
+     * and your place in them is kept until they can be read.
      */
     suspend fun restore(lastTry: Boolean): Boolean = lock.withLock {
         withContext(Dispatchers.IO) {
@@ -176,7 +250,15 @@ class LibrarySnapshot @Inject constructor(
             val retry = if (state == PENDING) wanted else wanted.onlyShows(state.lines().toSet(), retainPlayback = token != null)
             val result = backup.restore(retry, cloudToken = token)
             val done = result.failedFeeds.isEmpty() || lastTry
-            if (done) finishRestore(token) else writeMarker(stateFile, result.failedFeeds.joinToString("\n"))
+            if (done) {
+                if (result.failedFeeds.isNotEmpty()) {
+                    val unread = wanted.onlyShows(result.failedFeeds, retainPlayback = false)
+                    write(unreadFile, unread)
+                    backup.keepUnread(unread.shows)
+                }
+                finishRestore(token)
+                watchUnread()
+            } else writeMarker(stateFile, result.failedFeeds.joinToString("\n"))
             done
         }
     }

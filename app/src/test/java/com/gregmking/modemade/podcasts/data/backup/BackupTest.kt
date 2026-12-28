@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.data.backup
 
+import kotlinx.coroutines.delay
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -324,6 +325,79 @@ class BackupTest {
         assertEquals(setOf(late.id), settings.pickedInQueue.first())
         assertEquals(late.id, settings.lastEpisodeId.first())
         assertFalse(snapshot().begin())
+    }
+
+    /** A phone where [private]'s feed can't be read, after the last try, and [public]'s can. */
+    private suspend fun restoredWithout(private: String, public: String) {
+        episode(show(public, followed = true), "p", savedAt = 5L)
+        val id = db.shows().insert(
+            ShowEntity(
+                feedUrl = private, title = "Members only", author = null, description = null, imageUrl = null, link = null,
+                categories = "", followed = true, followedAt = 42L, etag = null, lastModified = null, refreshedAt = 1L,
+                notifyNew = true, autoDownload = false,
+            ),
+        )
+        episode(id, "m", played = true, lastPlayedAt = 6L, savedAt = 7L)
+        snapshot().begin()
+        snapshot().save()
+        newPhone()
+        assertTrue(snapshot().begin())
+        feeds[public] = listOf("p")
+        assertTrue(snapshot().restore(lastTry = true))
+    }
+
+    @Test fun `a show that can't be read is still listed after the last try`() = runBlocking {
+        val private = "https://example.com/private"
+        restoredWithout(private, "https://example.com/public")
+        val kept = db.shows().byFeedUrl(private)!!
+        assertEquals("Members only", kept.title)
+        assertTrue(kept.followed)
+        assertEquals(42L, kept.followedAt)
+        assertTrue(kept.notifyNew)
+        assertEquals(false, kept.autoDownload)
+        assertFalse(snapshot().begin())
+    }
+
+    @Test fun `your place in an unread show comes back once it's read`() = runBlocking {
+        val private = "https://example.com/private"
+        restoredWithout(private, "https://example.com/public")
+        val id = db.shows().byFeedUrl(private)!!.id
+        feeds[private] = listOf("m", "older")
+        // Its back catalogue isn't news.
+        assertEquals(emptyList<Long>(), PodcastRepository(db, client).refreshWithNewIds(id))
+        withTimeout(5_000) {
+            while (db.episodes().byShowAndGuid(id, "m")!!.savedAt == null) delay(20)
+        }
+        val back = db.episodes().byShowAndGuid(id, "m")!!
+        assertTrue(back.played)
+        assertEquals(6L, back.lastPlayedAt)
+        assertEquals(7L, back.savedAt)
+        assertFalse(db.episodes().byShowAndGuid(id, "older")!!.played)
+    }
+
+    @Test fun `an unread show reaches the next phone too`() = runBlocking {
+        val private = "https://example.com/private"
+        val public = "https://example.com/public"
+        restoredWithout(private, public)
+        snapshot().save()
+        newPhone()
+        assertTrue(snapshot().begin())
+        feeds[private] = listOf("m")
+        assertTrue(snapshot().restore(lastTry = false))
+        val back = db.episodes().byShowAndGuid(db.shows().byFeedUrl(private)!!.id, "m")!!
+        assertTrue(back.played)
+        assertEquals(7L, back.savedAt)
+    }
+
+    @Test fun `an unread show you unfollow doesn't come back`() = runBlocking {
+        val private = "https://example.com/private"
+        restoredWithout(private, "https://example.com/public")
+        PodcastRepository(db, client).unfollow(db.shows().byFeedUrl(private)!!.id)
+        snapshot().save()
+        newPhone()
+        assertTrue(snapshot().begin())
+        assertTrue(snapshot().restore(lastTry = false))
+        assertNull(db.shows().byFeedUrl(private))
     }
 
     @Test fun `a cloud retry never overwrites queue or last episode changed since first attempt`() = runBlocking {

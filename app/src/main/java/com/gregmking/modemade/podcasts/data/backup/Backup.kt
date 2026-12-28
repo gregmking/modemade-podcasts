@@ -9,6 +9,7 @@ import androidx.room.withTransaction
 import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
+import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.data.db.ListenSessionEntity
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.settings.PlaybackSnapshot
@@ -483,28 +484,7 @@ class Backup @Inject constructor(
             val showByFeed = HashMap<String, Long>()
             for (s in db.shows().followedNow()) showByFeed[s.feedUrl] = s.id
 
-            var epUpdates = 0
-            var epMissing = 0
-            for (e in b.episodes) {
-                val showId = showByFeed[e.feedUrl] ?: db.shows().byAnyFeedUrl(e.feedUrl)?.id
-                val existing = showId?.let { db.episodes().byShowAndGuid(it, e.guid) }
-                if (existing == null) {
-                    // A show that couldn't be read is counted as that, not episode by episode.
-                    if (e.feedUrl !in failedFeeds) epMissing++
-                    continue
-                }
-                val mergedPlayed = existing.played || e.played
-                val mergedPosition = if (mergedPlayed) 0L else maxOf(existing.positionMs, e.positionMs)
-                val mergedLastPlayed = listOfNotNull(existing.lastPlayedAt, e.lastPlayedAt).maxOrNull()
-                val mergedSaved = listOfNotNull(existing.savedAt, e.savedAt).maxOrNull()
-                if (mergedPlayed != existing.played || mergedPosition != existing.positionMs ||
-                    mergedLastPlayed != existing.lastPlayedAt || mergedSaved != existing.savedAt
-                ) {
-                    db.episodes().setState(existing.id, mergedPlayed, mergedPosition, mergedLastPlayed)
-                    if (mergedSaved != existing.savedAt) db.episodes().setSaved(existing.id, mergedSaved)
-                    epUpdates++
-                }
-            }
+            val (epUpdates, epMissing) = mergeEpisodes(b.episodes, showByFeed, failedFeeds)
 
             val existingKeys = db.stats().allNow().mapTo(HashSet()) {
                 ListenKey(it.playedAt, it.showTitle, it.msPlayed, it.trimmedMs, it.adsSkippedMs)
@@ -557,6 +537,57 @@ class Backup @Inject constructor(
             settings = b.settings.isNotEmpty(),
             missingEpisodes = missing,
         )
+    }
+
+    /** Your place in [states], merged with what's here. Returns how many changed, and how many are gone. */
+    private suspend fun mergeEpisodes(
+        states: List<BackupEpisodeState>, showByFeed: Map<String, Long>, failedFeeds: Set<String>,
+    ): Pair<Int, Int> {
+        var updates = 0
+        var missing = 0
+        for (e in states) {
+            val showId = showByFeed[e.feedUrl] ?: db.shows().byAnyFeedUrl(e.feedUrl)?.id
+            val existing = showId?.let { db.episodes().byShowAndGuid(it, e.guid) }
+            if (existing == null) {
+                // A show that couldn't be read is counted as that, not episode by episode.
+                if (e.feedUrl !in failedFeeds) missing++
+                continue
+            }
+            val mergedPlayed = existing.played || e.played
+            val mergedPosition = if (mergedPlayed) 0L else maxOf(existing.positionMs, e.positionMs)
+            val mergedLastPlayed = listOfNotNull(existing.lastPlayedAt, e.lastPlayedAt).maxOrNull()
+            val mergedSaved = listOfNotNull(existing.savedAt, e.savedAt).maxOrNull()
+            if (mergedPlayed != existing.played || mergedPosition != existing.positionMs ||
+                mergedLastPlayed != existing.lastPlayedAt || mergedSaved != existing.savedAt
+            ) {
+                db.episodes().setState(existing.id, mergedPlayed, mergedPosition, mergedLastPlayed)
+                if (mergedSaved != existing.savedAt) db.episodes().setSaved(existing.id, mergedSaved)
+                updates++
+            }
+        }
+        return updates to missing
+    }
+
+    /** Your place in episodes of shows that could only be read after the rest came back. */
+    internal suspend fun restoreEpisodes(states: List<BackupEpisodeState>) {
+        db.withTransaction { mergeEpisodes(states, emptyMap(), emptySet()) }
+    }
+
+    /**
+     * Lists the followed [shows] that couldn't be read, by name and without episodes. Each check
+     * for new episodes tries them again, and opening one asks for its sign-in if it needs one.
+     */
+    internal suspend fun keepUnread(shows: List<BackupShow>) = db.withTransaction {
+        for (show in shows) {
+            if (!show.followed || db.shows().byAnyFeedUrl(show.feedUrl) != null) continue
+            db.shows().insert(
+                ShowEntity(
+                    feedUrl = show.feedUrl, title = show.title, author = null, description = null, imageUrl = null,
+                    link = null, categories = "", followed = true, followedAt = show.followedAt, etag = null,
+                    lastModified = null, refreshedAt = 0L, notifyNew = show.notifyNew, autoDownload = show.autoDownload,
+                ),
+            )
+        }
     }
 
     private data class ListenKey(
