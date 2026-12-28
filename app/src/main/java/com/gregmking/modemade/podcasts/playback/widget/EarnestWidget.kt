@@ -305,7 +305,7 @@ class EarnestWidgetActionReceiver : BroadcastReceiver() {
                 override suspend fun playNew() = command(Commands.PLAY_NEW)
                 override fun back() = controller.seekBack()
                 override fun forward() = controller.seekForward()
-                override fun play() { controller.prepare(); controller.play() }
+                override suspend fun play() = command(Commands.PLAY)
                 override fun pause() = controller.pause()
             })
         } finally {
@@ -331,7 +331,8 @@ internal interface WidgetTransport {
     suspend fun playNew()
     fun back()
     fun forward()
-    fun play()
+    /** Returns once playback has been told to start: the service may stop as soon as we let go. */
+    suspend fun play()
     fun pause()
 }
 

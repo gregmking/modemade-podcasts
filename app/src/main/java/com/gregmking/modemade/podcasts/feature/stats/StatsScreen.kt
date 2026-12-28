@@ -48,6 +48,7 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -285,7 +286,13 @@ private fun Hero(s: ListeningSummary, showNewShows: Boolean) {
 
 @Composable
 private fun Fact(text: String) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f), shape = RoundedCornerShape(50)) {
+    // Nothing's card is solid ink, where a see-through pill leaves its text too faint to read.
+    val nothing = IS_NOTHING_SKIN
+    Surface(
+        color = if (nothing) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
+        contentColor = if (nothing) MaterialTheme.colorScheme.onSecondaryContainer else LocalContentColor.current,
+        shape = RoundedCornerShape(50),
+    ) {
         Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }

@@ -40,7 +40,8 @@ internal fun nothingGlyph(@DrawableRes icon: Int): UiSymbol? = when (icon) {
     AppIcons.Info -> UiSymbol.Info
     AppIcons.Description, AppIcons.Transcript -> UiSymbol.Lyrics
     AppIcons.Check, AppIcons.CheckCircle, AppIcons.CheckCircleFilled -> UiSymbol.Check
-    AppIcons.Close, AppIcons.Remove -> UiSymbol.Close
+    // Remove (a minus, for "Slower") has no shared symbol yet, so it keeps the app's own glyph.
+    AppIcons.Close -> UiSymbol.Close
     AppIcons.KeyboardArrowDown -> UiSymbol.Down
     AppIcons.Headphones -> UiSymbol.Headphones
     AppIcons.MobileSpeaker -> UiSymbol.Output

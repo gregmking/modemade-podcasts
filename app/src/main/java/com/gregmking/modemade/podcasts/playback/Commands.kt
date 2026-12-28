@@ -19,6 +19,10 @@ object Commands {
     /** Put the last episode back, paused where you left it, if nothing is loaded. */
     const val RESTORE = "com.gregmking.modemade.podcasts.RESTORE"
 
+    /** Play what's loaded. Answered once playback has been told to start, unlike the plain transport
+     * play, so a caller that lets go of the service straight away (the widget) can't cancel it. */
+    const val PLAY = "com.gregmking.modemade.podcasts.PLAY"
+
     /** Stop after a while, at the end of the episode, or not at all ([SleepArgs]). */
     const val SET_SLEEP_TIMER = "com.gregmking.modemade.podcasts.SET_SLEEP_TIMER"
 

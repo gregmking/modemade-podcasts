@@ -157,6 +157,40 @@ class PlaybackServiceTest {
         assertFalse(browser.playWhenReady)
     }
 
+    /** The widget lets go of the service as soon as it's answered, so playback must already be on. */
+    @Test fun `awaited Play has started playback by the time it answers`() {
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
+        until("saved") { runBlocking { settings.lastEpisodeId.first() == ids[1] } }
+        stop()
+        start()
+        send(Commands.RESTORE)
+        val session = service.get().onGetSession(
+            androidx.media3.session.MediaSession.ControllerInfo.createTestOnlyControllerInfo(context.packageName, 0, 0, 0, 0, true, Bundle.EMPTY, true),
+        )!!
+        assertFalse(session.player.playWhenReady)
+        val answer = browser.sendCustomCommand(SessionCommand(Commands.PLAY, Bundle.EMPTY), Bundle.EMPTY)
+        until("an answer") { if (answer.isDone) assertTrue(session.player.playWhenReady); answer.isDone }
+        assertEquals(androidx.media3.session.SessionResult.RESULT_SUCCESS, answer.get().resultCode)
+    }
+
+    @Test fun `awaited Play with nothing loaded is refused`() {
+        assertEquals(androidx.media3.session.SessionError.ERROR_INVALID_STATE, send(Commands.PLAY).resultCode)
+    }
+
+    /** The test's addresses never answer, as with no connection. */
+    @Test fun `a restored episode can be moved before its audio loads`() {
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
+        until("saved") { runBlocking { settings.lastEpisodeId.first() == ids[1] } }
+        stop()
+        start()
+        send(Commands.RESTORE)
+        until("the queue") { queue() == listOf(ids[1], ids[2]) }
+        val seek = com.gregmking.modemade.podcasts.feature.player.SeekSession(browser)
+        assertTrue(seek.commit(seek.target, 0.5f))
+        until("the new place") { browser.currentPosition == 1_200_000L }
+        assertEquals(ids[1], browser.currentMediaItem?.episodeId)
+    }
+
     /** An episode that isn't in New, so it's only in the queue when it was put there. */
     private fun older(): Long = runBlocking {
         db.episodes().insert(

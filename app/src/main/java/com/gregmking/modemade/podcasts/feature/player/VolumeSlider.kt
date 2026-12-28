@@ -112,7 +112,10 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
             AppSymbol(UiSymbol.Volume, modifier = Modifier.size(22.dp))
             AppSlider((volume - min).toFloat() / (max - min), stringResource(R.string.volume), { fraction ->
                 val step = (min + fraction * (max - min)).roundToInt().coerceIn(min, max)
-                if (step != volume && volumeRouteMatches(player, isRemote)) {
+                // The slider keeps one callback for a whole drag, so compare with the volume now,
+                // not the one when the finger went down.
+                val now = if (isRemote) (if (remoteMuted) min else remoteVolume.coerceIn(min, max)) else localVolume
+                if (step != now && volumeRouteMatches(player, isRemote)) {
                     haptics.scrubTick()
                     if (isRemote) {
                         remoteVolume = step

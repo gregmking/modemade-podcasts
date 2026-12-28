@@ -1236,6 +1236,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(SessionCommand(Commands.PLAY_EPISODE, Bundle.EMPTY))
                 .add(SessionCommand(Commands.PLAY_NEW, Bundle.EMPTY))
                 .add(SessionCommand(Commands.RESTORE, Bundle.EMPTY))
+                .add(SessionCommand(Commands.PLAY, Bundle.EMPTY))
                 .add(SessionCommand(Commands.SET_SLEEP_TIMER, Bundle.EMPTY))
                 .add(SessionCommand(Commands.SET_VIDEO_MODE, Bundle.EMPTY))
                 .add(SessionCommand(Commands.CLEAR_UP_NEXT, Bundle.EMPTY))
@@ -1300,6 +1301,20 @@ class PlaybackService : MediaLibraryService() {
                     play(repository.newQueue().filter { !startedOnly || it.episode.positionMs > 0 }, null)
                 }
                 Commands.RESTORE -> restore()
+                Commands.PLAY -> {
+                    val generation = ++transportRequestGeneration
+                    val started = semanticQueueMutex.withLock {
+                        // A pause or another play sent while this waited wins.
+                        if (generation != transportRequestGeneration || !claimCloudPlayback() ||
+                            generation != transportRequestGeneration || player.mediaItemCount == 0) false
+                        else {
+                            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                            player.play()
+                            true
+                        }
+                    }
+                    if (!started) return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                }
                 Commands.SET_SLEEP_TIMER -> setSleepTimer(SleepArgs.minutes(args))
                 Commands.SET_VIDEO_MODE -> semanticQueueMutex.withLock { if (claimCloudPlayback()) setVideoMode(args.getBoolean(Args.VIDEO_MODE)) }
                 Commands.EDIT_UP_NEXT -> {

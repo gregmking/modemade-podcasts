@@ -2,10 +2,19 @@ package com.gregmking.modemade.podcasts.core.design
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.ui.AppIcons
+import com.gregmking.modemade.podcasts.core.ui.nothingGlyph
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,6 +43,27 @@ class NothingAppearanceTest {
         rule.runOnIdle {
             assertEquals(Color(0xFFBC1029), base)
             assertEquals(base, artwork)
+        }
+    }
+
+    @Test fun slowerKeepsItsMinusInsteadOfAClose() {
+        assertEquals(null, nothingGlyph(AppIcons.Remove))
+        assertEquals(UiSymbol.Close, nothingGlyph(AppIcons.Close))
+    }
+
+    @Test fun statsPillsAreReadableInBothThemes() {
+        assumeTrue(IS_NOTHING_SKIN)
+        var mode by mutableStateOf(ThemeMode.Light)
+        var ratio = 0.0
+        rule.setContent {
+            EarnestTheme(mode) {
+                val c = MaterialTheme.colorScheme
+                ratio = ColorUtils.calculateContrast(c.onSecondaryContainer.toArgb(), c.secondaryContainer.toArgb())
+            }
+        }
+        for (next in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+            rule.runOnIdle { mode = next }
+            rule.runOnIdle { assertTrue("$next: $ratio", ratio >= 4.5) }
         }
     }
 }
