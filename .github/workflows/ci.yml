@@ -50,7 +50,7 @@ jobs:
           python3 - <<'PYRENDER'
           from pathlib import Path
           for skin in ("material", "nothing"):
-              for page in ("show", "player"):
+              for page in ("show", "player", "search"):
                   for theme in ("light", "dark"):
                       p = Path("app/build/podcast-renders") / f"{skin}-{page}-{theme}.png"
                       assert p.is_file() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", p

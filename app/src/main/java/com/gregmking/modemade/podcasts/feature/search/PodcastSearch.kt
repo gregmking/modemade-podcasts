@@ -25,6 +25,7 @@ import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -270,7 +271,7 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
                             Discover(vm, recent, onQuery = search.field::setTextAndPlaceCursorAtEnd)
                         }
                         SearchState.Loading -> item(key = "loading") {
-                            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PodcastSearchLoading() }
                         }
                         is SearchState.Results -> {
                             val words = queryWords(s.query)
@@ -325,7 +326,11 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.addByUrl(url: String, busy: Boolean, onClick: () -> Unit) = item(key = "url") {
+private fun LazyListScope.addByUrl(url: String, busy: Boolean, onClick: () -> Unit) = item(key = "url") { AddByUrlRow(url,busy,onClick) }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun AddByUrlRow(url:String,busy:Boolean,onClick:()->Unit) {
     Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem, modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
         Row(
             Modifier.fillMaxWidth().clickable(enabled = !busy, onClick = onClick).heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -337,7 +342,7 @@ private fun LazyListScope.addByUrl(url: String, busy: Boolean, onClick: () -> Un
                 Text(stringResource(R.string.search_add_by_url), style = MaterialTheme.typography.titleMedium)
                 Text(url, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (busy) LoadingIndicator(Modifier.size(32.dp))
+            if (busy) PodcastSearchLoading(Modifier.size(32.dp))
         }
     }
 }
@@ -353,7 +358,7 @@ private fun LazyListScope.yourEpisodes(episodes: List<EpisodeWithShow>, words: L
 /** A show from search: artwork, name, who makes it, and a Follow toggle. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ResultRow(
+internal fun ResultRow(
     result: SearchResult,
     index: Int,
     count: Int,
@@ -389,7 +394,13 @@ private fun ResultRow(
             }
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (busy) {
-                    LoadingIndicator(Modifier.size(32.dp))
+                    PodcastSearchLoading(Modifier.size(32.dp))
+                } else if (IS_NOTHING_SKIN) {
+                    NothingToggleAction(
+                        label = stringResource(if (followed) R.string.following else R.string.follow), checked = followed,
+                        onCheckedChange = { if (it) haptics.follow() else haptics.toggle(false); onFollow(it) },
+                        icon = if (followed) AppIcons.Check else AppIcons.Add, iconOnly = true,
+                    )
                 } else {
                     FilledTonalIconToggleButton(
                         checked = followed,

@@ -1,6 +1,6 @@
 # Device verification checklist
 
-This checklist is for an actual Android phone. CI unit tests and compiling the instrumented test APK do not execute these checks.
+This checklist is for an actual Android phone. CI JVM tests, host renders and managed emulator UI checks do not execute this physical hardware checklist.
 
 ## Build and install
 
@@ -26,8 +26,8 @@ Record device/OS, app build commit, flavor, test result and any defect. Device v
 
 ## Host visual evidence
 
-CI executes the actual ShowScreen and NowPlayingScreen with in-memory Room fixtures in both flavors and light/dark modes, with a generated test-only geometric file cover loaded through the actual image pipeline and a seeded chapter/seek position in the unprepared player. The eight PNGs are diagnostic host renders (not device screenshots) in the `podcasts-host-renders` artifact. No synthetic media is packaged or played. Inspect them alongside the approved shared UI showcase.
+CI executes the actual ShowScreen and NowPlayingScreen with in-memory Room fixtures in both flavors and light/dark modes, with a generated test-only geometric file cover loaded through the actual image pipeline and a seeded chapter/seek position in the unprepared player. Search captures exercise actual directory result rows, direct-feed, recent-query and category controls with offline test fixtures (no network or credentials). The Show, Now Playing and Podcast Search light/dark PNGs are diagnostic host renders (not device screenshots) in the `podcasts-host-renders` artifact. No synthetic media is packaged or played. Inspect them alongside the approved shared UI showcase.
 
 ## Managed emulator checks
 
-The separate Emulator UI tests workflow runs the existing AndroidTest suite on an API 34 managed Pixel 6 emulator for each debug skin, using hardware acceleration when available. It is triggered when introduced or instrumentation sources change and can be dispatched manually thereafter. The first hosted-run attempt (52233750013, Ubuntu 26.04) failed its KVM availability/permissions preflight before either test command; the retry on Ubuntu 24.04 (52235703649, commit 6e1c183) successfully executed nine actual instrumentation tests per skin with zero failures/errors/skips. It remains an emulator result and later changes require rerunning. It does not replace hardware playback, notifications, Cast, Auto, native transcription or device-specific accessibility checks.
+The separate Emulator UI tests workflow runs the existing AndroidTest suite on an API 34 managed Pixel 6 emulator for each debug skin, using hardware acceleration when available. It is triggered when introduced or instrumentation sources change and can be dispatched manually thereafter. The first hosted-run attempt (52233750013, Ubuntu 26.04) failed its KVM availability/permissions preflight before either test command; the retry on Ubuntu 24.04 (52235703649, commit 6e1c183) successfully executed nine actual instrumentation tests per skin with zero failures/errors/skips. The final-pin eefde3e candidate (52240790330) also ran all nine tests per skin, independently verified against the actual XML. The workflow rejects a missing or incomplete testcase result even if Gradle succeeds. These remain emulator results and later changes require rerunning. It does not replace hardware playback, notifications, Cast, Auto, native transcription or device-specific accessibility checks.
