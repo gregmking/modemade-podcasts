@@ -60,6 +60,10 @@ interface ShowDao {
     @Query("SELECT feedUrl, formerUrls FROM shows WHERE followed = 1")
     fun followedAddresses(): Flow<List<FeedAddresses>>
 
+    /** How many shows have been read at least once. One restored before its feed could be read hasn't. */
+    @Query("SELECT COUNT(*) FROM shows WHERE refreshedAt > 0")
+    fun readCount(): Flow<Int>
+
     @Insert
     suspend fun insert(show: ShowEntity): Long
 
