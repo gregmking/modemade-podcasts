@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Modemade Podcasts</string>
+    <string name="foundation_title">Modemade Podcasts</string>
+    <string name="foundation_flavor">Build flavor: %1$s</string>
+    <string name="foundation_status">Foundation preview only. Podcast browsing, playback and design styles are not yet implemented.</string>
+</resources>
