@@ -1,5 +1,17 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.design.api.AppChoice
+import com.gregmking.modemade.design.api.AppListRow
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppToggle
+import com.gregmking.modemade.design.api.Choice
+import com.gregmking.modemade.design.api.GroupPosition
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.LocalNothingWallpaperPreference
+import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
+import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import androidx.compose.foundation.selection.toggleable
 import android.net.Uri
 import android.os.Build
 import android.text.format.Formatter
@@ -253,6 +265,15 @@ fun SettingsScreen(
             )
         }
 
+        if (IS_NOTHING_SKIN) item {
+            LocalNothingWallpaperPreference.current?.let { preference ->
+                Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem) {
+                    AppToggle(stringResource(R.string.wallpaper_accent), preference.enabled, preference::set,
+                        detail = stringResource(R.string.wallpaper_accent_summary))
+                }
+            }
+        }
+
         group(R.string.settings_about)
         item { SettingRow(icon = AppIcons.Info, title = stringResource(R.string.version), subtitle = BuildConfig.VERSION_NAME, index = 0, count = 4, onClick = null) }
         item {
@@ -332,7 +353,10 @@ private fun OptionsRow(
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            if (IS_NOTHING_SKIN) {
+                AppChoice(options.mapIndexed { i, label -> Choice(descriptions?.get(i) ?: label) },
+                    selected, { if (it != selected) { haptics.tick(); onSelect(it) } }, Modifier.padding(top = 12.dp))
+            } else Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                 val sources = remember { List(options.size) { MutableInteractionSource() } }
                 val pressed = sources.map { it.collectIsPressedAsState().value }
                 val anyPressed = pressed.any { it }
@@ -461,6 +485,17 @@ private fun LicenseText(license: License) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SubScreen(title: String, contentPadding: PaddingValues, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+    if (IS_NOTHING_SKIN) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
+                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
+                AppText(title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+                    modifier = Modifier.fillMaxSize()) { content() }
+            }
+        }
+        return
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val page = MaterialTheme.colorScheme.page
     Box(
@@ -518,6 +553,30 @@ private fun SettingRow(
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
 ) {
+    if (IS_NOTHING_SKIN) {
+        if (checked == null) {
+            val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { NothingGlyph(drawable) } }
+            AppListRow(title, subtitle = subtitle, leading = leading, trailing = trailing,
+                groupPosition = GroupPosition(index, count), onClick = onClick)
+        } else {
+            Surface(shape = segmentShape(index, count), color = MaterialTheme.colorScheme.listItem,
+                modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (icon != null) NothingGlyph(icon)
+                    Column(Modifier.weight(1f)) {
+                        AppText(title, role = TextRole.Body)
+                        if (subtitle != null) AppText(subtitle, role = TextRole.Supporting,
+                            tone = com.gregmking.modemade.design.api.TextTone.Secondary)
+                    }
+                    CheckSwitch(checked, null)
+                }
+            }
+        }
+        return
+    }
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     val colors = segmentedColors()
     val modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)

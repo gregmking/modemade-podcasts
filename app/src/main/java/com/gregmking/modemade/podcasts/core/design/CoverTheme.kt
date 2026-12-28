@@ -27,6 +27,11 @@ fun CoverTheme(
     spec: FiniteAnimationSpec<Float> = Motion.color(),
     content: @Composable () -> Unit,
 ) {
+    if (IS_NOTHING_SKIN) {
+        // The Nothing design intentionally keeps full-color artwork separate from chrome.
+        content()
+        return
+    }
     val base = MaterialTheme.colorScheme
     val useDark = dark ?: base.isDark
     val target = if (seed != null) remember(seed, useDark) { CoverColors.scheme(seed, useDark) } else base

@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import com.gregmking.modemade.design.api.AppActionPair
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
@@ -52,6 +56,19 @@ class ConnectedButton(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectedButtons(primary: ConnectedButton, secondary: ConnectedButton?, modifier: Modifier = Modifier) {
+    if (IS_NOTHING_SKIN) {
+        val feedback = rememberHaptics()
+        val c = Modemade.tokens.colors
+        AppActionPair(
+            LabeledAction(primary.label, { primary.feedback(feedback); primary.onClick() },
+                icon = { NothingGlyph(primary.icon, fallbackInk = c.onSelected) }),
+            secondary?.let { button -> LabeledAction(button.label, { button.feedback(feedback); button.onClick() },
+                icon = { NothingGlyph(button.icon, fallbackInk = c.onRaised) }) },
+            modifier,
+        )
+        return
+    }
+
     if (LocalDensity.current.fontScale >= 1.3f) {
         val feedback = rememberHaptics()
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

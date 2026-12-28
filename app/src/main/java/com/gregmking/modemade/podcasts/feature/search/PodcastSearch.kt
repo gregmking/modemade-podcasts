@@ -1,5 +1,30 @@
 package com.gregmking.modemade.podcasts.feature.search
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.AppSurface
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.SurfaceTone
+import com.gregmking.modemade.design.api.TextTone
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -99,7 +124,17 @@ import kotlinx.coroutines.launch
  * and the view it opens stay in step.
  */
 @Stable
-class PodcastSearch(val state: SearchBarState, val field: TextFieldState)
+class PodcastSearch(val state: SearchBarState, val field: TextFieldState,
+    private val nothingExpanded: androidx.compose.runtime.MutableState<Boolean> = mutableStateOf(false)) {
+    var requestKeyboard by mutableStateOf(false)
+    val expanded: Boolean get() = if (IS_NOTHING_SKIN) nothingExpanded.value else state.currentValue == SearchBarValue.Expanded
+    suspend fun expand() {
+        if (IS_NOTHING_SKIN) nothingExpanded.value = true else state.animateToExpanded()
+    }
+    suspend fun collapse() {
+        if (IS_NOTHING_SKIN) { nothingExpanded.value = false; requestKeyboard = false } else state.animateToCollapsed()
+    }
+}
 
 val LocalPodcastSearch = staticCompositionLocalOf<PodcastSearch> { error("No PodcastSearch provided") }
 
@@ -108,6 +143,23 @@ val LocalPodcastSearch = staticCompositionLocalOf<PodcastSearch> { error("No Pod
 @Composable
 fun PodcastSearchBar(onSettings: () -> Unit) {
     val search = LocalPodcastSearch.current
+    if (IS_NOTHING_SKIN) {
+        val scope = rememberCoroutineScope()
+        val c = Modemade.tokens.colors
+        val hint = stringResource(R.string.search_hint)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape).background(c.raised)
+                .clickable(role = Role.Button) { search.requestKeyboard = true; scope.launch { search.expand() } }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppSymbol(UiSymbol.Search)
+                AppText(search.field.text.toString().ifBlank { hint }, Modifier.weight(1f), tone = TextTone.Secondary, maxLines = 1)
+            }
+            NothingIconAction(AppIcons.Settings, stringResource(R.string.settings), onSettings)
+        }
+        return
+    }
     AppBarWithSearch(
         state = search.state,
         inputField = { SearchField(search) },
@@ -178,7 +230,7 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
                     keyboard?.hide()
                     record()
                     onOpenShow(event.showId)
-                    search.state.animateToCollapsed()
+                    search.collapse()
                 }
                 is SearchEvent.Unfollow -> actions.unfollow(event.showId)
                 is SearchEvent.Failed -> problem = if (event.notAFeed) R.string.not_a_feed else R.string.show_load_failed
@@ -186,14 +238,7 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
         }
     }
 
-    // Search opens in a window of its own, which picks light or dark status bar icons from this color.
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        ExpandedFullScreenSearchBar(
-            state = search.state,
-            inputField = { SearchField(search, ::record) },
-            // Results scroll behind the system navigation, as on the other pages.
-            windowInsets = { SearchBarDefaults.fullScreenWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) },
-        ) {
+    val results: @Composable () -> Unit = {
             Box(Modifier.fillMaxSize().imePadding()) {
                 LazyColumn(
                     state = listState,
@@ -206,7 +251,11 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
                     if (state != SearchState.Idle && (state as? SearchState.Results)?.feedUrl == null) item(key = "scope") {
                         Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for ((option, label) in listOf(SearchScope.Podcasts to R.string.search_podcasts, SearchScope.YourEpisodes to R.string.search_scope_episodes)) {
-                                FilterChip(
+                                if (IS_NOTHING_SKIN) {
+                                    com.gregmking.modemade.podcasts.core.ui.NothingToggleAction(
+                                        stringResource(label), checked = filter == option,
+                                        onCheckedChange = { haptics.tick(); listState.requestScrollToItem(0); vm.setScope(option.takeIf { filter != it }) })
+                                } else FilterChip(
                                     selected = filter == option,
                                     onClick = { haptics.tick(); listState.requestScrollToItem(0); vm.setScope(option.takeIf { filter != it }) },
                                     label = { Text(stringResource(label)) },
@@ -242,20 +291,35 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
                             } else if (s.scope == SearchScope.YourEpisodes && s.episodes.isEmpty()) item(key = "none") {
                                 Notice(stringResource(R.string.search_no_episodes, s.query))
                             }
-                            yourEpisodes(s.episodes, words, stack, onOpenEpisode = { id -> scope.launch { keyboard?.hide(); record(); onOpenEpisode(id); search.state.animateToCollapsed() } })
+                            yourEpisodes(s.episodes, words, stack, onOpenEpisode = { id -> scope.launch { keyboard?.hide(); record(); onOpenEpisode(id); search.collapse() } })
                         }
                         is SearchState.Failed -> {
                             s.feedUrl?.let { url -> addByUrl(url, url in busy) { vm.open(url) } }
                             if (s.feedUrl == null) item(key = "failed") {
                                 Notice(stringResource(if (s.reason == SearchState.Reason.NotConfigured) R.string.search_not_configured else R.string.search_failed))
                             }
-                            yourEpisodes(s.episodes, queryWords(s.query), stack, onOpenEpisode = { id -> scope.launch { keyboard?.hide(); onOpenEpisode(id); search.state.animateToCollapsed() } })
+                            yourEpisodes(s.episodes, queryWords(s.query), stack, onOpenEpisode = { id -> scope.launch { keyboard?.hide(); onOpenEpisode(id); search.collapse() } })
                         }
                     }
                 }
                 // Messages from here (Undo) show over the results; the app's own host is underneath them.
                 EarnestSnackbarHost(LocalSnackbarHostState.current, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp))
             }
+    }
+
+    if (IS_NOTHING_SKIN) {
+        if (search.expanded) NothingSearchWindow(search, ::record, results)
+        return
+    }
+    // Search opens in a window of its own, which picks light or dark status bar icons from this color.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        ExpandedFullScreenSearchBar(
+            state = search.state,
+            inputField = { SearchField(search, ::record) },
+            // Results scroll behind the system navigation, as on the other pages.
+            windowInsets = { SearchBarDefaults.fullScreenWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) },
+        ) {
+            results()
         }
     }
 }
@@ -369,7 +433,7 @@ private fun SearchField(search: PodcastSearch, record: () -> Unit = {}) {
         placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
             if (expanded) {
-                IconButton(onClick = { scope.launch { search.state.animateToCollapsed() } }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { scope.launch { search.collapse() } }, shapes = IconButtonDefaults.shapes()) {
                     Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
                 }
             } else {
@@ -388,4 +452,51 @@ private fun SearchField(search: PodcastSearch, record: () -> Unit = {}) {
             }
         },
     )
+}
+
+
+/** Independent Nothing search chrome around the same live result and authentication renderer. */
+@Composable
+private fun NothingSearchWindow(search: PodcastSearch, record: () -> Unit, results: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+    val requester = remember { FocusRequester() }
+    val tokens = Modemade.tokens
+    val hint = stringResource(R.string.search_hint)
+    val close = { keyboard?.hide(); scope.launch { search.collapse() }; Unit }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        AppSurface(Modifier.fillMaxSize(), SurfaceTone.Page) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), close)
+                    Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape)
+                        .background(tokens.colors.raised).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        BasicTextField(
+                            state = search.field,
+                            modifier = Modifier.weight(1f).focusRequester(requester).semantics { contentDescription = hint },
+                            textStyle = tokens.typography.body.copy(color = tokens.colors.onPage),
+                            cursorBrush = SolidColor(tokens.colors.accent),
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            onKeyboardAction = { record(); keyboard?.hide() },
+                            decorator = { inner -> Box { if (search.field.text.isEmpty()) AppText(hint, tone = TextTone.Secondary, maxLines = 1); inner() } },
+                        )
+                        if (search.field.text.isNotEmpty()) NothingIconAction(AppIcons.Close, stringResource(R.string.clear), { search.field.clearText() })
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { results() }
+            }
+        }
+        LaunchedEffect(Unit) {
+            // Reopening a prior result list should not bring the keyboard back. An explicit
+            // tap/shortcut asks for focus; the back-to-results path leaves it alone.
+            if (search.requestKeyboard) {
+                search.requestKeyboard = false
+                requester.requestFocus()
+                keyboard?.show()
+            }
+        }
+    }
 }

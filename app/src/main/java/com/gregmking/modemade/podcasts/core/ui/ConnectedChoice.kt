@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import com.gregmking.modemade.design.api.AppChoice
+import com.gregmking.modemade.design.api.Choice as UiChoice
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,6 +35,13 @@ class Choice(val label: String, @param:DrawableRes val icon: Int? = null)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectedChoice(options: List<Choice>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    if (IS_NOTHING_SKIN) {
+        AppChoice(options.map { option ->
+            UiChoice(option.label, icon = option.icon?.let { icon -> { NothingGlyph(icon) } }, iconOnly = option.icon != null)
+        }, selected, onSelect, modifier)
+        return
+    }
+
     val haptics = rememberHaptics()
     Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { i, option ->
@@ -62,6 +72,10 @@ fun ConnectedToggle(
     @DrawableRes icon: Int? = null,
     iconOnly: Boolean = false,
 ) {
+    if (IS_NOTHING_SKIN) {
+        NothingToggleAction(label, checked, onCheckedChange, modifier, icon, iconOnly)
+        return
+    }
     ToggleButton(
         checked = checked,
         onCheckedChange = onCheckedChange,

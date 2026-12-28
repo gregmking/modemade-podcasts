@@ -10,6 +10,8 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -47,6 +49,17 @@ fun EarnestTheme(
         }
     }
 
+    if (IS_NOTHING_SKIN) {
+        val preference = remember(context.applicationContext) {
+            NothingWallpaperPreference(context.applicationContext.getSharedPreferences("nothing_appearance", android.content.Context.MODE_PRIVATE))
+        }
+        CompositionLocalProvider(LocalNothingWallpaperPreference provides preference) {
+            ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name), dynamicColor = preference.enabled) {
+                NothingCompatibilityTheme(content)
+            }
+        }
+        return
+    }
     ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name)) {
         MaterialExpressiveTheme(
             colorScheme = colors,
