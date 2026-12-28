@@ -23,6 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.Artwork
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.ButtonKind
 
 private enum class BrowseState { Loading, Error, Empty, Results }
 
@@ -45,7 +49,7 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
                 TextButton({ recent.edit().clear().apply(); history = emptyList() }) { Text(stringResource(R.string.clear)) }
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(history) { term -> AssistChip({ onQuery(term) }, { Text(term) }) }
+                items(history) { term -> DiscoveryRecentQuery(term) { onQuery(term) } }
             }
         }
         if (!vm.configured) {
@@ -73,7 +77,7 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
                 else -> BrowseState.Results
             }, animationSpec = Motion.fade(), label = "trending") { state ->
                 when (state) {
-                    BrowseState.Loading -> LoadingIndicator()
+                    BrowseState.Loading -> PodcastSearchLoading()
                     BrowseState.Error, BrowseState.Empty -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(when {
                             state == BrowseState.Error -> R.string.trends_failure
@@ -103,9 +107,21 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
             Text(stringResource(R.string.categories), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { name ->
-                    FilterChip(selected == name, { haptics.tick(); picked = true; vm.discover(name.takeUnless { it == selected }) }, { Text(name) })
+                    DiscoveryCategory(name, selected == name) { haptics.tick(); picked = true; vm.discover(name.takeUnless { it == selected }) }
                 }
             }
         }
     }
+}
+
+/** Search actions keep the same callbacks; only the selected compile-time skin differs. */
+@Composable
+internal fun DiscoveryRecentQuery(term:String, onClick:()->Unit) {
+    if(IS_NOTHING_SKIN) AppButton(term,onClick,kind=ButtonKind.Secondary)
+    else AssistChip(onClick,{Text(term)})
+}
+@Composable
+internal fun DiscoveryCategory(name:String, selected:Boolean, onClick:()->Unit) {
+    if(IS_NOTHING_SKIN) NothingToggleAction(name,selected,{onClick()})
+    else FilterChip(selected,onClick,{Text(name)})
 }
