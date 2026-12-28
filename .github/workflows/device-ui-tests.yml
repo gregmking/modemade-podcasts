@@ -63,6 +63,28 @@ jobs:
           ./gradlew :app:pixel6Api34NothingDebugAndroidTest --console=plain
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
+      - name: Verify actual instrumentation execution in both skins
+        run: |
+          python3 - <<'PYDEVICE'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          root = Path("app/build/outputs/androidTest-results/managedDevice/debug/flavors")
+          for skin in ("material", "nothing"):
+              report = root / skin / "pixel6Api34" / "TEST-pixel6Api34.xml"
+              if not report.is_file():
+                  raise SystemExit(f"Missing actual {skin} instrumentation XML: {report}")
+              suite = ET.parse(report).getroot()
+              cases = list(suite.iter("testcase"))
+              expected = int(suite.get("tests", "0"))
+              if (expected < 9 or len(cases) != expected or
+                      any(int(suite.get(k, "0")) for k in ("failures", "errors", "skipped")) or
+                      any(case.find(tag) is not None for case in cases
+                          for tag in ("failure", "error", "skipped"))):
+                  raise SystemExit(f"{skin} actual instrumentation did not execute all expected tests: "
+                                   f"{suite.attrib}, testcase elements={len(cases)}")
+              print(f"{skin}: {len(cases)} actual instrumentation cases, no failures/errors/skips")
+          PYDEVICE
+
       - name: Retain managed-device reports
         if: always()
         uses: actions/upload-artifact@v7
