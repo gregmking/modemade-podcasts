@@ -9,6 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
@@ -23,6 +24,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.renderCover
@@ -55,7 +62,12 @@ import com.gregmking.modemade.podcasts.feature.show.ShowViewModel
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
 import java.io.File
-import kotlinx.coroutines.MainScope
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -79,6 +91,26 @@ class PagesTest {
     private lateinit var ids: List<Long>
     private var show = 0L
     private val done = mutableListOf<String>()
+    // The real app's ViewModels come from the Activity/NavBackStackEntry stores. This fixture
+    // explicitly owns its models, settings/download scope, and the composition displaying them.
+    private val modelStore = ViewModelStore()
+    private val models = CopyOnWriteArrayList<Job>()
+    private val fixtureScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val mounted = mutableStateOf(true)
+    private var contentInstalled = false
+
+    private inline fun <reified T : ViewModel> ownedModel(
+        key: String, crossinline construct: () -> T,
+    ): T = ViewModelProvider.create(modelStore, viewModelFactory {
+        initializer<T> { construct().also { models += it.viewModelScope.coroutineContext.job } }
+    })[key, T::class]
+
+    private fun settings(context: Context, name: String) = SettingsRepository(
+        PreferenceDataStoreFactory.create(scope = fixtureScope) {
+            File(context.cacheDir, "$name-${System.nanoTime()}.preferences_pb")
+        },
+        fixtureScope,
+    )
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), EarnestDatabase::class.java).allowMainThreadQueries().build()
@@ -109,7 +141,19 @@ class PagesTest {
         }
     }
 
-    @After fun tearDown() = db.close()
+    @After fun tearDown() {
+        if (contentInstalled) {
+            rule.runOnIdle { mounted.value = false }
+            rule.waitForIdle()
+        }
+        val jobs = models.toList() + fixtureScope.coroutineContext.job
+        // Clear the ViewModelStore to retire WhileSubscribed's delayed Room collectors, then
+        // await actual completion: cancellation alone doesn't mean an ongoing query is finished.
+        if (contentInstalled) rule.runOnIdle { modelStore.clear() } else modelStore.clear()
+        fixtureScope.coroutineContext.job.cancel()
+        rule.waitUntil(timeoutMillis = 10_000) { jobs.all { it.isCompleted } }
+        if (::db.isInitialized) db.close()
+    }
 
     private fun set(loaded: Long? = null, waitFor: String, mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
         val actions = PlayerActions(
@@ -118,8 +162,9 @@ class PagesTest {
             setPlayed = { _, _ -> }, openShow = {}, positionOf = { id -> 1_300_000L.takeIf { id == loaded } },
             unfollow = { done += "unfollow" },
         )
+        contentInstalled = true
         rule.setContent {
-            EarnestTheme(mode) {
+            if (mounted.value) EarnestTheme(mode) {
                 CompositionLocalProvider(
                     LocalPlayerActions provides actions,
                     LocalNowPlaying provides NowPlaying(loaded, playing = false),
@@ -135,9 +180,9 @@ class PagesTest {
     private fun showPage(id: Long = show, waitFor: String = "Mapping the old post roads", mode: ThemeMode = ThemeMode.System) = set(waitFor = waitFor, mode = mode) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val vm = androidx.compose.runtime.remember {
-            val settings = SettingsRepository(PreferenceDataStoreFactory.create { File(context.cacheDir, "pages-show-${System.nanoTime()}.preferences_pb") })
-            val downloads = DownloadRepository(context, db.episodes(), db.shows(), EpisodeAudio(context, OkHttpClient()), settings, MainScope())
-            ShowViewModel(id, repository, settings, downloads)
+            val settings = settings(context, "pages-show")
+            val downloads = DownloadRepository(context, db.episodes(), db.shows(), EpisodeAudio(context, OkHttpClient()), settings, fixtureScope)
+            ownedModel("show-$id") { ShowViewModel(id, repository, settings, downloads) }
         }
         ShowScreen(id, PaddingValues(), onBack = {}, onOpenEpisode = {}, vm = vm)
     }
@@ -147,11 +192,11 @@ class PagesTest {
             val client = OkHttpClient()
             val transcripts = TranscriptRepository(db.transcripts(), client)
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val settings = SettingsRepository(PreferenceDataStoreFactory.create { File(context.cacheDir, "pages-test-${System.nanoTime()}.preferences_pb") })
+            val settings = settings(context, "pages-test")
             val ai = object : OnDeviceAi() { override suspend fun available() = false }
             val ads = AdRepository(db.chapters(), db.transcripts(), db.episodes(), db.ads(), AdModel(ai), settings)
             val analyzer = TranscriptAnalyzer(repository, db.transcripts(), ads, ChapterModel(ai), settings)
-            EpisodeViewModel(id, repository, transcripts, analyzer)
+            ownedModel("episode-$id") { EpisodeViewModel(id, repository, transcripts, analyzer) }
         }
         EpisodeScreen(id, PaddingValues(), onBack = {}, onOpenShow = { done += "show" }, onOpenTranscript = { _, _ -> done += "transcript" }, vm = vm)
     }
