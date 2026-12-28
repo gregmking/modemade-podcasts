@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,9 +59,11 @@ import com.gregmking.modemade.podcasts.core.ui.SwipeActions
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.rememberStackRowShape
 import com.gregmking.modemade.podcasts.core.ui.runningTime
-import com.gregmking.modemade.podcasts.playback.clearUpNext
+import com.gregmking.modemade.podcasts.playback.clearUpNextResolved
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import com.gregmking.modemade.podcasts.playback.episodeId
-import com.gregmking.modemade.podcasts.playback.moveUpNext
+import com.gregmking.modemade.podcasts.playback.moveUpNextBefore
 import com.gregmking.modemade.podcasts.playback.playUpNext
 import com.gregmking.modemade.podcasts.playback.removeUpNext
 import com.gregmking.modemade.podcasts.playback.restoreUpNext
@@ -98,6 +101,8 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
     LaunchedEffect(queue, dragging) { if (!dragging) shown = queue }
     // What Clear took out, to put back with Undo while the sheet is open.
     var cleared by remember { mutableStateOf(emptyList<MediaItem>()) }
+    var clearing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val stack = rememberMagneticStackState()
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
@@ -109,6 +114,11 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             stack.reorderingIndex = b
         }
     }
+    fun moveShown(episodeId: Long, to: Int) {
+        val visibleBefore = shown.filterNot { it.episodeId == episodeId }.drop(to.coerceAtLeast(0))
+            .mapNotNull { it.episodeId }
+        player.moveUpNextBefore(episodeId, visibleBefore)
+    }
     val content: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -117,8 +127,17 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (shown.isNotEmpty()) {
-                TextButton(onClick = { haptics.press(); cleared = player.clearUpNext() }) { Text(stringResource(R.string.clear_up_next)) }
-            } else if (cleared.isNotEmpty()) {
+                TextButton(enabled = !clearing, onClick = {
+                    haptics.press()
+                    clearing = true
+                    scope.launch {
+                        try { cleared = player.clearUpNextResolved() }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { /* Session disconnected; no Undo for an unconfirmed edit. */ }
+                        finally { clearing = false }
+                    }
+                }) { Text(stringResource(R.string.clear_up_next)) }
+            } else if (cleared.isNotEmpty() && !clearing) {
                 TextButton(onClick = { haptics.press(); player.restoreUpNext(cleared); cleared = emptyList() }) { Text(stringResource(R.string.undo)) }
             }
         }
@@ -142,8 +161,8 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                         enabled = !lifted,
                         modifier = Modifier.semantics {
                             customActions = listOfNotNull(
-                                CustomAccessibilityAction(moveUp) { player.moveUpNext(id, i - 1); true }.takeIf { i > 0 },
-                                CustomAccessibilityAction(moveDown) { player.moveUpNext(id, i + 1); true }.takeIf { i < shown.lastIndex },
+                                CustomAccessibilityAction(moveUp) { moveShown(id, i - 1); true }.takeIf { i > 0 },
+                                CustomAccessibilityAction(moveDown) { moveShown(id, i + 1); true }.takeIf { i < shown.lastIndex },
                                 CustomAccessibilityAction(removeLabel) { player.removeUpNext(id); true },
                             )
                         },
@@ -165,7 +184,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                                         },
                                         onDragStopped = {
                                             stack.reorderingIndex = -1
-                                            player.moveUpNext(id, shown.indexOfFirst { it.mediaId == item.mediaId })
+                                            moveShown(id, shown.indexOfFirst { it.mediaId == item.mediaId })
                                             dragging = false
                                             haptics.release()
                                         },

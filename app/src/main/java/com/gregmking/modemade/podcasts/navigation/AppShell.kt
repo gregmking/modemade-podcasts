@@ -195,20 +195,24 @@ fun AppShell(
             togglePause = { playerVm.player.value?.togglePlay() },
             playNew = playerVm::playNew,
             playNext = { id ->
-                if (playerVm.playNext(id)) scope.launch {
-                    snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(resources.getString(R.string.playing_next), duration = SnackbarDuration.Short)
+                scope.launch {
+                    if (playerVm.playNext(id)) {
+                        snackbar.currentSnackbarData?.dismiss()
+                        snackbar.showSnackbar(resources.getString(R.string.playing_next), duration = SnackbarDuration.Short)
+                    }
                 }
             },
             addToUpNext = { id ->
-                if (playerVm.addToUpNext(id)) scope.launch {
-                    snackbar.currentSnackbarData?.dismiss()
-                    val result = snackbar.showSnackbar(
-                        resources.getString(R.string.playing_next),
-                        actionLabel = resources.getString(R.string.undo),
-                        duration = SnackbarDuration.Short,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) playerVm.removeFromUpNext(id) {}
+                scope.launch {
+                    if (playerVm.addToUpNext(id)) {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(
+                            resources.getString(R.string.playing_next),
+                            actionLabel = resources.getString(R.string.undo),
+                            duration = SnackbarDuration.Short,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) playerVm.removeFromUpNext(id) {}
+                    }
                 }
             },
             removeFromUpNext = { id ->

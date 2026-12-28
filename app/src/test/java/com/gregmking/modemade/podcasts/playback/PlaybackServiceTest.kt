@@ -30,6 +30,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -290,7 +293,7 @@ class PlaybackServiceTest {
         assertFalse(browser.playWhenReady)
     }
 
-    @Test fun `denied external set and add commands do not revoke a pending playback restore`() {
+    @Test fun `untrusted external playlist edits are denied without revoking a pending restore`() {
         val token = "retry"
         val old = older()
         runBlocking {
@@ -308,12 +311,25 @@ class PlaybackServiceTest {
         val callback = service.get().Callback()
         val requested = listOf(MediaItem.Builder().setMediaId(old.toString()).build())
         val commands = callback.onConnect(session, external).availablePlayerCommands
-        assertTrue(commands.contains(Player.COMMAND_SET_MEDIA_ITEM))
-        assertTrue(commands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS))
-        callback.onPlayerCommandRequest(session, external, Player.COMMAND_SET_MEDIA_ITEM)
+        assertFalse(commands.contains(Player.COMMAND_SET_MEDIA_ITEM))
+        assertFalse(commands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        assertTrue(commands.contains(Player.COMMAND_PLAY_PAUSE))
+        assertTrue(commands.contains(Player.COMMAND_SEEK_BACK))
+        assertTrue(commands.contains(Player.COMMAND_SEEK_FORWARD))
+        // Media3 dispatches clear/remove/move directly through CHANGE_MEDIA_ITEMS.
+        for (operation in listOf("clear", "remove", "move")) {
+            assertEquals(operation, androidx.media3.session.SessionError.ERROR_PERMISSION_DENIED,
+                callback.onPlayerCommandRequest(session, external, Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        }
+        assertEquals(androidx.media3.session.SessionError.ERROR_PERMISSION_DENIED,
+            callback.onPlayerCommandRequest(session, external, Player.COMMAND_SET_MEDIA_ITEM))
+        assertEquals(androidx.media3.session.SessionResult.RESULT_SUCCESS,
+            callback.onPlayerCommandRequest(session, external, Player.COMMAND_PLAY_PAUSE))
+        assertEquals(listOf(ids[1], ids[2]), queue())
         val set = runCatching { callback.onSetMediaItems(session, external, requested, 0, 0L).await() }.exceptionOrNull()
         assertTrue(set is java.util.concurrent.ExecutionException && set.cause is SecurityException)
-        callback.onPlayerCommandRequest(session, external, Player.COMMAND_CHANGE_MEDIA_ITEMS)
+        assertEquals(androidx.media3.session.SessionError.ERROR_PERMISSION_DENIED,
+            callback.onPlayerCommandRequest(session, external, Player.COMMAND_CHANGE_MEDIA_ITEMS))
         val add = runCatching { callback.onAddMediaItems(session, external, requested).await() }.exceptionOrNull()
         assertTrue(add is java.util.concurrent.ExecutionException && add.cause is SecurityException)
 
@@ -328,6 +344,73 @@ class PlaybackServiceTest {
         until("actual late restore still reaches live session") { queue() == listOf(ids[1], old, ids[2]) }
         assertFalse(browser.playWhenReady)
         assertTrue(browser.getMediaItemAt(1).mediaMetadata.isPicked)
+    }
+
+    @Test fun `claimed own package is not identity and system resume is recent only`() {
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+
+        val ownUid = context.applicationInfo.uid
+        fun caller(name: String, uid: Int, trusted: Boolean, verified: Boolean = true) =
+            androidx.media3.session.MediaSession.ControllerInfo.createTestOnlyControllerInfo(
+                name, 1, uid, 0, 0, trusted, Bundle.EMPTY, verified,
+            )
+        val spoof = caller(context.packageName, ownUid + 10_001, false, verified = false)
+        val ownWithoutTrustFlag = caller(context.packageName, ownUid, false)
+        val own = caller(context.packageName, ownUid, true)
+        val system = caller("android", android.os.Process.SYSTEM_UID, true)
+        val trustedOther = caller("example.notification.listener", ownUid + 10_002, true)
+        val session = service.get().onGetSession(own)!!
+        val callback = service.get().Callback()
+        val restore = SessionCommand(Commands.RESTORE, Bundle.EMPTY)
+        val permissionDenied = androidx.media3.session.SessionError.ERROR_PERMISSION_DENIED
+        val success = androidx.media3.session.SessionResult.RESULT_SUCCESS
+        val recentParams = androidx.media3.session.MediaLibraryService.LibraryParams.Builder().setRecent(true).build()
+
+        val spoofGrant = callback.onConnect(session, spoof)
+        assertFalse(spoofGrant.availableSessionCommands.contains(restore))
+        assertFalse(spoofGrant.availablePlayerCommands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        assertEquals(permissionDenied, callback.onCustomCommand(session, spoof, restore, Bundle.EMPTY).await().resultCode)
+        assertEquals(permissionDenied, callback.onGetLibraryRoot(session, spoof, null).await().resultCode)
+
+        // Own identity is the UID+package, not the optional trust flag; actual app controllers
+        // are system-trusted and retain their normal player command grant.
+        assertTrue(callback.onConnect(session, ownWithoutTrustFlag).availableSessionCommands.contains(restore))
+        val ownGrant = callback.onConnect(session, own)
+        assertTrue(ownGrant.availableSessionCommands.contains(restore))
+        assertTrue(ownGrant.availablePlayerCommands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        assertEquals(success, callback.onCustomCommand(session, own, restore, Bundle.EMPTY).await().resultCode)
+        assertEquals(CarLibrary.ROOT, callback.onGetLibraryRoot(session, own, null).await().value!!.mediaId)
+
+        // A real trusted system policy identity can resolve the recent card, not private library.
+        val systemGrant = callback.onConnect(session, system)
+        assertFalse(systemGrant.availableSessionCommands.contains(restore))
+        assertFalse(systemGrant.availablePlayerCommands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        assertTrue(systemGrant.availablePlayerCommands.contains(Player.COMMAND_PLAY_PAUSE))
+        assertEquals(permissionDenied, callback.onGetLibraryRoot(session, system, null).await().resultCode)
+        val recent = callback.onGetLibraryRoot(session, system, recentParams).await().value!!
+        assertEquals("recent", recent.mediaId)
+        val recentItems = callback.onGetChildren(session, system, recent.mediaId, 0, 10, recentParams).await().value!!
+        assertEquals(listOf(ids[1]), recentItems.map { it.episodeId })
+        assertEquals(permissionDenied, callback.onGetChildren(session, system, CarLibrary.ROOT, 0, 10, null).await().resultCode)
+        assertEquals(permissionDenied, callback.onGetItem(session, system, ids[0].toString()).await().resultCode)
+        assertEquals(permissionDenied, callback.onGetLibraryRoot(session, trustedOther, recentParams).await().resultCode)
+
+        runBlocking {
+            // Merely claiming the package string or asking for metadata did not revoke a lease.
+            assertEquals(token, settings.playbackRestoreState.first().restoreToken)
+            assertEquals(token, settings.playbackRestoreState.first().queueLease)
+        }
+        // A genuine system playback request still resumes the saved sequence and position.
+        val resume = callback.onPlaybackResumption(session, system, true).await()
+        assertEquals(listOf(ids[1], ids[2]), resume.mediaItems.map { it.episodeId })
+        assertEquals(600_000L, resume.startPositionMs)
+        assertNull(runBlocking { settings.playbackRestoreState.first().restoreToken })
     }
 
     @Test fun `selection claims a late committed pick even before the paused timeline refreshes`() {
@@ -347,6 +430,205 @@ class PlaybackServiceTest {
         send(Commands.PLAY_EPISODE, Args.playEpisode(ids[0], null))
         until("the latest saved pick and New") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
         assertTrue(browser.getMediaItemAt(1).mediaMetadata.isPicked)
+    }
+
+    /** Reproduce Media3 command admission before its actual queued player operation. The
+     * retry was committed, but the observer must not change indices mid-request. */
+    private fun admitQueueEditBeforeObserver() {
+        val own = androidx.media3.session.MediaSession.ControllerInfo.createTestOnlyControllerInfo(
+            context.packageName, 1, context.applicationInfo.uid, 0, 0, true, Bundle.EMPTY, true,
+        )
+        val session = service.get().onGetSession(own)!!
+        assertEquals(0, service.get().Callback().onPlayerCommandRequest(session, own, Player.COMMAND_CHANGE_MEDIA_ITEMS))
+        repeat(5) { idle() }
+    }
+
+    @Test fun `add immediately after a cloud retry keeps both the late picked episode and new pick`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2], old), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        // Admit the edit before the observer sees the commit, then let the callback
+        // dispatcher run; this deterministically keeps the user's old visible indices.
+        admitQueueEditBeforeObserver()
+        assertEquals(listOf(ids[1], ids[2]), queue())
+        // Exercise the direct standard Media3 path (used by authorized external clients),
+        // not the app-owned semantic helper, which also has its own regressions below.
+        browser.addMediaItem(browser.mediaItemCount, MediaItem.Builder().setMediaId(ids[0].toString())
+            .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder()
+                .setExtras(Bundle().apply { putBoolean(Args.PICKED, true) }).build()).build())
+        until("both manual picks remain live and persisted") {
+            queue().toSet() == setOf(ids[1], ids[2], old, ids[0]) && queue().size == 4 &&
+                runBlocking { settings.playbackSnapshot().let { it.queue.toSet() == queue().toSet() && it.picked == setOf(old, ids[0]) } }
+        }
+        assertEquals(600_000, browser.currentPosition)
+        assertFalse(browser.playWhenReady)
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[2], null))
+        until("both picks survive selecting a different episode") {
+            browser.currentMediaItem?.episodeId == ids[2] && queue().containsAll(listOf(ids[0], old))
+        }
+    }
+
+    @Test fun `direct reorder targets the visible identity across a late commit`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == ids }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        admitQueueEditBeforeObserver()
+        assertEquals(ids, queue())
+        // Move C ahead of the visible B, not ahead of (or instead of) the unseen late pick.
+        browser.moveMediaItem(2, 1)
+        val wanted = listOf(ids[0], old, ids[2], ids[1])
+        until("identity-based move retains the late manual pick") {
+            queue() == wanted &&
+                runBlocking { settings.playbackSnapshot().let { it.queue == wanted && it.picked == setOf(old) } }
+        }
+        assertFalse(browser.playWhenReady)
+    }
+
+    @Test fun `direct removal targets the visible identity rather than an unseen late pick`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == ids }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        admitQueueEditBeforeObserver()
+        assertEquals(ids, queue())
+        browser.removeMediaItem(1)
+        val wanted = listOf(ids[0], old, ids[2])
+        until("only the requested visible identity was removed") {
+            queue() == wanted &&
+                runBlocking { settings.playbackSnapshot().let { it.queue == wanted && it.picked == setOf(old) } }
+        }
+        assertFalse(browser.playWhenReady)
+    }
+
+    @Test fun `clear up next during a late cloud commit clears the whole recovered tail`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2]), emptySet(), ids[1]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial paused queue") { queue() == listOf(ids[1], ids[2]) }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[1], ids[2], old), setOf(old), ids[1]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        val cleared = clearedItems(send(Commands.CLEAR_UP_NEXT, Bundle().apply { putLong("current", ids[1]) }).extras)
+        assertEquals(setOf(ids[2], old), cleared.mapNotNull { it.episodeId }.toSet())
+        assertTrue(cleared.first { it.episodeId == old }.mediaMetadata.isPicked)
+        until("clear includes the late tail") {
+            queue() == listOf(ids[1]) && runBlocking {
+                settings.playbackSnapshot().let { it.queue == listOf(ids[1]) && it.picked.isEmpty() }
+            }
+        }
+        assertFalse(browser.playWhenReady)
+        browser.restoreUpNext(cleared)
+        until("undo retains both previously cleared items and the late manual marker") {
+            queue().toSet() == setOf(ids[1], ids[2], old) && browser.upNext().first { it.episodeId == old }.mediaMetadata.isPicked
+        }
+    }
+
+    @Test fun `stale client remove and move packets act on the intended identities after observer hydrates first`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("old client queue") { queue() == ids }
+        // Capture B and C's destinations from the OLD client timeline, before the observer runs.
+        val move = UpNextRequest(UpNextEdit.Move, ids[0], listOf(ids[2]), listOf(ids[1]))
+        val remove = UpNextRequest(UpNextEdit.Remove, ids[0], listOf(ids[1]))
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        until("server timeline hydrated before stale packet arrives") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
+        assertEquals(0, send(Commands.EDIT_UP_NEXT, move.bundle()).resultCode)
+        until("C moved before B, rather than moving the unseen late pick") { queue() == listOf(ids[0], old, ids[2], ids[1]) }
+        val removed = send(Commands.EDIT_UP_NEXT, remove.bundle())
+        assertEquals(0, removed.resultCode)
+        assertNotNull(RemovedUpNext.read(removed.extras))
+        until("only B removed and late pick persists") {
+            queue() == listOf(ids[0], old, ids[2]) && runBlocking {
+                settings.playbackSnapshot().let { it.queue == listOf(ids[0], old, ids[2]) && it.picked == setOf(old) }
+            }
+        }
+    }
+
+    @Test fun `stale identity request is rejected without revoking a pending cloud lease`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(ids, emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("old client queue") { queue() == ids }
+        val stale = UpNextRequest(UpNextEdit.Move, ids[0], listOf(old), listOf(ids[1]))
+        assertNotEquals(0, send(Commands.EDIT_UP_NEXT, stale.bundle()).resultCode)
+        val changedCurrent = UpNextRequest(UpNextEdit.Remove, old, listOf(ids[1]))
+        assertNotEquals(0, send(Commands.EDIT_UP_NEXT, changedCurrent.bundle()).resultCode)
+        runBlocking {
+            val state = settings.playbackRestoreState.first()
+            assertEquals(token, state.queueLease)
+            assertEquals(token, state.lastLease)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], old, ids[1], ids[2]), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        until("retry still hydrates late entry") { queue() == listOf(ids[0], old, ids[1], ids[2]) }
+    }
+
+    @Test fun `semantic Add followed immediately by Play Up Next preserves both late and new picks`() {
+        val old = older()
+        val token = "retry"
+        runBlocking {
+            settings.beginCloudPlaybackRestore(token)
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], ids[1]), emptySet(), ids[0]), token)
+        }
+        send(Commands.RESTORE)
+        until("partial queue") { queue() == listOf(ids[0], ids[1]) }
+        runBlocking {
+            settings.restorePlayback(PlaybackSnapshot(listOf(ids[0], ids[1], old), setOf(old), ids[0]), token)
+            settings.finishCloudPlaybackRestore(token)
+        }
+        val add = browser.sendCustomCommand(SessionCommand(Commands.EDIT_UP_NEXT, Bundle.EMPTY),
+            UpNextRequest(UpNextEdit.Insert, ids[0], listOf(ids[2]), picked = listOf(true)).bundle())
+        val next = browser.sendCustomCommand(SessionCommand(Commands.EDIT_UP_NEXT, Bundle.EMPTY),
+            UpNextRequest(UpNextEdit.Play, ids[0], listOf(ids[1])).bundle())
+        assertEquals(0, add.await().resultCode)
+        assertEquals(0, next.await().resultCode)
+        until("intended next episode starts and future contains both picks") {
+            browser.currentMediaItem?.episodeId == ids[1] && browser.upNextIdentities() == listOf(old, ids[2]) &&
+                browser.upNext().all { it.mediaMetadata.isPicked }
+        }
     }
 
     @Test fun `a cloud restore that initially cannot resolve its last episode reaches an open session`() {

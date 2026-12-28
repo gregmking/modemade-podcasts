@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -72,10 +73,10 @@ class LibraryTransfers @Inject constructor(
     }
 
     fun exportOpml(uri: Uri) = start(Transfer.ExportOpml) {
-        val text = podcasts.exportOpml()
         withContext(Dispatchers.IO) {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
-        }?.let { TransferResult.Exported }
+            if (writeOpmlDestination(produce = { podcasts.exportOpml() }, open = { context.contentResolver.openOutputStream(uri, "wt") }))
+                TransferResult.Exported else null
+        }
     }
 
     /** Runs [work], whose null means it failed, unless another transfer is still going. */
@@ -94,4 +95,13 @@ class LibraryTransfers @Inject constructor(
             finished.send(result ?: TransferResult.Failed(transfer))
         }
     }
+}
+
+/** Obtain a validated complete document and its bytes before requesting a truncating stream. */
+internal suspend fun writeOpmlDestination(produce: suspend () -> String, open: () -> OutputStream?): Boolean {
+    val document = produce()
+    if (document.length > Opml.MAX_BYTES) throw OpmlException()
+    val encoded = document.toByteArray(Charsets.UTF_8)
+    if (encoded.size > Opml.MAX_BYTES) throw OpmlException()
+    return open()?.use { it.write(encoded); true } ?: false
 }

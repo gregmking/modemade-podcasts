@@ -24,6 +24,12 @@ object Commands {
 
     /** Switch the current episode between audio and video ([Args.VIDEO_MODE]). */
     const val SET_VIDEO_MODE = "com.gregmking.modemade.podcasts.SET_VIDEO_MODE"
+
+    /** Clear all upcoming items in the authoritative queue, returning identities for Undo. */
+    const val CLEAR_UP_NEXT = "com.gregmking.modemade.podcasts.CLEAR_UP_NEXT"
+
+    /** Edit an upcoming episode by identity and ordered destination anchors, never a client index. */
+    const val EDIT_UP_NEXT = "com.gregmking.modemade.podcasts.EDIT_UP_NEXT"
 }
 
 object Args {
@@ -38,6 +44,8 @@ object Args {
 
     /** Put in Up next by hand, rather than following on from New or a show. */
     const val PICKED = "picked"
+    const val CLEARED_IDS = "cleared_ids"
+    const val CLEARED_PICKED = "cleared_picked"
 
     fun playEpisode(episodeId: Long, startMs: Long?) = Bundle().apply {
         putLong(EPISODE_ID, episodeId)

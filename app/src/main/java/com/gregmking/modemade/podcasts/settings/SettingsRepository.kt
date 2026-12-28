@@ -209,15 +209,35 @@ class SettingsRepository @Inject constructor(
     internal val playbackRestoreState: Flow<PlaybackRestoreState> = store.data.map { it.restoreState() }.distinctUntilChanged()
 
     /** Explicit user transport intent wins over an in-flight cloud restore. */
-    internal suspend fun relinquishCloudPlaybackRestore(): PlaybackRestoreState {
+    internal suspend fun relinquishCloudPlaybackRestore(): PlaybackRestoreState =
+        checkNotNull(tryRelinquishCloudPlaybackRestore { true })
+
+    /** Claim only if the same persisted snapshot still meets a caller's identity precondition. */
+    internal suspend fun tryRelinquishCloudPlaybackRestore(
+        allowed: (PlaybackRestoreState) -> Boolean,
+    ): PlaybackRestoreState? {
         var before: PlaybackRestoreState? = null
         store.edit {
-            before = it.restoreState()
+            val snapshot = it.restoreState()
+            if (!allowed(snapshot)) return@edit
+            before = snapshot
             it.remove(CLOUD_QUEUE_RESTORE)
             it.remove(CLOUD_LAST_RESTORE)
             it.remove(CLOUD_RESTORE_TOKEN)
         }
-        return checkNotNull(before)
+        return before
+    }
+
+    /** Persist a rebased user-claimed timeline atomically, retiring all cloud restore markers. */
+    internal suspend fun persistClaimedPlayback(snapshot: PlaybackSnapshot) {
+        store.edit {
+            it[QUEUE] = snapshot.queue.joinToString(",")
+            it[QUEUE_PICKED] = snapshot.picked.intersect(snapshot.queue.toSet()).joinToString(",")
+            if (snapshot.last == null) it.remove(LAST_EPISODE) else it[LAST_EPISODE] = snapshot.last
+            it.remove(CLOUD_QUEUE_RESTORE)
+            it.remove(CLOUD_LAST_RESTORE)
+            it.remove(CLOUD_RESTORE_TOKEN)
+        }
     }
 
     suspend fun setQueue(ids: List<Long>, picked: Collection<Long> = emptyList(), fromPausedRestore: Boolean = false) {

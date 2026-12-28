@@ -15,7 +15,7 @@ The Material and Nothing-inspired debug apps coexist with each other and Earnest
 ## Shared behavior to exercise in both flavors
 
 1. First run: direct public RSS feed, subscription, refresh, follow/unfollow, show/episode detail, search and filter; optional Podcast Index discovery only with separately supplied credentials. Confirm offline/error states retain cached episodes.
-2. Play real authorized podcast audio; verify transport, progress/seek, speed, skips, trim silence, sleep timer, queue add/move/remove, resume after app restart, background and lockscreen controls, headset and notification actions.
+2. Play real authorized podcast audio; verify transport, progress/seek, speed, skips, trim silence, sleep timer, queue add/move/remove/Clear and Undo, resume after app restart, background and lockscreen controls, headset and notification actions.
 3. Download an episode, continue after interrupted network, play offline, remove the download and verify storage lifecycle. Check notifications and concurrent download/transcription work.
 4. Test publisher transcript/chapters, downloaded on-device speech model integrity and transcription, optional AICore availability, and long transcript/large-text control layouts.
 5. Try video/HLS and PiP, Cast when compatible hardware is available, Android Auto, and widget playback. Verify return from background/landscape, audio focus interruption and media route changes.
@@ -30,4 +30,4 @@ CI executes the actual ShowScreen and NowPlayingScreen with in-memory Room fixtu
 
 ## Managed emulator checks
 
-The separate Emulator UI tests workflow runs the existing AndroidTest suite on an API 34 managed Pixel 6 emulator for each debug skin, using hardware acceleration when available. It is triggered when introduced or instrumentation sources change and can be dispatched manually thereafter. The first hosted-run attempt (52233750013, Ubuntu 26.04) failed its KVM availability/permissions preflight before either test command; the workflow retries on Ubuntu 24.04 with explicit diagnostics. It does not replace hardware playback, notifications, Cast, Auto, native transcription or device-specific accessibility checks.
+The separate Emulator UI tests workflow runs the existing AndroidTest suite on an API 34 managed Pixel 6 emulator for each debug skin, using hardware acceleration when available. It is triggered when introduced or instrumentation sources change and can be dispatched manually thereafter. The first hosted-run attempt (52233750013, Ubuntu 26.04) failed its KVM availability/permissions preflight before either test command; the retry on Ubuntu 24.04 (52235703649, commit 6e1c183) successfully executed nine actual instrumentation tests per skin with zero failures/errors/skips. It remains an emulator result and later changes require rerunning. It does not replace hardware playback, notifications, Cast, Auto, native transcription or device-specific accessibility checks.

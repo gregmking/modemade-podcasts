@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -55,4 +56,24 @@ class SettingsSnapshotTest {
         repo.restoreChoices(mapOf("nothing_wallpaper_colors" to false))
         assertEquals(false, repo.nothingWallpaperColors.first())
     }
+    @Test fun `conditional claim checks and retires the exact restore snapshot atomically`() = runBlocking {
+        val repo = SettingsRepository(store, scope)
+        repo.beginCloudPlaybackRestore("restore")
+        repo.restorePlayback(PlaybackSnapshot(listOf(1L, 2L), setOf(2L), 1L), "restore")
+        val original = repo.playbackRestoreState.first()
+        assertEquals("restore", original.queueLease)
+        assertEquals("restore", original.lastLease)
+        assertNull(repo.tryRelinquishCloudPlaybackRestore { it.playback.last == 9L })
+        assertEquals(original, repo.playbackRestoreState.first())
+
+        repo.restorePlayback(PlaybackSnapshot(listOf(1L, 3L, 2L), setOf(2L, 3L), 1L), "restore")
+        val latest = repo.playbackRestoreState.first()
+        assertEquals(latest, repo.tryRelinquishCloudPlaybackRestore { it.playback.queue.contains(3L) })
+        val claimed = repo.playbackRestoreState.first()
+        assertEquals(latest.playback, claimed.playback)
+        assertNull(claimed.restoreToken)
+        assertNull(claimed.queueLease)
+        assertNull(claimed.lastLease)
+    }
+
 }
