@@ -15,7 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.gregmking.modemade.podcasts.BuildConfig
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +31,7 @@ class SkipRowTest {
     @Test fun `picking a length changes it`() {
         var seconds by mutableIntStateOf(30)
         rule.setContent {
-            EarnestTheme { Column { SkipRow(seconds, forward = true, onChange = { seconds = it }, index = 0, count = 1) } }
+            PodcastsTheme { Column { SkipRow(seconds, forward = true, onChange = { seconds = it }, index = 0, count = 1) } }
         }
         rule.onNodeWithText("30 seconds").assertIsDisplayed()
         // One of several lengths: a radio choice in Nothing, a connected toggle on Pixel.

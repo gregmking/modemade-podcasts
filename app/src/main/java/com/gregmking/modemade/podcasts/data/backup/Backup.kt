@@ -74,7 +74,7 @@ data class BackupContents(
 )
 
 /**
- * Single-file JSON backup of Earnest: followed shows, others you've played or saved from, per-show
+ * Single-file JSON backup of Podcasts: followed shows, others you've played or saved from, per-show
  * flags, episode playback progress, played/saved states, Up Next queue, listening history for stats/recaps, and settings.
  * Private feed Basic auth credentials are never exported.
  */
@@ -104,7 +104,7 @@ object BackupFile {
                 }
             }
             w.endObject()
-            // Listed apart, so a version of Earnest from before they were kept doesn't follow them.
+            // Listed apart, so a version of Podcasts from before they were kept doesn't follow them.
             for ((name, shows) in listOf("shows" to b.shows.filter { it.followed }, "otherShows" to b.shows.filterNot { it.followed })) {
                 w.name(name).beginArray()
                 for (s in shows) {

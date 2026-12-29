@@ -180,7 +180,7 @@ fun DownloadsScreen(
         modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
         actions = {
             if (s != null && !empty) IconButton(onClick = { confirmClear = true }, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(AppIcons.DeleteSweep), contentDescription = stringResource(R.string.clear_downloads))
+                Icon(painterResource(AppIcons.DeleteSweep), contentDescription = stringResource(R.string.remove_all_downloads))
             }
         }) {
         when {
@@ -195,7 +195,7 @@ fun DownloadsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (s.active.isNotEmpty()) {
-                    sectionHeader("downloading") { stringResource(R.string.download_tasks) }
+                    sectionHeader("downloading") { stringResource(R.string.downloads_active) }
                     itemsIndexed(s.active, key = { _, a -> "active:" + a.item.episode.id }, contentType = { _, _ -> "downloading" }) { i, active ->
                         DownloadingRow(
                             active = active,
@@ -219,7 +219,7 @@ fun DownloadsScreen(
 
     if (confirmClear) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
-        stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
+        stringResource(R.string.remove_all_downloads), stringResource(R.string.cancel),
         onConfirm = { confirmClear = false; vm.clearAll() }, onDismiss = { confirmClear = false },
     )
 }

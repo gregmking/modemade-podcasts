@@ -17,7 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.NowPlaying
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
@@ -63,7 +63,7 @@ class EpisodeRowTest {
         current: Long? = null,
         upNext: Set<Long> = emptySet(),
     ) = rule.setContent {
-        EarnestTheme {
+        PodcastsTheme {
             CompositionLocalProvider(LocalPlayerActions provides actions, LocalNowPlaying provides NowPlaying(current, false, upNext)) {
                 val stack = rememberMagneticStackState()
                 Column {
@@ -107,7 +107,7 @@ class EpisodeRowTest {
         rule.onNodeWithText("Logbooks").performTouchInput { swipeRight() }
         rule.waitForIdle()
         rule.onNodeWithText("Logbooks").performTouchInput { longClick() }
-        rule.onNodeWithText("Remove from Up next").performClick()
+        rule.onNodeWithText("Remove from queue").performClick()
         assertEquals(listOf("unqueue 1", "unqueue 1"), done)
     }
 
@@ -116,7 +116,7 @@ class EpisodeRowTest {
         rule.onNodeWithText("Logbooks").performTouchInput { swipeRight() }
         rule.waitForIdle()
         rule.onNodeWithText("Logbooks").performTouchInput { longClick() }
-        rule.onAllNodesWithText("Add to Up next").assertCountEquals(0)
+        rule.onAllNodesWithText("Add to queue").assertCountEquals(0)
         assertEquals(emptyList<String>(), done)
     }
 

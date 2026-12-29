@@ -34,6 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.podcasts.data.downloads.DownloadTask
+import com.gregmking.modemade.podcasts.core.haptics.Haptics
+import com.gregmking.modemade.podcasts.feature.player.PlayerActions
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
@@ -137,7 +140,7 @@ fun EpisodeRow(
         c.onPrimary,
         removes = false,
     ) { if (queued) actions.removeFromUpNext(episode.id) else actions.addToUpNext(episode.id) }
-    val queueLabel = stringResource(if (queued) R.string.remove_from_up_next else R.string.add_to_up_next)
+    val queueLabel = stringResource(if (queued) R.string.remove_from_queue else R.string.add_to_queue)
     val playedLabel = stringResource(if (episode.played) R.string.mark_unplayed else R.string.mark_played)
     val status = task?.let { stringResource(it.status.label) }
     val marks = listOfNotNull(
@@ -217,26 +220,14 @@ private fun EpisodeMenu(item: EpisodeWithShow, open: Boolean, onDismiss: () -> U
                 MenuAction(R.string.play_next, AppIcons.PlaylistPlay) { actions.playNext(episode.id) }.takeIf { !current },
                 when {
                     current -> null
-                    nowPlaying.isUpNext(episode.id) -> MenuAction(R.string.remove_from_up_next, AppIcons.RemoveFromQueue) { actions.removeFromUpNext(episode.id) }
-                    else -> MenuAction(R.string.add_to_up_next, AppIcons.AddToQueue) { actions.addToUpNext(episode.id) }
+                    nowPlaying.isUpNext(episode.id) -> MenuAction(R.string.remove_from_queue, AppIcons.RemoveFromQueue) { actions.removeFromUpNext(episode.id) }
+                    else -> MenuAction(R.string.add_to_queue, AppIcons.AddToQueue) { actions.addToUpNext(episode.id) }
                 },
-                MenuAction(
-                    if (episode.played) R.string.mark_unplayed else R.string.mark_played,
-                    if (episode.played) AppIcons.CheckCircle else AppIcons.CheckCircleFilled,
-                ) { haptics.toggle(!episode.played); actions.setPlayed(episode.id, !episode.played) },
+                playedAction(episode, actions, haptics),
             ),
             listOfNotNull(
-                MenuAction(
-                    if (episode.isSaved) R.string.remove_saved else R.string.save_episode,
-                    if (episode.isSaved) AppIcons.BookmarkFilled else AppIcons.Bookmark,
-                ) { haptics.toggle(!episode.isSaved); actions.setSaved(episode.id, !episode.isSaved) },
-                when {
-                    task?.status == DownloadStatus.Failed -> MenuAction(R.string.retry_download, AppIcons.Sync) { actions.download(episode.id) }
-                    task != null -> MenuAction(R.string.cancel_download, AppIcons.Close) { actions.cancelDownload(episode.id) }
-                    episode.isDownloaded -> MenuAction(R.string.remove_download, AppIcons.Delete) { actions.removeDownload(episode.id) }
-                    !episode.canDownload -> null
-                    else -> MenuAction(R.string.download, AppIcons.Download) { haptics.press(); actions.download(episode.id) }
-                },
+                savedAction(episode, actions, haptics),
+                downloadAction(episode, task, actions, haptics),
             ),
             listOfNotNull(
                 onMarkOlder?.let { MenuAction(R.string.mark_older, AppIcons.CheckCircle, onClick = it) },
@@ -288,4 +279,25 @@ internal fun headingKey(name: String) = "heading:$name"
 /** A heading above a group of rows ("Today", "Episodes"). */
 fun LazyListScope.sectionHeader(key: String, text: @Composable () -> String) = item(key = headingKey(key), contentType = "header") {
     PlatformSectionHeading(text())
+}
+
+/** Marks an episode played or unplayed, wherever its menu opens. */
+internal fun playedAction(episode: EpisodeEntity, actions: PlayerActions, haptics: Haptics) = MenuAction(
+    if (episode.played) R.string.mark_unplayed else R.string.mark_played,
+    if (episode.played) AppIcons.CheckCircleFilled else AppIcons.CheckCircle,
+) { haptics.toggle(!episode.played); actions.setPlayed(episode.id, !episode.played) }
+
+/** Saves an episode for later, or stops saving it. */
+internal fun savedAction(episode: EpisodeEntity, actions: PlayerActions, haptics: Haptics) = MenuAction(
+    if (episode.isSaved) R.string.remove_saved else R.string.save_episode,
+    if (episode.isSaved) AppIcons.BookmarkFilled else AppIcons.Bookmark,
+) { haptics.toggle(!episode.isSaved); actions.setSaved(episode.id, !episode.isSaved) }
+
+/** What there is to do about an episode's download, or null when it can't be downloaded. */
+internal fun downloadAction(episode: EpisodeEntity, task: DownloadTask?, actions: PlayerActions, haptics: Haptics): MenuAction? = when {
+    task?.status == DownloadStatus.Failed -> MenuAction(R.string.retry_download, AppIcons.Sync) { actions.download(episode.id) }
+    task != null -> MenuAction(R.string.cancel_download, AppIcons.Close) { actions.cancelDownload(episode.id) }
+    episode.isDownloaded -> MenuAction(R.string.remove_download, AppIcons.Delete) { actions.removeDownload(episode.id) }
+    !episode.canDownload -> null
+    else -> MenuAction(R.string.download, AppIcons.Download) { haptics.press(); actions.download(episode.id) }
 }

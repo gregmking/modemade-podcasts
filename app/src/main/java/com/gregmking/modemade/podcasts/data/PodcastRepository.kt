@@ -51,7 +51,7 @@ import okhttp3.Request
 // A chapter list normally needs only a few kilobytes, even with links and artwork URLs.
 private const val MAX_CHAPTER_BYTES = 1024 * 1024
 
-/** The address isn't a podcast feed Earnest can read. */
+/** The address isn't a podcast feed the app can read. */
 class NotAFeedException(cause: Throwable? = null) : IOException("Not a podcast feed", cause)
 
 /**
@@ -281,7 +281,7 @@ class PodcastRepository @Inject constructor(
 
     suspend fun restoreSaved(episodeId: Long, savedAt: Long?) = episodes.setSaved(episodeId, savedAt)
 
-    /** Follows the show at [feedUrl], reading it first if it's new to Earnest. */
+    /** Follows the show at [feedUrl], reading it first if it's new to Podcasts. */
     suspend fun follow(feedUrl: String): Long = openShow(feedUrl).also { follow(it) }
 
     /** Marks an episode played or unplayed. Returns it as it was, for [restoreState] (Undo). */

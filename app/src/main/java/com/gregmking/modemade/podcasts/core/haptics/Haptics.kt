@@ -105,12 +105,6 @@ class Haptics(
         if (!playSignature(followEffect)) toggle(true)
     }
 
-    /** Something finished successfully (permission granted, scan complete). */
-    fun confirm() = feedback.performHapticFeedback(HapticFeedbackType.Confirm)
-
-    /** The action can't happen (no next episode). */
-    fun reject() = feedback.performHapticFeedback(HapticFeedbackType.Reject)
-
     /** Plays [effect] if supported; returns false to trigger the standard fallback. */
     private fun playSignature(effect: VibrationEffect?): Boolean {
         val v = vibrator ?: return false

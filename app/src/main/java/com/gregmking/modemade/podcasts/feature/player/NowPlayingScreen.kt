@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.SurfaceTone
 import com.gregmking.modemade.design.api.rememberSoundLevels
-import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.ui.platform.LocalDensity
-import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -19,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +45,10 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberSeekBackButtonState
 import androidx.media3.ui.compose.state.rememberSeekForwardButtonState
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.podcasts.feature.episodes.downloadAction
+import com.gregmking.modemade.podcasts.feature.episodes.playedAction
+import com.gregmking.modemade.podcasts.feature.episodes.savedAction
+import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.podcasts.core.design.SystemBarIcons
 import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.isDark
@@ -56,7 +56,7 @@ import com.gregmking.modemade.podcasts.core.design.rememberCoverLook
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
+import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
@@ -180,14 +180,13 @@ fun NowPlayingScreen(
     }
     MeteredTranscribeDialog(transcriptVm)
     var warn by remember(episodeId) { mutableStateOf(false) }
-    if (warn) AlertDialog(
-        onDismissRequest = { warn = false },
-        title = { Text(stringResource(R.string.metered_video)) },
-        text = { Text(stringResource(R.string.metered_detail)) },
-        confirmButton = { TextButton({ warn = false; vm.setVideoMode(true) }) {
-            Text(stringResource(R.string.watch_video))
-        } },
-        dismissButton = { TextButton({ warn = false }) { Text(stringResource(R.string.cancel)) } },
+    if (warn) AppDialog(
+        title = stringResource(R.string.metered_video),
+        message = stringResource(R.string.metered_detail),
+        confirmLabel = stringResource(R.string.watch_video),
+        dismissLabel = stringResource(R.string.cancel),
+        onConfirm = { warn = false; vm.setVideoMode(true) },
+        onDismiss = { warn = false },
     )
     // Keep the screen awake while watching video on Now Playing.
     KeepScreenOn(isVideo && !showTranscript && !playPause.showPlay && covers)
@@ -306,7 +305,7 @@ fun NowPlayingScreen(
             }
             // Messages from here (Undo) show over this page; the app's own host is underneath it.
             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-                EarnestSnackbarHost(LocalSnackbarHostState.current, Modifier.padding(12.dp))
+                AppSnackbarHost(LocalSnackbarHostState.current, Modifier.padding(12.dp))
             }
             if (fullscreenVideo && isVideo) {
                 FullscreenVideoOverlay(
@@ -368,21 +367,9 @@ private fun MoreMenu(episode: EpisodeWithShow, open: Boolean, onDismiss: () -> U
                 if (hasChapters) MenuAction(R.string.chapters, AppIcons.Segment) { onChapters() } else null,
             ),
             listOfNotNull(
-                MenuAction(
-                    if (ep.played) R.string.mark_unplayed else R.string.mark_played,
-                    if (ep.played) AppIcons.CheckCircleFilled else AppIcons.CheckCircle,
-                ) { haptics.toggle(!ep.played); actions.setPlayed(ep.id, !ep.played) },
-                MenuAction(
-                    if (ep.isSaved) R.string.remove_saved else R.string.save_episode,
-                    if (ep.isSaved) AppIcons.BookmarkFilled else AppIcons.Bookmark,
-                ) { haptics.toggle(!ep.isSaved); actions.setSaved(ep.id, !ep.isSaved) },
-                when {
-                    task?.status == DownloadStatus.Failed -> MenuAction(R.string.retry_download, AppIcons.Sync) { actions.download(ep.id) }
-                    task != null -> MenuAction(R.string.cancel_download, AppIcons.Close) { actions.cancelDownload(ep.id) }
-                    ep.isDownloaded -> MenuAction(R.string.remove_download, AppIcons.Delete) { actions.removeDownload(ep.id) }
-                    !ep.canDownload -> null
-                    else -> MenuAction(R.string.download, AppIcons.Download) { haptics.press(); actions.download(ep.id) }
-                },
+                playedAction(ep, actions, haptics),
+                savedAction(ep, actions, haptics),
+                downloadAction(ep, task, actions, haptics),
             ),
             listOf(
                 MenuAction(R.string.episode_details, AppIcons.Info) { onOpenEpisode(ep.id) },

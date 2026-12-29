@@ -26,7 +26,7 @@ import javax.inject.Singleton
 
 /**
  * Posts clean, grouped notifications when shows the user opted into publish new episodes.
- * Off by default per show so Earnest stays quiet unless asked.
+ * Off by default per show so Podcasts stays quiet unless asked.
  */
 @Singleton
 class EpisodeNotifier @Inject constructor(

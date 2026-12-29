@@ -3,8 +3,6 @@ package com.gregmking.modemade.podcasts.navigation
 import com.gregmking.modemade.podcasts.feature.search.rememberSearchDoor
 import com.gregmking.modemade.design.api.AppPlayerSheet
 import androidx.compose.foundation.layout.padding
-import com.gregmking.modemade.podcasts.core.ui.TextButton
-import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.design.api.LocalDockPadding
 import com.gregmking.modemade.design.api.libraryPaneWidth
 import androidx.compose.ui.platform.LocalDensity
@@ -28,10 +26,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -40,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,7 +69,11 @@ import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.motion.rememberExitFadeNavEntryDecorator
 import com.gregmking.modemade.podcasts.core.ui.DownloadState
-import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
+import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
+import com.gregmking.modemade.podcasts.core.ui.notice
+import com.gregmking.modemade.design.api.AppDialog
+import androidx.annotation.StringRes
+import androidx.compose.ui.unit.Dp
 import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
@@ -147,7 +145,7 @@ fun AppShell(
     val miniAds by remember(nowPlaying.episodeId) { playerVm.adBreaks(nowPlaying.episodeId) }.collectAsStateWithLifecycle(emptyList())
     val transcriptReady by remember(nowPlaying.episodeId) { playerVm.transcriptReady(nowPlaying.episodeId) }.collectAsStateWithLifecycle(false)
     // Whenever the playing episode has a complete timed transcript (fetched automatically from its
-    // feed or transcribed on-device) and Earnest is on screen, run on-device ad & chapter analysis.
+    // feed or transcribed on-device) and Podcasts is on screen, run on-device ad & chapter analysis.
     LaunchedEffect(nowPlaying.episodeId, transcriptReady, skipAdButton) {
         val id = nowPlaying.episodeId
         if (id != null && transcriptReady) playerVm.analyzeTranscript(id)
@@ -168,74 +166,31 @@ fun AppShell(
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     val snackbar = remember { SnackbarHostState() }
-    // Now Playing covers the app's snackbars, so it has its own.
-    val playerSnackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    /** Says what was just done, with a moment to [undo] it. */
+    fun undoable(@StringRes message: Int, vararg args: Any, undo: () -> Unit) {
+        scope.launch { snackbar.notice(resources.getString(message, *args), action = resources.getString(R.string.undo), onAction = undo) }
+    }
     val playerActions = remember(playerVm, resources, backStack, searchDoor) {
         PlayerActions(
             play = { id, start -> playerVm.play(id, start) },
             togglePause = { playerVm.player.value?.togglePlay() },
             playNew = playerVm::playNew,
-            playNext = { id ->
-                scope.launch {
-                    if (playerVm.playNext(id)) {
-                        snackbar.currentSnackbarData?.dismiss()
-                        snackbar.showSnackbar(resources.getString(R.string.playing_next), duration = SnackbarDuration.Short)
-                    }
-                }
-            },
+            playNext = { id -> scope.launch { if (playerVm.playNext(id)) snackbar.notice(resources.getString(R.string.playing_next)) } },
             addToUpNext = { id ->
-                scope.launch {
-                    if (playerVm.addToUpNext(id)) {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar(
-                            resources.getString(R.string.playing_next),
-                            actionLabel = resources.getString(R.string.undo),
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) playerVm.removeFromUpNext(id) {}
-                    }
-                }
+                scope.launch { if (playerVm.addToUpNext(id)) undoable(R.string.added_to_queue) { playerVm.removeFromUpNext(id) {} } }
             },
             removeFromUpNext = { id ->
-                playerVm.removeFromUpNext(id) { at ->
-                    scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar(
-                            resources.getString(R.string.removed_from_up_next),
-                            actionLabel = resources.getString(R.string.undo),
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) playerVm.insertUpNext(id, at)
-                    }
-                }
+                playerVm.removeFromUpNext(id) { at -> undoable(R.string.removed_from_queue) { playerVm.insertUpNext(id, at) } }
             },
             markBefore = playerVm::markBefore,
             unfollow = { id ->
-                playerVm.unfollow(id) { before ->
-                    scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar(
-                            resources.getString(R.string.unfollowed, before.title),
-                            actionLabel = resources.getString(R.string.undo),
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) playerVm.undoUnfollow(before)
-                    }
-                }
+                playerVm.unfollow(id) { before -> undoable(R.string.unfollowed, before.title) { playerVm.undoUnfollow(before) } }
             },
             setPlayed = { id, played ->
                 playerVm.setPlayed(id, played) { before ->
                     // The row may have just left the list, so there has to be a way back.
-                    if (played && !before.played) scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar(
-                            resources.getString(R.string.marked_played),
-                            actionLabel = resources.getString(R.string.undo),
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) playerVm.undoPlayed(before)
-                    }
+                    if (played && !before.played) undoable(R.string.marked_played) { playerVm.undoPlayed(before) }
                 }
             },
             positionOf = { id -> playerVm.player.value?.takeIf { it.currentMediaItem?.episodeId == id }?.currentPosition },
@@ -250,48 +205,26 @@ fun AppShell(
             },
             setSaved = { id, saved ->
                 playerVm.setSaved(id, saved) { before ->
-                    scope.launch {
-                        val host = if (playerOpen) playerSnackbar else snackbar
-                        host.currentSnackbarData?.dismiss()
-                        if (!saved && before.isSaved) {
-                            val result = host.showSnackbar(
-                                resources.getString(R.string.removed_from_saved),
-                                actionLabel = resources.getString(R.string.undo),
-                                duration = SnackbarDuration.Short,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) playerVm.undoSaved(before)
-                        } else if (saved && !before.isSaved) {
-                            host.showSnackbar(resources.getString(R.string.saved_episode), duration = SnackbarDuration.Short)
-                        }
-                    }
+                    if (!saved && before.isSaved) undoable(R.string.removed_from_saved) { playerVm.undoSaved(before) }
+                    else if (saved && !before.isSaved) scope.launch { snackbar.notice(resources.getString(R.string.saved)) }
                 }
             },
             download = { id ->
                 playerVm.download(id) { waiting ->
                     scope.launch {
-                        val host = if (playerOpen) playerSnackbar else snackbar
-                        host.currentSnackbarData?.dismiss()
-                        if (!waiting) {
-                            host.showSnackbar(resources.getString(R.string.download_started), duration = SnackbarDuration.Short)
-                        } else {
-                            val result = host.showSnackbar(
-                                resources.getString(R.string.download_waiting),
-                                actionLabel = resources.getString(R.string.download_now),
-                                duration = SnackbarDuration.Long,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) playerVm.downloadAnyway(id)
-                        }
+                        if (waiting) snackbar.notice(
+                            resources.getString(R.string.download_waiting),
+                            action = resources.getString(R.string.download_now),
+                            duration = SnackbarDuration.Long,
+                        ) { playerVm.downloadAnyway(id) }
+                        else snackbar.notice(resources.getString(R.string.downloading))
                     }
                 }
             },
             cancelDownload = { id -> playerVm.cancelDownload(id) },
             removeDownload = { id ->
                 playerVm.removeDownload(id)
-                scope.launch {
-                    val host = if (playerOpen) playerSnackbar else snackbar
-                    host.currentSnackbarData?.dismiss()
-                    host.showSnackbar(resources.getString(R.string.download_removed), duration = SnackbarDuration.Short)
-                }
+                scope.launch { snackbar.notice(resources.getString(R.string.download_removed)) }
             },
         )
     }
@@ -376,102 +309,102 @@ fun AppShell(
     }
 
     val renderNavigation: @Composable (PaddingValues) -> Unit = { padding ->
-            NavDisplay(
-                backStack = backStack,
-                onBack = { pop() },
-                transitionSpec = {
-                    (fadeIn(effects) + scaleIn(effects, initialScale = 0.96f)) togetherWith ExitTransition.None
-                },
-                popTransitionSpec = {
-                    fadeIn(effects) togetherWith scaleOut(effects, targetScale = 0.96f)
-                },
-                // Android's predictive back design guidance for full-screen pages; see Motion.PredictiveBack.
-                predictivePopTransitionSpec = { _ ->
-                    val back = Motion.PredictiveBack
-                    (fadeIn(back.fadeIn()) + scaleIn(back.scale(), initialScale = back.ENTER_SCALE)) togetherWith
-                        scaleOut(back.scale(), targetScale = back.EXIT_SCALE)
-                },
-                // The leaving page's fade lives here, so it can let touches through once faded.
-                entryDecorators = listOf(
-                    rememberExitFadeNavEntryDecorator(fastEffects, Motion.PredictiveBack.fadeOut()),
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-                entryProvider = entryProvider {
-                    entry<NewRoute> { NewTab(padding, onSettings = { push(SettingsRoute) }, onFindShow = ::findShow, onOpenEpisode = { push(EpisodeRoute(it)) }, listState = lists[Tab.New.ordinal],
-                        onOpenPlayer = { playerOpen = true }, onUnfinished = { unfinished = it }) }
-                    entry<ShowsRoute> {
-                        ShowsTab(
-                            padding,
-                            onSettings = { push(SettingsRoute) },
-                            onFindShow = ::findShow,
-                            onOpenShow = { push(ShowRoute(it)) },
-                            listState = lists[Tab.Shows.ordinal],
-                        )
-                    }
-                    entry<SavedRoute> { SavedScreen(padding, onBack = ::pop, onOpenEpisode = { push(EpisodeRoute(it)) }) }
-                    entry<DownloadsRoute> { DownloadsScreen(padding, onBack = ::pop, onOpenEpisode = { push(EpisodeRoute(it)) }) }
-                    entry<HistoryRoute> {
-                        HistoryTab(
-                            padding,
-                            onSettings = { push(SettingsRoute) },
-                            onOpenEpisode = { push(EpisodeRoute(it)) },
-                            onOpenStats = { push(StatsRoute) },
-                            onOpenSaved = { push(SavedRoute) },
-                            onOpenDownloads = { push(DownloadsRoute) },
-                            listState = lists[Tab.History.ordinal],
-                        )
-                    }
-                    entry<StatsRoute> {
-                        StatsScreen(
-                            padding,
-                            onBack = ::pop,
-                            onOpenShow = { push(ShowRoute(it)) },
-                            onRecap = { push(RecapRoute(it)) },
-                        )
-                    }
-                    entry<RecapRoute> {
-                        RecapScreen(
-                            year = it.year,
-                            onClose = ::pop,
-                            onOpenShow = { id -> pop(); push(ShowRoute(id)) },
-                        )
-                    }
-                    entry<ShowRoute> { route ->
-                        val sidebar = rememberLazyListState()
-                        BoxWithConstraints(Modifier.fillMaxSize()) {
-                            val pane = libraryPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
-                            val split = showAlongsideLibrary(maxWidth, maxHeight,
-                                currentWindowAdaptiveInfoV2().windowPosture.hingeList.any { it.isSeparating })
-                            Row(Modifier.fillMaxSize()) {
-                                if (split && pane != null) {
-                                    Box(Modifier.width(pane)) {
-                                        ShowsTab(
-                                            padding,
-                                            listState = sidebar,
-                                            onSettings = { push(SettingsRoute) },
-                                            onFindShow = ::findShow,
-                                            onOpenShow = { id ->
-                                                if (backStack.lastOrNull() == route && route.showId != id) {
-                                                    backStack[backStack.lastIndex] = ShowRoute(id)
-                                                }
-                                            },
-                                        )
-                                    }
-                                    VerticalDivider()
+        NavDisplay(
+            backStack = backStack,
+            onBack = { pop() },
+            transitionSpec = {
+                (fadeIn(effects) + scaleIn(effects, initialScale = 0.96f)) togetherWith ExitTransition.None
+            },
+            popTransitionSpec = {
+                fadeIn(effects) togetherWith scaleOut(effects, targetScale = 0.96f)
+            },
+            // Android's predictive back design guidance for full-screen pages; see Motion.PredictiveBack.
+            predictivePopTransitionSpec = { _ ->
+                val back = Motion.PredictiveBack
+                (fadeIn(back.fadeIn()) + scaleIn(back.scale(), initialScale = back.ENTER_SCALE)) togetherWith
+                    scaleOut(back.scale(), targetScale = back.EXIT_SCALE)
+            },
+            // The leaving page's fade lives here, so it can let touches through once faded.
+            entryDecorators = listOf(
+                rememberExitFadeNavEntryDecorator(fastEffects, Motion.PredictiveBack.fadeOut()),
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+            entryProvider = entryProvider {
+                entry<NewRoute> { NewTab(padding, onSettings = { push(SettingsRoute) }, onFindShow = ::findShow, onOpenEpisode = { push(EpisodeRoute(it)) }, listState = lists[Tab.New.ordinal],
+                    onOpenPlayer = { playerOpen = true }, onUnfinished = { unfinished = it }) }
+                entry<ShowsRoute> {
+                    ShowsTab(
+                        padding,
+                        onSettings = { push(SettingsRoute) },
+                        onFindShow = ::findShow,
+                        onOpenShow = { push(ShowRoute(it)) },
+                        listState = lists[Tab.Shows.ordinal],
+                    )
+                }
+                entry<SavedRoute> { SavedScreen(padding, onBack = ::pop, onOpenEpisode = { push(EpisodeRoute(it)) }) }
+                entry<DownloadsRoute> { DownloadsScreen(padding, onBack = ::pop, onOpenEpisode = { push(EpisodeRoute(it)) }) }
+                entry<HistoryRoute> {
+                    HistoryTab(
+                        padding,
+                        onSettings = { push(SettingsRoute) },
+                        onOpenEpisode = { push(EpisodeRoute(it)) },
+                        onOpenStats = { push(StatsRoute) },
+                        onOpenSaved = { push(SavedRoute) },
+                        onOpenDownloads = { push(DownloadsRoute) },
+                        listState = lists[Tab.History.ordinal],
+                    )
+                }
+                entry<StatsRoute> {
+                    StatsScreen(
+                        padding,
+                        onBack = ::pop,
+                        onOpenShow = { push(ShowRoute(it)) },
+                        onRecap = { push(RecapRoute(it)) },
+                    )
+                }
+                entry<RecapRoute> {
+                    RecapScreen(
+                        year = it.year,
+                        onClose = ::pop,
+                        onOpenShow = { id -> pop(); push(ShowRoute(id)) },
+                    )
+                }
+                entry<ShowRoute> { route ->
+                    val sidebar = rememberLazyListState()
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val pane = libraryPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
+                        val split = showAlongsideLibrary(maxWidth, maxHeight,
+                            currentWindowAdaptiveInfoV2().windowPosture.hingeList.any { it.isSeparating })
+                        Row(Modifier.fillMaxSize()) {
+                            if (split && pane != null) {
+                                Box(Modifier.width(pane)) {
+                                    ShowsTab(
+                                        padding,
+                                        listState = sidebar,
+                                        onSettings = { push(SettingsRoute) },
+                                        onFindShow = ::findShow,
+                                        onOpenShow = { id ->
+                                            if (backStack.lastOrNull() == route && route.showId != id) {
+                                                backStack[backStack.lastIndex] = ShowRoute(id)
+                                            }
+                                        },
+                                    )
                                 }
-                                Box(Modifier.weight(1f)) {
-                                    ShowScreen(route.showId, padding, onBack = ::pop, onOpenEpisode = { id -> push(EpisodeRoute(id)) })
-                                }
+                                VerticalDivider()
+                            }
+                            Box(Modifier.weight(1f)) {
+                                ShowScreen(route.showId, padding, onBack = ::pop, onOpenEpisode = { id -> push(EpisodeRoute(id)) })
                             }
                         }
                     }
-                    entry<EpisodeRoute> { EpisodeScreen(it.episodeId, padding, onBack = ::pop, onOpenShow = { id -> push(ShowRoute(id)) }, onOpenTranscript = { id, title -> push(TranscriptRoute(id, title)) }) }
-                    entry<TranscriptRoute> { TranscriptScreen(it.episodeId, it.title, padding, onBack = ::pop) }
-                    entry<SettingsRoute> { SettingsScreen(padding, onBack = ::pop, onLicenses = { push(LicensesRoute) }) }
-                    entry<LicensesRoute> { LicensesScreen(padding, onBack = ::pop) }
-                },
-            )
+                }
+                entry<EpisodeRoute> { EpisodeScreen(it.episodeId, padding, onBack = ::pop, onOpenShow = { id -> push(ShowRoute(id)) }, onOpenTranscript = { id, title -> push(TranscriptRoute(id, title)) }) }
+                entry<TranscriptRoute> { TranscriptScreen(it.episodeId, it.title, padding, onBack = ::pop) }
+                entry<SettingsRoute> { SettingsScreen(padding, onBack = ::pop, onLicenses = { push(LicensesRoute) }) }
+                entry<LicensesRoute> { LicensesScreen(padding, onBack = ::pop) }
+            },
+        )
     }
 
     CompositionLocalProvider(
@@ -511,7 +444,7 @@ fun AppShell(
         val dock = LocalDockPadding.current
         Box(Modifier.fillMaxSize()) {
             renderNavigation(PaddingValues(bottom = dock))
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) { EarnestSnackbarHost(snackbar) }
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) { AppSnackbarHost(snackbar) }
         }
     }
     PodcastSearchView(onOpenShow = { pushResult(ShowRoute(it)) }, onOpenEpisode = { pushResult(EpisodeRoute(it)) })
@@ -532,25 +465,13 @@ fun AppShell(
                 covers = playerCovers,
                 onNotAnAd = { id, ad ->
                     playerVm.notAnAd(id, ad)
-                    scope.launch {
-                        playerSnackbar.currentSnackbarData?.dismiss()
-                        val result = playerSnackbar.showSnackbar(
-                            resources.getString(R.string.marked_not_ad),
-                            actionLabel = resources.getString(R.string.undo),
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) playerVm.undoNotAnAd(id, ad)
-                    }
+                    undoable(R.string.marked_not_ad) { playerVm.undoNotAnAd(id, ad) }
                 },
                 modifier = modifier,
             )
         }
-        if (playerOpen) Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.BottomCenter) {
-            EarnestSnackbarHost(playerSnackbar)
-        }
     }
-    // Nothing left to show: close it.
-    // Nothing known yet (still connecting) isn't nothing playing.
+    // Nothing left to show, so close it. Nothing known yet (still connecting) isn't nothing playing.
     LaunchedEffect(player, nowPlaying.episodeId) { if (player != null && nowPlaying.episodeId == null) playerOpen = false }
 
     // First launch: the welcome covers the app until you pick a way in. Importing stays on it
@@ -565,19 +486,18 @@ fun AppShell(
             // An import that followed nothing leaves you on the welcome, to try another way in.
             val stays = welcomed == false && !(result is TransferResult.Imported && result.followed > 0)
             if (result is TransferResult.Imported && !stays) welcome.done()
-            val host = if (stays) welcomeSnackbar else if (playerOpen) playerSnackbar else snackbar
+            val host = if (stays) welcomeSnackbar else snackbar
             // Not waited for, so a message that's still up doesn't hold back the next result.
             scope.launch { host.showSnackbar(resources.message(result)) }
         }
     }
-    if (document != null) AlertDialog(
-        onDismissRequest = consumed,
-        title = { androidx.compose.material3.Text(stringResource(R.string.import_opml)) },
-        text = { androidx.compose.material3.Text(stringResource(R.string.confirm_import)) },
-        confirmButton = { TextButton({ transfers.importOpml(document); consumed() }) {
-            androidx.compose.material3.Text(stringResource(R.string.import_opml))
-        } },
-        dismissButton = { TextButton(consumed) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
+    if (document != null) AppDialog(
+        title = stringResource(R.string.confirm_import),
+        message = stringResource(R.string.confirm_import_message),
+        confirmLabel = stringResource(R.string.follow),
+        dismissLabel = stringResource(R.string.cancel),
+        onConfirm = { transfers.importOpml(document); consumed() },
+        onDismiss = consumed,
     )
     AnimatedVisibility(visible = welcomed == false, enter = fadeIn(), exit = fadeOut(Motion.fade())) {
         BackHandler { welcome.done() }
@@ -592,5 +512,5 @@ fun AppShell(
 }
 
 /** Available width excludes the navigation rail. Keep the detail pane usable when resized. */
-internal fun showAlongsideLibrary(width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, separating: Boolean) =
+internal fun showAlongsideLibrary(width: Dp, height: Dp, separating: Boolean) =
     !separating && libraryPaneWidth(width, height, 1f) != null

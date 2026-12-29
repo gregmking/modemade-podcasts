@@ -74,10 +74,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
+import androidx.compose.ui.text.style.TextOverflow
+import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
@@ -90,10 +92,10 @@ import com.gregmking.modemade.podcasts.data.db.TranscriptLineEntity
 import com.gregmking.modemade.podcasts.transcription.TranscriptionStatus
 
 /**
- * An episode's transcript, shown the way Refrain shows lyrics. Timed transcripts follow the
+ * An episode's transcript, shown the way Music shows lyrics. Timed transcripts follow the
  * episode: the line being said is bright, the rest dimmed, and the list keeps it a third of the way
  * down. Scrolling by hand pauses that for a few seconds; tapping a line goes there. Untimed
- * transcripts are plain text. [clearTop] is how far down buttons sit over the view.
+ * transcripts are plain text.
  *
  * [positionMs] is null when the episode isn't the one playing: nothing is lit then, and a tap
  * plays from that line. With no transcript, [onTranscribe] transcribes the episode on the phone.
@@ -107,10 +109,9 @@ fun TranscriptView(
     onTranscribe: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
-    clearTop: Dp = 0.dp,
     /** Ad breaks: their lines are marked, so you can see what Skip ad would skip. */
     ads: List<AdBreak> = emptyList(),
-    episode: com.gregmking.modemade.podcasts.data.db.EpisodeWithShow? = null,
+    episode: EpisodeWithShow? = null,
     searchOpen: Boolean = false,
     onCloseSearch: () -> Unit = {},
 ) {
@@ -127,7 +128,7 @@ fun TranscriptView(
         is TranscriptState.Ready -> Column(modifier) {
             val t = state.transcript
             // Still being transcribed: how far along, above the lines so far rather than over them.
-            state.running?.let { TranscribingProgress(it, onStop, Modifier.padding(top = clearTop + 4.dp, start = 24.dp, end = 24.dp)) }
+            state.running?.let { TranscribingProgress(it, onStop, Modifier.padding(top = 4.dp, start = 24.dp, end = 24.dp)) }
             val context = LocalContext.current
             val focus = LocalFocusManager.current
             val searchField = rememberTextFieldState()
@@ -147,7 +148,7 @@ fun TranscriptView(
                 AlertDialog(
                     onDismissRequest = { quote = null },
                     title = { Text(stringResource(R.string.share_quote)) },
-                    text = { Text(line.text, maxLines = 8, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    text = { Text(line.text, maxLines = 8, overflow = TextOverflow.Ellipsis) },
                     confirmButton = {
                         TextButton(enabled = episode?.episode?.id == t.transcript.episodeId, onClick = {
                             episode?.let { context.startActivity(shareIntent(it, line.startMs, line.text)) }
@@ -171,8 +172,7 @@ fun TranscriptView(
                 Surface(
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)
-                        .padding(top = if (state.running == null) clearTop else 0.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -203,7 +203,7 @@ fun TranscriptView(
                         IconButton(onClick = {
                             if (searchField.text.isNotEmpty()) searchField.clearText() else onCloseSearch()
                         }) {
-                            Icon(painterResource(AppIcons.Close), stringResource(R.string.clear))
+                            Icon(painterResource(AppIcons.Close), stringResource(if (searchField.text.isNotEmpty()) R.string.clear else R.string.close))
                         }
                     }
                 }
@@ -226,8 +226,8 @@ fun TranscriptView(
             androidx.compose.runtime.key(t.transcript.episodeId, query.isBlank()) {
                 if (lines.isEmpty()) Text(stringResource(R.string.no_matches), Modifier.padding(24.dp))
                 else if (t.transcript.timed) TimedLines(list, lines, t.transcript, positionMs.takeIf { query.isBlank() },
-                    onSeek, 0.dp, Modifier.weight(1f).fillMaxWidth(), ads, share, words)
-                else PlainLines(list, lines, t.transcript, 0.dp, Modifier.weight(1f).fillMaxWidth(), share, words)
+                    onSeek, Modifier.weight(1f).fillMaxWidth(), ads, share, words)
+                else PlainLines(list, lines, t.transcript, Modifier.weight(1f).fillMaxWidth(), share, words)
             }
         }
     }
@@ -241,12 +241,13 @@ private fun Centered(modifier: Modifier, content: @Composable () -> Unit) =
 @Composable
 fun MeteredTranscribeDialog(vm: TranscriptViewModel) {
     val ask by vm.askMetered.collectAsStateWithLifecycle()
-    if (ask) AlertDialog(
-        onDismissRequest = vm::dismissMetered,
-        title = { Text(stringResource(R.string.metered_transcribe)) },
-        text = { Text(stringResource(R.string.metered_transcribe_detail)) },
-        confirmButton = { TextButton(onClick = { vm.transcribe(anyway = true) }) { Text(stringResource(R.string.transcribe)) } },
-        dismissButton = { TextButton(onClick = vm::dismissMetered) { Text(stringResource(R.string.cancel)) } },
+    if (ask) AppDialog(
+        title = stringResource(R.string.metered_transcribe),
+        message = stringResource(R.string.metered_transcribe_detail),
+        confirmLabel = stringResource(R.string.transcribe),
+        dismissLabel = stringResource(R.string.cancel),
+        onConfirm = { vm.transcribe(anyway = true) },
+        onDismiss = vm::dismissMetered,
     )
 }
 
@@ -282,7 +283,6 @@ private fun TimedLines(
     transcript: TranscriptEntity,
     positionMs: (() -> Long)?,
     onSeek: (Long) -> Unit,
-    clearTop: Dp,
     modifier: Modifier,
     ads: List<AdBreak>,
     share: (TranscriptLineEntity) -> Unit,
@@ -316,9 +316,9 @@ private fun TimedLines(
     BoxWithConstraints(modifier) {
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(top = maxOf(maxHeight * 0.3f, clearTop + maxHeight * FADE_TOP), bottom = maxHeight * 0.6f),
+            contentPadding = PaddingValues(top = maxHeight * 0.3f, bottom = maxHeight * 0.6f),
             verticalArrangement = Arrangement.spacedBy(LineGap),
-            modifier = Modifier.fillMaxSize().fadingEdges(clearTop),
+            modifier = Modifier.fillMaxSize().fadingEdges(),
         ) {
             itemsIndexed(lines, key = { _, l -> l.position }) { i, line ->
                 val ad = adAt(ads, line)
@@ -351,12 +351,12 @@ private fun TimedLines(
 }
 
 @Composable
-private fun PlainLines(list: LazyListState, lines: List<TranscriptLineEntity>, transcript: TranscriptEntity, clearTop: Dp, modifier: Modifier, share: (TranscriptLineEntity) -> Unit, words: List<String>) {
+private fun PlainLines(list: LazyListState, lines: List<TranscriptLineEntity>, transcript: TranscriptEntity, modifier: Modifier, share: (TranscriptLineEntity) -> Unit, words: List<String>) {
     LazyColumn(
         state = list,
-        contentPadding = PaddingValues(top = clearTop + 48.dp, bottom = 48.dp),
+        contentPadding = PaddingValues(top = 48.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(LineGap),
-        modifier = modifier.fillMaxSize().fadingEdges(clearTop),
+        modifier = modifier.fillMaxSize().fadingEdges(),
     ) {
         item {
             Text(
@@ -453,15 +453,14 @@ internal fun activeIndex(starts: LongArray, positionMs: Long): Int {
     return found
 }
 
-/** Lines fade out at the top and bottom instead of being cut off; nothing shows in the top [clearTop]. */
-private fun Modifier.fadingEdges(clearTop: Dp) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+/** Lines fade out at the top and bottom instead of being cut off. */
+private fun Modifier.fadingEdges() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         if (size.height <= 0f) return@drawWithContent
-        val clear = (clearTop.toPx() / size.height).coerceIn(0f, 1f - FADE_TOP - FADE_BOTTOM)
         drawRect(
             Brush.verticalGradient(
-                0f to Color.Transparent, clear to Color.Transparent, clear + FADE_TOP to Color.Black,
+                0f to Color.Transparent, FADE_TOP to Color.Black,
                 1f - FADE_BOTTOM to Color.Black, 1f to Color.Transparent,
             ),
             blendMode = BlendMode.DstIn,

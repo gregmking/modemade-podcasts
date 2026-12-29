@@ -48,7 +48,6 @@ class TranscriptRepository @Inject constructor(
     fun transcript(episodeId: Long): Flow<StoredTranscript?> =
         combine(dao.transcript(episodeId), dao.lines(episodeId)) { t, lines -> t?.let { StoredTranscript(it, lines) } }
 
-    suspend fun hasTranscript(episodeId: Long): Boolean = dao.transcriptNow(episodeId) != null
 
     /**
      * Ensures the show's published transcript is saved locally when [episode] publishes one.

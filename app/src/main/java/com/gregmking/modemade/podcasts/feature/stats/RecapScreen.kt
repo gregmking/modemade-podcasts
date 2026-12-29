@@ -342,7 +342,7 @@ private fun TopShowCard(s: ListeningSummary, onOpenShow: (Long) -> Unit) {
 private fun TimeSavedRecapCard(s: ListeningSummary) {
     val savedMins = minutes(s.totals.savedMs)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Eyebrow(stringResource(R.string.recap_time_saved))
+        Eyebrow(stringResource(R.string.stats_time_saved))
         Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
             RecapShape(2, 280.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -496,7 +496,7 @@ private fun SummaryCard(year: Int, s: ListeningSummary) {
         ) {
             Icon(painterResource(AppIcons.Share), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.recap_share))
+            Text(stringResource(R.string.share))
         }
     }
 }

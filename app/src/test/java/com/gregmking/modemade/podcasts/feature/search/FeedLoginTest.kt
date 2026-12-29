@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.data.network.FeedLogin
 import com.gregmking.modemade.podcasts.data.network.LoginRequired
 import com.gregmking.modemade.podcasts.data.network.ProtectionSpace
@@ -27,7 +27,7 @@ class FeedLoginTest {
     private val request = LoginRequired(ProtectionSpace("https://example.org", "Test", true), false)
 
     private fun type() {
-        rule.setContent { EarnestTheme { FeedLoginDialog(request, {}) { sent += it } } }
+        rule.setContent { PodcastsTheme { FeedLoginDialog(request, {}) { sent += it } } }
         val fields = rule.onAllNodes(hasSetTextAction())
         // In two parts: the name is already valid after the first.
         fields[0].performTextInput("read")

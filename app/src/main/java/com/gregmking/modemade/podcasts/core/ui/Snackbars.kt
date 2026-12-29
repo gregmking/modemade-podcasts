@@ -1,7 +1,9 @@
 package com.gregmking.modemade.podcasts.core.ui
 
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -16,7 +18,7 @@ import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
  * underneath.
  */
 @Composable
-fun EarnestSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+fun AppSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
     SnackbarHost(state, modifier) { data ->
         // A fresh swipe state for each snackbar, so the next one doesn't arrive already swiped away.
@@ -33,6 +35,17 @@ fun EarnestSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier)
             }
         }
     }
+}
+
+/** Shows a short message in place of any that's still up, with [action] beside it when there's something to do about it. */
+suspend fun SnackbarHostState.notice(
+    message: String,
+    action: String? = null,
+    duration: SnackbarDuration = SnackbarDuration.Short,
+    onAction: () -> Unit = {},
+) {
+    currentSnackbarData?.dismiss()
+    if (showSnackbar(message, actionLabel = action, duration = duration) == SnackbarResult.ActionPerformed) onAction()
 }
 
 /** The app's one snackbar host, above the navigation bar, for short messages from any page. */

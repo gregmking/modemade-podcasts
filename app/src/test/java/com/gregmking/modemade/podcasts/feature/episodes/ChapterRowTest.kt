@@ -9,7 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +27,7 @@ class ChapterRowTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).checkActivities(true) // as a phone does: starting what isn't there throws
         rule.setContent {
-            EarnestTheme { ChapterRow(ChapterEntity(1, 0, "Intro", "example.com/no scheme", null), 0, 1, current = false, playing = false, container = Color.White, onClick = {}) }
+            PodcastsTheme { ChapterRow(ChapterEntity(1, 0, "Intro", "example.com/no scheme", null), 0, 1, current = false, playing = false, container = Color.White, onClick = {}) }
         }
         rule.onNodeWithContentDescription(app.getString(R.string.chapter_link)).performClick()
         rule.onNodeWithText("Intro").assertIsDisplayed()

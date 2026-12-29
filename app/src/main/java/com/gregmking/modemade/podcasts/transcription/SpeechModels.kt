@@ -23,7 +23,7 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import kotlin.coroutines.coroutineContext
 
 /**
- * The speech models Earnest can transcribe with: Moonshine, an open English model (MIT licence),
+ * The speech models Podcasts can transcribe with: Moonshine, an open English model (MIT licence),
  * as sherpa-onnx packages it. Downloaded once from sherpa-onnx's GitHub releases, pinned by file
  * and checked against its SHA-256 before use.
  */

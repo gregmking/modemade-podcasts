@@ -53,7 +53,7 @@ import com.gregmking.modemade.podcasts.decodeImagesOnAnyComputer
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.data.ListeningStats
@@ -171,7 +171,7 @@ class NowPlayingScreenTest {
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
                 LocalHapticFeedback provides (feedback ?: LocalHapticFeedback.current),
             ) {
-                ProvideUiHaptics({ events.add(it) }) { EarnestTheme(mode) {
+                ProvideUiHaptics({ events.add(it) }) { PodcastsTheme(mode) {
                     PaneWindow(hinge.value) {
                         NowPlayingScreen(controls, vm, transcriptVm, onClose = { closed = true },
                             onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it })
@@ -284,7 +284,7 @@ class NowPlayingScreenTest {
     @Test fun miniPlayRequestsOneHaptic() {
         rule.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides feedbackRecorder) {
-                ProvideUiHaptics({ events.add(it) }) { EarnestTheme { MiniPlayer(player, expanded = false, onOpen = {}) } }
+                ProvideUiHaptics({ events.add(it) }) { PodcastsTheme { MiniPlayer(player, expanded = false, onOpen = {}) } }
             }
         }
         rule.onNodeWithContentDescription("Play").performClick()
@@ -407,7 +407,7 @@ class NowPlayingScreenTest {
         rule.onNodeWithContentDescription("Up next").performClick()
         rule.onNodeWithText("What the rain left").assertIsDisplayed()
         rule.onNodeWithText("Field Notes · 47 min").assertIsDisplayed()
-        rule.onNodeWithText("Clear").performClick()
+        rule.onNodeWithText("Clear queue").performClick()
         rule.onNodeWithText("Nothing up next").assertIsDisplayed()
     }
 

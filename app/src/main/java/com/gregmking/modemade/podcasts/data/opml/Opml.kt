@@ -9,7 +9,7 @@ import kotlinx.coroutines.CancellationException
 /** One show in an OPML file. */
 data class OpmlFeed(val url: String, val title: String?)
 
-/** The file isn't OPML Earnest can read. */
+/** The file isn't OPML Podcasts can read. */
 class OpmlException(cause: Throwable? = null) : Exception("Not an OPML file", cause)
 
 /**

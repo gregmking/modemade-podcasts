@@ -26,7 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.data.backup.LibrarySnapshot
 import com.gregmking.modemade.podcasts.navigation.AppShell
@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
             if (first != null) {
                 val theme by settings.themeMode.collectAsStateWithLifecycle(first)
                 val wallpaperColors by settings.nothingWallpaperColors.collectAsStateWithLifecycle(initialWallpaperColors)
-                EarnestTheme(theme, wallpaperColors) {
+                PodcastsTheme(theme, wallpaperColors) {
                     FoldAwareWindow {
                         AppShell(
                             openNowPlaying = openNowPlaying,
@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
                 val id = intent.getLongExtra(EXTRA_EPISODE_ID, -1L)
                 if (id > 0L) openEpisode = ((openEpisode?.first ?: 0) + 1) to id
             }
-            // "Play Field Notes on Earnest", said to the phone. In the car it goes straight to the player.
+            // "Play Field Notes on Podcasts", said to the phone. In the car it goes straight to the player.
             MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
                 playback.playFromSearch(intent.getStringExtra(SearchManager.QUERY).orEmpty(), intent.extras ?: Bundle())
                 openNowPlaying++

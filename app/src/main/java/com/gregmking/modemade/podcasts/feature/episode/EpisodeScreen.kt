@@ -64,6 +64,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.podcasts.core.ui.openSafely
 import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
@@ -280,8 +281,8 @@ fun EpisodeScreen(
                                 MenuAction(R.string.play_next, AppIcons.PlaylistPlay) { actions.playNext(episodeId) }.takeIf { !nowPlaying.isCurrent(episodeId) },
                                 when {
                                     nowPlaying.isCurrent(episodeId) -> null
-                                    nowPlaying.isUpNext(episodeId) -> MenuAction(R.string.remove_from_up_next, AppIcons.RemoveFromQueue) { actions.removeFromUpNext(episodeId) }
-                                    else -> MenuAction(R.string.add_to_up_next, AppIcons.AddToQueue) { actions.addToUpNext(episodeId) }
+                                    nowPlaying.isUpNext(episodeId) -> MenuAction(R.string.remove_from_queue, AppIcons.RemoveFromQueue) { actions.removeFromUpNext(episodeId) }
+                                    else -> MenuAction(R.string.add_to_queue, AppIcons.AddToQueue) { actions.addToUpNext(episodeId) }
                                 },
                             ),
                             listOfNotNull(
@@ -290,7 +291,7 @@ fun EpisodeScreen(
                                     context.startActivity(shareIntent(e, at))
                                 }.takeIf { nowPlaying.isCurrent(episodeId) || e.episode.positionMs > 0L },
                                 MenuAction(R.string.go_to_show, AppIcons.Podcasts) { onOpenShow(e.episode.showId) },
-                                e.episode.link?.let { link -> MenuAction(R.string.open_website, AppIcons.OpenInNew) { runCatching { uriHandler.openUri(link) } } },
+                                e.episode.link?.let { link -> MenuAction(R.string.open_website, AppIcons.OpenInNew) { uriHandler.openSafely(link) } },
                             ),
                         ).filter { it.isNotEmpty() },
                     )

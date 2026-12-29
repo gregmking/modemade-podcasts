@@ -145,7 +145,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                         catch (_: Exception) { /* Session disconnected; no Undo for an unconfirmed edit. */ }
                         finally { clearing = false }
                     }
-                }) { Text(stringResource(R.string.clear_up_next)) }
+                }) { Text(stringResource(R.string.clear_queue)) }
             } else if (cleared.isNotEmpty() && !clearing) {
                 TextButton(onClick = { haptics.press(); player.restoreUpNext(cleared); cleared = emptyList() }) { Text(stringResource(R.string.undo)) }
             }
@@ -159,7 +159,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                     val shape = rememberStackRowShape(stack, i, shown.size)
                     val moveUp = stringResource(R.string.move_up)
                     val moveDown = stringResource(R.string.move_down)
-                    val removeLabel = stringResource(R.string.remove_from_up_next)
+                    val removeLabel = stringResource(R.string.remove_from_queue)
                     val remove = SwipeActions.remove(AppIcons.RemoveFromQueue, stringResource(R.string.swipe_remove)) { player.removeUpNext(id) }
                     MagneticSwipeRow(
                         stack = stack,

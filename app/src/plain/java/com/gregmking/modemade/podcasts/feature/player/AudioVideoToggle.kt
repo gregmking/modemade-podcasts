@@ -16,8 +16,7 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 
 /**
- * Connected Audio / Video toggle for episodes that publish a video stream in their RSS feed.
- * Uses Material 3 Expressive connected toggle shapes matching the rest of Earnest.
+ * Audio / Video toggle for episodes that publish a video stream in their RSS feed.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

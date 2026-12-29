@@ -21,6 +21,9 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import com.gregmking.modemade.podcasts.playback.SleepArgs
 import com.gregmking.modemade.podcasts.playback.SleepTimer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 /** The sleep timer as the player shows it. [leftMs] and [ofMs] are null when nothing says how long is left. */
@@ -70,11 +73,14 @@ internal fun rememberSleepState(timer: SleepTimer, chapters: List<ChapterEntity>
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var at by remember { mutableLongStateOf(0L) }
     val latest by rememberUpdatedState(position)
-    LaunchedEffect(timer) {
-        while (timer.on) {
-            now = System.currentTimeMillis()
-            at = latest()
-            delay(1_000)
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(timer, lifecycle) {
+        if (timer.on) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                at = latest()
+                delay(1_000)
+            }
         }
     }
     if (!timer.on) return SleepState(timer, null, null, chapters.size > 1)

@@ -16,7 +16,6 @@ object AppIcons {
     @DrawableRes val Delete = R.drawable.ic_delete
     @DrawableRes val Bedtime = R.drawable.ic_bedtime
     @DrawableRes val AdOff = R.drawable.ic_ad_off
-    @DrawableRes val ChevronLeft = R.drawable.ic_chevron_left
     @DrawableRes val ChevronRight = R.drawable.ic_chevron_right
     @DrawableRes val Info = R.drawable.ic_info
     @DrawableRes val Description = R.drawable.ic_description
@@ -45,17 +44,14 @@ object AppIcons {
     @DrawableRes val InboxFilled = R.drawable.ic_inbox_fill
     @DrawableRes val HistoryFilled = R.drawable.ic_history_fill
     @DrawableRes val Podcasts = R.drawable.ic_podcasts
-    @DrawableRes /** Arrows without their digits: use SkipIcon, which draws the seconds. */
-    val SkipBack = R.drawable.ic_skip_back
+    /** Arrows without their digits: use SkipIcon, which draws the seconds. */
+    @DrawableRes val SkipBack = R.drawable.ic_skip_back
     @DrawableRes val SkipForward = R.drawable.ic_skip_forward
     @DrawableRes val CheckCircle = R.drawable.ic_check_circle
     @DrawableRes val CheckCircleFilled = R.drawable.ic_check_circle_fill
     @DrawableRes val Segment = R.drawable.ic_segment
     @DrawableRes val UploadFile = R.drawable.ic_upload_file
     @DrawableRes val TrimSilence = R.drawable.ic_content_cut
-    @DrawableRes val Palette = R.drawable.ic_palette
-    @DrawableRes val Shield = R.drawable.ic_shield
-    @DrawableRes val VisibilityOff = R.drawable.ic_visibility_off
     @DrawableRes val Remove = R.drawable.ic_remove
     @DrawableRes val PlaylistPlay = R.drawable.ic_playlist_play
     @DrawableRes val AddToQueue = R.drawable.ic_playlist_add

@@ -18,7 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
@@ -93,7 +93,7 @@ class TabsTest {
         rule.setContent {
             val searchState = rememberSearchDoor()
             val search = remember { PodcastSearch(searchState, TextFieldState()) }
-            EarnestTheme {
+            PodcastsTheme {
                 CompositionLocalProvider(LocalPodcastSearch provides search) {
                     if (shown) TabScaffold(
                         head = TabHead("Shows"), contentPadding = PaddingValues(), onSettings = {},

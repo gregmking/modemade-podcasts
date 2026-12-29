@@ -195,10 +195,11 @@ class SearchViewModel @Inject constructor(
         request.update { it.copy(scope = scope) }
     }
 
-    /** Opens the show's page, reading its feed first if it's new to Earnest. */
+    /** A private feed asking who you are, and what to do once it knows. */
     class Prompt(val request: LoginRequired, val url: String, val follow: Boolean)
     val prompt = MutableStateFlow<Prompt?>(null)
 
+    /** Opens the show's page, reading its feed first if it's new. */
     fun open(feedUrl: String, login: FeedLogin? = null, follow: Boolean = false) = withBusy(feedUrl, follow) {
         val id = repository.openShow(feedUrl, login)
         if (follow) repository.follow(id) else events.send(SearchEvent.Open(id))

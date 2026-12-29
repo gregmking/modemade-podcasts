@@ -35,7 +35,7 @@ import com.gregmking.modemade.podcasts.decodeImagesOnAnyComputer
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
@@ -166,7 +166,7 @@ class PagesTest {
         )
         contentInstalled = true
         rule.setContent {
-            if (mounted.value) EarnestTheme(mode) {
+            if (mounted.value) PodcastsTheme(mode) {
                 CompositionLocalProvider(
                     LocalPlayerActions provides actions,
                     LocalNowPlaying provides NowPlaying(loaded, playing = false),
@@ -251,9 +251,9 @@ class PagesTest {
         assertEquals(listOf("unfollow"), done)
     }
 
-    @Test fun `a show that's gone says so`() = showPage(id = 999, waitFor = "Show not found")
+    @Test fun `a show that's gone says so`() = showPage(id = 999, waitFor = "Couldn’t find this show")
 
-    @Test fun `an episode that's gone says so`() = episodePage(id = 999, waitFor = "Episode not found")
+    @Test fun `an episode that's gone says so`() = episodePage(id = 999, waitFor = "Couldn’t find this episode")
 
     @Test fun `hiding played episodes takes them out of the list`() {
         showPage()

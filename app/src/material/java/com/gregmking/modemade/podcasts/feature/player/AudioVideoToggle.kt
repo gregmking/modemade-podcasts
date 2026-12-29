@@ -32,7 +32,7 @@ import com.gregmking.modemade.podcasts.core.ui.AppIcons
 
 /**
  * Connected Audio / Video toggle for episodes that publish a video stream in their RSS feed.
- * Uses Material 3 Expressive connected toggle shapes matching the rest of Earnest.
+ * Uses Material 3 Expressive connected toggle shapes matching the rest of Podcasts.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

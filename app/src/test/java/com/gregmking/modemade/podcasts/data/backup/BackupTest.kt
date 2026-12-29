@@ -516,8 +516,8 @@ class BackupTest {
         fun say(shows: Int, failed: Int, missing: Int) = resources.message(
             TransferResult.Restored(RestoreResult(shows, List(failed) { "$it" }.toSet(), 0, 0, settings = true, missingEpisodes = missing)),
         )
-        assertEquals("Restored 2 shows. 1 show couldn't be read. 3 episodes are no longer in their shows' feeds", say(2, 1, 3))
-        assertEquals("Settings restored. 2 shows couldn't be read", say(0, 2, 0))
-        assertEquals("Settings restored. Everything else in that backup is already here.", say(0, 0, 0))
+        assertEquals("Restored 2 shows. 1 show couldn’t be read. 3 episodes are no longer in their shows’ feeds", say(2, 1, 3))
+        assertEquals("Settings restored. 2 shows couldn’t be read", say(0, 2, 0))
+        assertEquals("Settings restored. Everything else is already here.", say(0, 0, 0))
     }
 }

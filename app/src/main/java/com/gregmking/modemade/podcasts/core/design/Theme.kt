@@ -15,7 +15,7 @@ enum class ThemeMode { System, Light, Dark }
  * App-wide theme: the skin's, in the light or dark one you chose.
  */
 @Composable
-fun EarnestTheme(
+fun PodcastsTheme(
     mode: ThemeMode = ThemeMode.System,
     nothingWallpaperColors: Boolean = false,
     content: @Composable () -> Unit,

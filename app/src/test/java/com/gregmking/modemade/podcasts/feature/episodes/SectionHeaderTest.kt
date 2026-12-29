@@ -6,7 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +21,7 @@ class SectionHeaderTest {
     /** The episode page does this with its show notes, and it used to crash. */
     @Test fun `a heading can share its name with the row under it`() {
         rule.setContent {
-            EarnestTheme {
+            PodcastsTheme {
                 LazyColumn {
                     sectionHeader("notes") { "Show notes" }
                     item(key = "notes") { Text("In this episode") }

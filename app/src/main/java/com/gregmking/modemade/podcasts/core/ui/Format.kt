@@ -67,16 +67,8 @@ fun publishDate(ms: Long): String {
     }
 }
 
-/** How long ago something happened: "just now", "12 minutes ago", "yesterday". */
-@Composable
-fun timeAgo(ms: Long): String {
-    val now = System.currentTimeMillis()
-    return if (now - ms < DateUtils.MINUTE_IN_MILLIS) stringResource(R.string.just_now)
-    else DateUtils.getRelativeTimeSpanString(ms, now, DateUtils.MINUTE_IN_MILLIS).toString().lowercase()
-}
-
 /** Which part of a dated list an episode falls in. */
-enum class DateGroup { Today, Yesterday, ThisWeek, Earlier }
+enum class DateGroup { Today, Yesterday, Earlier }
 
 fun dateGroup(ms: Long, now: Long = System.currentTimeMillis()): DateGroup {
     val zone = ZoneId.systemDefault()
@@ -85,17 +77,6 @@ fun dateGroup(ms: Long, now: Long = System.currentTimeMillis()): DateGroup {
     return when {
         !day.isBefore(today) -> DateGroup.Today
         day == today.minusDays(1) -> DateGroup.Yesterday
-        day.isAfter(today.minusDays(7)) -> DateGroup.ThisWeek
         else -> DateGroup.Earlier
     }
 }
-
-@Composable
-fun DateGroup.label(): String = stringResource(
-    when (this) {
-        DateGroup.Today -> R.string.today
-        DateGroup.Yesterday -> R.string.yesterday
-        DateGroup.ThisWeek -> R.string.this_week
-        DateGroup.Earlier -> R.string.earlier
-    },
-)

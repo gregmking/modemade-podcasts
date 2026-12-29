@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.transcription.TranscriptionStatus
 import org.junit.Rule
 import org.junit.Test
@@ -19,14 +19,14 @@ class TranscriptFailedTest {
 
     @Test fun `when the show's transcript and the phone's both fail, both say so`() {
         rule.setContent {
-            EarnestTheme {
+            PodcastsTheme {
                 TranscriptView(
                     TranscriptState.Failed(modelDownloadBytes = null, lastRun = TranscriptionStatus.Failed(network = false)),
                     positionMs = null, onSeek = {}, onRetry = {}, onTranscribe = {}, onStop = {},
                 )
             }
         }
-        rule.onNodeWithText("Couldn't read the transcript").assertIsDisplayed()
-        rule.onNodeWithText("Couldn't transcribe this episode").assertIsDisplayed()
+        rule.onNodeWithText("Couldn’t load the transcript").assertIsDisplayed()
+        rule.onNodeWithText("Couldn’t transcribe this episode").assertIsDisplayed()
     }
 }
