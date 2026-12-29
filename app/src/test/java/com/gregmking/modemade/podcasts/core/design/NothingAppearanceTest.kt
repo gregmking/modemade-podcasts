@@ -4,6 +4,7 @@ import org.junit.Assume.assumeFalse
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
@@ -86,6 +87,21 @@ class NothingAppearanceTest {
         }
         rule.onNodeWithText("Undo").performClick()
         rule.runOnIdle { assertEquals(SnackbarResult.ActionPerformed, result) }
+    }
+
+    @Test fun sharedMessageCanBeClosed() {
+        assumeFalse(MATERIAL_SCREENS)
+        val state = SnackbarHostState()
+        var result: SnackbarResult? = null
+        rule.setContent {
+            EarnestTheme(ThemeMode.Dark) {
+                EarnestSnackbarHost(state)
+                LaunchedEffect(state) { result = state.showSnackbar("Removed", actionLabel = "Undo") }
+            }
+        }
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.runOnIdle { assertEquals(SnackbarResult.Dismissed, result) }
+        rule.onNodeWithText("Removed").assertDoesNotExist()
     }
 
     @Test fun snackbarActionContrastsOnInverseSurfaceWithEitherAccent() {
