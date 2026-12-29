@@ -17,7 +17,6 @@
     <string name="find_a_show">Find a show</string>
     <string name="new_empty_title">No new episodes yet</string>
     <string name="new_empty_message">New episodes from shows you follow will show up here</string>
-    <string name="new_for_you">New for you</string>
     <!-- Nothing followed yet. -->
     <string name="no_shows_title">What do you want to hear?</string>
     <string name="no_shows_message">Follow a show and new episodes will show up here</string>
@@ -136,12 +135,10 @@
     <string name="sleep_episode">Episode</string>
     <string name="sleep_after_this_chapter">Stops after this chapter</string>
     <string name="chapter_now">Chapter <xliff:g id="number" example="3">%1$d</xliff:g> of <xliff:g id="count" example="4">%2$d</xliff:g>: <xliff:g id="title" example="Low tide">%3$s</xliff:g></string>
-    <string name="sleep_not_set">Sleep timer</string>
     <plurals name="sleep_minutes_left">
         <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> minute left</item>
         <item quantity="other"><xliff:g id="minutes" example="18">%1$d</xliff:g> minutes left</item>
     </plurals>
-    <string name="sleep_moon">The moon wanes until the sound fades out.</string>
     <string name="sleep_moon_off">Choose when your podcast fades out</string>
     <string name="sleep_add_five">Add 5 minutes</string>
     <string name="sleep_add_five_short">+5 min</string>
@@ -254,6 +251,9 @@
     <string name="search_scope_episodes">Your episodes</string>
     <string name="search_no_episodes">No episodes match “<xliff:g id="query" example="history">%1$s</xliff:g>”</string>
     <string name="search_your_episodes">From your shows</string>
+    <string name="search_add_by_address">Add by feed address</string>
+    <string name="search_add_by_address_summary">Paste the address of a podcast feed</string>
+    <string name="feed_address">Feed address</string>
     <string name="search_add_by_url">Add this feed</string>
     <string name="search_no_results">No shows match “<xliff:g id="query" example="history">%1$s</xliff:g>”</string>
     <string name="search_failed">Couldn’t search. Check your connection and try again.</string>
@@ -469,7 +469,6 @@
     <string name="recap_title">Your <xliff:g id="year" example="2026">%1$d</xliff:g> Recap</string>
     <string name="recap_card_summary">Your year in podcasts, in a few cards</string>
     <string name="recap_intro">Your year in podcasts</string>
-    <string name="recap_you_listened_for">You listened for</string>
     <plurals name="recap_minutes">
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>

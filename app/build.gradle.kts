@@ -20,7 +20,7 @@ android {
         // Speech recognition is native code: 64-bit phones (every Pixel Earnest supports) and
         // x86_64 emulators. Leaving out 32-bit and x86 keeps the download smaller.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
-        versionName = "0.1.0-dev"
+        versionName = "0.1.0"
         versionCode = 1
 
         // Podcast Index credentials for search, from local.properties (podcastindex.key and

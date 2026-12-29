@@ -36,15 +36,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.material.MaterialSection
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.motion.Motion
@@ -52,28 +51,18 @@ import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.NowPlayingBars
 
-/** A big cover with the name beside it, and a pill that fills up as you listen. */
+/** The cover, the name, and a pill that fills up as you listen. */
 @Composable
 internal fun PlatformEpisodeRow(parts: EpisodeRowParts, shape: Shape, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
     val ink by animateColorAsState(if (parts.played) c.onSurfaceVariant else c.onSurface, Motion.fade(), label = "episode-title")
-    val name = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight(650))
-    val small = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.sp)
+    val type = MaterialTheme.typography
     Surface(shape = shape, color = c.listItem) {
-        if (parts.show != null) Row(Modifier.fillMaxWidth().then(modifier).padding(14.dp), Arrangement.spacedBy(14.dp)) {
-            Artwork(parts.pictureUrl, 84.dp, title = parts.coverTitle)
-            Column(Modifier.weight(1f).heightIn(min = 84.dp), Arrangement.SpaceBetween) {
-                Text(parts.title, style = name, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Detail(parts, parts.show, small, Modifier.weight(1f))
-                    PlayPill(parts)
-                }
-            }
-        } else Row(Modifier.fillMaxWidth().then(modifier).heightIn(min = 86.dp).padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-            Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-                Text(parts.title, style = name, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Detail(parts, parts.date, small)
+        Row(Modifier.fillMaxWidth().then(modifier).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            if (parts.show != null) Artwork(parts.pictureUrl, 64.dp, title = parts.coverTitle)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                Text(parts.title, style = Modemade.tokens.typography.rowTitle, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Detail(parts, listOfNotNull(parts.show, parts.date).joinToString(" · "), type.bodyMedium)
             }
             PlayPill(parts)
         }
@@ -108,7 +97,7 @@ private fun PlayPill(parts: EpisodeRowParts) {
                 else -> Icon(painterResource(AppIcons.PlayArrowFilled), null, Modifier.size(22.dp), ink)
             }
             if (!done && parts.length.isNotEmpty()) Text(parts.length, color = ink, maxLines = 1,
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight(700)))
+                style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -128,7 +117,4 @@ private fun Modifier.reach() = layout { measurable, constraints ->
 }
 
 @Composable
-internal fun PlatformSectionHeading(text: String) {
-    Text(text, Modifier.padding(start = 8.dp, top = 24.dp, bottom = 10.dp).semantics { heading() }, color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700)))
-}
+internal fun PlatformSectionHeading(text: String) = MaterialSection(text)

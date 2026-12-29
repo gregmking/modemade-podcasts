@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.AppBarWithSearch
-import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -40,7 +40,7 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import kotlinx.coroutines.launch
-import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.material3.rememberContainedSearchBarState
 
 /** Search opens out of the bar over the tabs, into the whole screen. */
 @Stable
@@ -52,18 +52,21 @@ class SearchDoor(internal val bar: SearchBarState) {
 
 @Composable
 internal fun rememberSearchDoor(): SearchDoor {
-    val bar = rememberSearchBarState()
+    val bar = rememberContainedSearchBarState()
     return remember(bar) { SearchDoor(bar) }
 }
 
-/** The top of every tab in a skin that keeps search there: the search bar, with Settings in it. */
+/** The top of every tab in a skin that keeps search there: the search bar, with Settings beside it. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PodcastSearchBar(onSettings: () -> Unit) {
     val search = LocalPodcastSearch.current
     AppBarWithSearch(
         state = search.door.bar,
-        inputField = { SearchField(search, onSettings = onSettings) },
+        inputField = { SearchField(search) },
+        actions = {
+            IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(AppIcons.Settings), contentDescription = stringResource(R.string.settings)) }
+        },
         colors = SearchBarDefaults.appBarWithSearchColors(
             searchBarColors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             appBarContainerColor = Color.Transparent),
@@ -78,9 +81,10 @@ internal fun PodcastSearchBar(onSettings: () -> Unit) {
 internal fun PlatformSearchWindow(search: PodcastSearch, record: () -> Unit, results: @Composable () -> Unit) {
     // Search opens in a window of its own, which picks light or dark status bar icons from this color.
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        ExpandedFullScreenSearchBar(
+        ExpandedFullScreenContainedSearchBar(
             state = search.door.bar,
-            inputField = { SearchField(search, record) },
+            inputField = { SearchField(search, open = true, record) },
+            colors = SearchBarDefaults.containedColors(search.door.bar),
             // Results scroll behind the system navigation, as on the other pages.
             windowInsets = { SearchBarDefaults.fullScreenWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) },
         ) {
@@ -92,13 +96,14 @@ internal fun PlatformSearchWindow(search: PodcastSearch, record: () -> Unit, res
 /** The query field, in both the bar and the view: back arrow and clear button while expanded. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SearchField(search: PodcastSearch, record: () -> Unit = {}, onSettings: (() -> Unit)? = null) {
+private fun SearchField(search: PodcastSearch, open: Boolean = false, record: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val expanded = search.door.bar.currentValue == SearchBarValue.Expanded
     SearchBarDefaults.InputField(
         textFieldState = search.field,
         searchBarState = search.door.bar,
+        colors = if (open) SearchBarDefaults.containedColors(search.door.bar).inputFieldColors else SearchBarDefaults.inputFieldColors(),
         onSearch = { record(); keyboard?.hide() },
         placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
@@ -111,9 +116,6 @@ private fun SearchField(search: PodcastSearch, record: () -> Unit = {}, onSettin
             }
         },
         trailingIcon = {
-            if (!expanded && onSettings != null) IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(AppIcons.Settings), contentDescription = stringResource(R.string.settings))
-            }
             AnimatedVisibility(
                 visible = expanded && search.field.text.isNotEmpty(),
                 enter = scaleIn(Motion.component(), initialScale = 0.7f) + fadeIn(Motion.fade()),
