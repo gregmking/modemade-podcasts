@@ -5,11 +5,10 @@
 Install JDK 21 and Android SDK 37.2 (Android 17 QPR2; the Compose dependencies require the minor API level). Use the included Gradle 9.9.4 wrapper from the repository root. Set the SDK path using Android Studio or an untracked local.properties. Source/target bytecode is JVM 17. Credentials and custom signing are not needed to build or test.
 
 ```sh
-./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug
-./gradlew :app:lintMaterialRelease :app:lintNothingRelease :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest :app:assembleMaterialRelease :app:assembleNothingRelease --console=plain
+./gradlew :app:lintMaterialDebug :app:lintNothingDebug :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest :app:assembleMaterialDebug :app:assembleNothingDebug --console=plain
 ```
 
-Use gradlew.bat on Windows. The latter checks the same release lint, per-flavor tests and unsigned builds as CI. APKs are under app/build/outputs/apk/<flavor>/<buildType>/.
+Use gradlew.bat on Windows. CI runs the same lint, per-flavor tests and debug builds. Release builds are made only for a release, by the Release check workflow: start it from the Actions tab on `main`, or push a version tag. It signs and publishes nothing. APKs are under app/build/outputs/apk/<flavor>/<buildType>/.
 
 To smoke-test on Android 13 or newer:
 
@@ -18,6 +17,19 @@ To smoke-test on Android 13 or newer:
 ```
 
 Both debug app labels identify the respective flavor; each debug app has its own application ID/data. The app uses separate flavor names and storage. Release builds are unsigned and share a single application ID, so choosing between signed release APKs later will replace that app in place, provided signing identity and upgrade-compatible version are the same. There is no release publishing workflow.
+
+## Trying it on a phone over Wi-Fi
+
+Turn on Wireless debugging in the phone's developer options, choose Pair device with pairing code, and use the addresses it shows. The pairing address and the connection address have different ports. A computer needs pairing once.
+
+```sh
+adb pair <address>:<pairing port>
+adb connect <address>:<port>
+./gradlew :app:installNothingDebug
+./gradlew :app:connectedNothingDebugAndroidTest
+```
+
+The last command runs the device tests on every phone that is connected. Either look installs on any phone, beside the other one.
 
 ## Project structure
 
