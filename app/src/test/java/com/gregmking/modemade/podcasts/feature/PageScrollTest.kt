@@ -93,7 +93,8 @@ class PageScrollTest {
             path.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         }
         capture("initial")
-        dragsTo("Show 19")
+        // The Nothing look goes on to its charts.
+        dragsTo(if (BuildConfig.FLAVOR == "nothing") "By day" else "Show 19")
         capture("end")
     }
 

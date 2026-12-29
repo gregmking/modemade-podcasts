@@ -68,6 +68,8 @@ data class ListenPatterns(
     val longestStreak: Int,
     val busiestDay: LocalDate?,
     val busiestDayMs: Long,
+    /** Milliseconds played each day there was any. */
+    val byDay: Map<LocalDate, Long>,
 ) {
     val peakHour: Int? get() = byHour.indices.maxByOrNull { byHour[it] }?.takeIf { byHour[it] > 0 }
     val peakMonth: Int? get() = byMonth.indices.maxByOrNull { byMonth[it] }?.takeIf { byMonth[it] > 0 }?.plus(1)
@@ -103,6 +105,7 @@ data class ListenPatterns(
                 longestStreak = longest,
                 busiestDay = busiest?.key,
                 busiestDayMs = busiest?.value ?: 0L,
+                byDay = byDay,
             )
         }
     }

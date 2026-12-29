@@ -2,7 +2,11 @@ package com.gregmking.modemade.podcasts.feature.episode
 
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.SegmentInnerCorner
+import com.gregmking.modemade.podcasts.core.design.EpisodeButtonsReach
+import com.gregmking.modemade.podcasts.core.design.EpisodeInset
+import com.gregmking.modemade.podcasts.core.design.EpisodeNotesInset
 import com.gregmking.modemade.podcasts.core.design.ShowSide
+import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
@@ -326,7 +330,7 @@ fun EpisodeScreen(
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
             ) {
                 item(key = "header") {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = EpisodeInset, vertical = 8.dp)) {
                         Row(
                             Modifier.clip(RoundedCornerShape(SegmentInnerCorner)).clickable { onOpenShow(episode.showId) },
                             verticalAlignment = Alignment.CenterVertically,
@@ -394,7 +398,7 @@ fun EpisodeScreen(
                                 label = stringResource(if (episode.played) R.string.mark_unplayed else R.string.mark_played),
                                 onClick = { actions.setPlayed(episode.id, !episode.played) },
                             ),
-                            modifier = Modifier.padding(top = 20.dp),
+                            modifier = Modifier.padding(top = 20.dp).bleed(EpisodeButtonsReach),
                         )
                     }
                 }
@@ -417,7 +421,7 @@ fun EpisodeScreen(
                 if (chapters.isNotEmpty()) {
                     if (autoChapters) {
                         item(key = "heading:chapters", contentType = "header") {
-                            Column(Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp)) {
+                            Column(Modifier.padding(start = EpisodeNotesInset, top = 20.dp, bottom = 8.dp)) {
                                 Text(
                                     stringResource(R.string.chapters),
                                     style = MaterialTheme.typography.labelLarge,
@@ -461,7 +465,7 @@ fun EpisodeScreen(
                         Text(
                             text,
                             style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = EpisodeNotesInset),
                         )
                     }
                 }

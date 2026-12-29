@@ -21,10 +21,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.gregmking.modemade.design.api.AppIconButton
 import com.gregmking.modemade.design.api.AppStyledText
 import com.gregmking.modemade.design.api.LocalPageTop
@@ -32,23 +30,23 @@ import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 
-/** The show's name in large type beside its cover, what it says it is, and two buttons. */
+/** The show's cover beside its name, what it says it is, and two buttons. */
 @Composable
 internal fun PlatformShowHead(parts: ShowHeadParts) {
     val type = Modemade.tokens.typography
     val c = Modemade.tokens.colors
-    Column(Modifier.fillMaxWidth().padding(top = LocalPageTop.current + 16.dp, bottom = 20.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f)) {
-                val size = when { parts.title.split(' ').maxOf { it.length } > 9 -> 36; parts.title.length <= 16 -> 56; else -> 40 }
-                AppStyledText(parts.title, type.hero.copy(fontSize = size.sp, lineHeight = size.sp, letterSpacing = (-size * 0.025f).sp), parts.titleModifier)
-                parts.author?.let { AppStyledText(it, type.body.copy(fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold), Modifier.padding(top = 8.dp), maxLines = 2) }
-            }
+    val inset = Modifier.padding(horizontal = Modemade.tokens.spacing.textInset)
+    Column(Modifier.fillMaxWidth().padding(top = LocalPageTop.current + 8.dp, bottom = 16.dp)) {
+        Row(inset, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Artwork(parts.pictureUrl, 120.dp, title = parts.title)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                AppStyledText(parts.title, type.hero, parts.titleModifier)
+                parts.author?.let { AppStyledText(it, type.supporting, color = c.secondaryText, maxLines = 2) }
+            }
         }
         parts.about?.let {
-            BasicText(it, Modifier.clickable(onClick = parts.onAbout).fillMaxWidth().padding(top = 14.dp), maxLines = 3, overflow = TextOverflow.Ellipsis,
-                style = type.body.copy(fontSize = 16.sp, lineHeight = 23.sp, color = c.secondaryText))
+            BasicText(it, Modifier.clickable(onClick = parts.onAbout).fillMaxWidth().padding(top = 16.dp).then(inset), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                style = type.supporting.copy(color = c.secondaryText))
         }
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), Arrangement.spacedBy(8.dp)) {
             parts.play?.let { Words(it.label, c.selected, c.onSelected, onClick = it.onClick) }
@@ -61,7 +59,7 @@ internal fun PlatformShowHead(parts: ShowHeadParts) {
 @Composable
 private fun RowScope.Words(label: String, fill: Color, ink: Color, modifier: Modifier = Modifier, onClick: () -> Unit) =
     Box(modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(fill).clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 14.dp), Alignment.Center) {
-        AppStyledText(label, Modemade.tokens.typography.body.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold), color = ink, maxLines = 1)
+        AppStyledText(label, Modemade.tokens.typography.label, color = ink, maxLines = 1)
     }
 
 /** A round piece of glass over the top of the page. */

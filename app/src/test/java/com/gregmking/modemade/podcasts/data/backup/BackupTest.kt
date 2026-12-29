@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.data.backup
 
+import com.gregmking.modemade.podcasts.R
 import kotlinx.coroutines.delay
 import android.app.Application
 import android.content.Context
@@ -518,6 +519,6 @@ class BackupTest {
         )
         assertEquals("Restored 2 shows. 1 show couldn’t be read. 3 episodes are no longer in their shows’ feeds", say(2, 1, 3))
         assertEquals("Settings restored. 2 shows couldn’t be read", say(0, 2, 0))
-        assertEquals("Settings restored. Everything else is already here.", say(0, 0, 0))
+        assertEquals(resources.getString(R.string.restored_settings_only), say(0, 0, 0))
     }
 }

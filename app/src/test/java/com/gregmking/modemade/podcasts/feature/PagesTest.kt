@@ -220,7 +220,7 @@ class PagesTest {
             rule.onNodeWithText("Paper Trail").assertIsDisplayed()
             rule.onNodeWithText("Latest").assertIsDisplayed()
             rule.waitUntil(10_000) {
-                val present = rule.onRoot().captureToImage().asAndroidBitmap().containsRenderCover(.45f, .04f, 1f, .3f)
+                val present = rule.onRoot().captureToImage().asAndroidBitmap().containsRenderCover(0f, .04f, 1f, .35f)
                 if (!present) Thread.sleep(80)
                 present
             }

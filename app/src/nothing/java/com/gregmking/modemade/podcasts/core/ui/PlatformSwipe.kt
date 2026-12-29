@@ -10,10 +10,8 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.gregmking.modemade.design.api.AppStyledText
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.core.design.PageSide
@@ -35,7 +33,7 @@ internal fun BoxScope.PlatformSwipeReveal(action: SwipeAction, room: () -> Float
             val block = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
             layout(room().roundToInt(), constraints.maxHeight) { block.place(if (left) -margin else 0, 0) }
         }.background(colors.onPage).clipToBounds(), contentAlignment = if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight) {
-        AppStyledText(action.label, Modemade.tokens.typography.body.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-            if (left) Modifier.absolutePadding(left = PageSide) else Modifier.absolutePadding(right = PageSide), colors.page, maxLines = 1)
+        AppStyledText(action.label, Modemade.tokens.typography.label,
+            if (left) Modifier.absolutePadding(left = PageSide + 8.dp) else Modifier.absolutePadding(right = PageSide + 8.dp), colors.page, maxLines = 1)
     }
 }

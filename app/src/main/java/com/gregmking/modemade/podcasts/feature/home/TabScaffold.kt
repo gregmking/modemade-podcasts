@@ -45,8 +45,7 @@ class TabHead(
     val title: String,
     /** The same, where there's room for more words. */
     val headline: String = title,
-    /** How many things the tab holds, in figures and in words. */
-    val number: Int? = null,
+    /** How many things the tab holds. */
     val count: String? = null,
     /** What they add up to, such as how long they'd take. */
     val total: String? = null,

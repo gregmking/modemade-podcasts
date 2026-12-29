@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.core.design
 
+import androidx.annotation.DrawableRes
+import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.UiSkin
@@ -25,3 +27,12 @@ internal val ShowSide = 12.dp
 
 /** Corners follow the size of the picture, up to the player's. */
 internal fun artCorner(size: Dp): Dp = (size * 0.26f).coerceIn(10.dp, 40.dp)
+
+/** Where an episode page's words start inside its margins, how far its two buttons reach past them, and where its show notes start. */
+internal val EpisodeInset = 12.dp
+internal val EpisodeButtonsReach = 0.dp
+internal val EpisodeNotesInset = 16.dp
+
+/** Beside Your listening. */
+@DrawableRes
+internal fun listeningIcon(recapReady: Boolean): Int = if (recapReady) AppIcons.Recap else AppIcons.Insights

@@ -8,6 +8,7 @@ import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
+import com.gregmking.modemade.podcasts.core.design.listeningIcon
 import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.runningTime
@@ -116,7 +117,6 @@ fun NewTab(
         head = TabHead(
             title = stringResource(R.string.tab_new),
             headline = stringResource(R.string.new_for_you),
-            number = s?.episodes?.size,
             count = s?.let { count(R.plurals.episode_count, it.episodes.size) },
             total = totalTime(left),
             menu = s?.takeIf { it.total > 0 }?.let { current ->
@@ -237,7 +237,6 @@ fun ShowsTab(
         TabScaffold(
             head = TabHead(
                 title = stringResource(R.string.tab_shows),
-                number = s?.shows?.size,
                 count = s?.let { count(R.plurals.show_count, it.shows.size) },
                 action = HeaderAction(AppIcons.Add, stringResource(R.string.find_a_show), line = stringResource(R.string.add_show), onClick = onFindShow),
                 menu = s?.let { current ->
@@ -330,7 +329,7 @@ fun HistoryTab(
         item(key = "yours", contentType = "yours") {
             val recap = statsLine as? ListeningRowViewModel.Line.RecapReady
             val rows = listOfNotNull(
-                Yours(if (recap != null) AppIcons.Recap else AppIcons.Insights, stringResource(R.string.listening), when (val line = statsLine) {
+                Yours(listeningIcon(recap != null), stringResource(R.string.listening), when (val line = statsLine) {
                     is ListeningRowViewModel.Line.RecapReady -> stringResource(R.string.recap_ready, line.year)
                     is ListeningRowViewModel.Line.Minutes -> pluralStringResource(R.plurals.minutes_this_week, line.minutes.toInt(), formatNumber(line.minutes.toInt()))
                     else -> stringResource(R.string.stats_summary_empty)

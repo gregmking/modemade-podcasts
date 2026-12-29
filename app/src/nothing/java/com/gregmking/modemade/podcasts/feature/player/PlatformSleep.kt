@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.nothing.NothingDotReadout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gregmking.modemade.design.api.AppButton
@@ -42,7 +41,7 @@ import kotlin.math.ceil
 /** The same page, over a window without room for it in place. */
 @Composable
 internal fun PlatformSleepPanel(parts: PodcastPlayerParts, onDismiss: () -> Unit) = AppPanel(onDismiss, stringResource(R.string.close)) {
-    SleepPage(parts, Modifier.heightIn(max = 560.dp).padding(horizontal = 24.dp, vertical = 16.dp))
+    SleepPage(parts, Modifier.heightIn(max = 560.dp).padding(horizontal = 20.dp, vertical = 16.dp))
 }
 
 /** A dot for every minute. The ones gone by shrink away, and the last one is red. */
@@ -58,22 +57,22 @@ internal fun SleepPage(parts: PodcastPlayerParts, modifier: Modifier) = Column(m
         if (sleep.timer.endsAt > 0) AppButton(stringResource(R.string.sleep_add_five_short), { parts.onSleep(SleepArgs.EXTEND_FIVE) }, kind = ButtonKind.Text)
         if (sleep.on) AppButton(stringResource(R.string.turn_off_timer), { parts.onSleep(SleepArgs.OFF) }, kind = ButtonKind.Text)
     }
-    Row(Modifier.padding(top = 10.dp).fillMaxWidth().height(112.dp).sleepAnnouncement(sleep), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-        AppStyledText(sleep.minutesLeft?.toString() ?: stringResource(if (sleep.on) R.string.sleep_on else R.string.sleep_off),
-            type.readout.copy(fontSize = 128.sp, lineHeight = 112.sp, letterSpacing = (-9).sp), Modifier.offset(x = (-4).dp), maxLines = 1, spill = true)
+    Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(77.dp).sleepAnnouncement(sleep), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+        val left = sleep.minutesLeft
+        if (left != null) NothingDotReadout(left.toString())
+        else AppStyledText(stringResource(if (sleep.on) R.string.sleep_on else R.string.sleep_off), type.headline, color = colors.secondaryText, maxLines = 1)
         val of = sleep.minutesOf
-        if (sleep.minutesLeft != null) AppStyledText(if (of == null) stringResource(R.string.min_left) else stringResource(R.string.min_left_of, of), type.numeric,
-            Modifier.padding(bottom = 12.dp), colors.secondaryText, maxLines = 1)
+        if (left != null) AppStyledText(if (of == null) stringResource(R.string.min_left) else stringResource(R.string.min_left_of, of), type.supporting,
+            color = colors.secondaryText, maxLines = 1)
     }
-    Minutes(sleep, Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = 40.dp).heightIn(max = 240.dp).height(240.dp))
+    Minutes(sleep, Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = 32.dp).heightIn(max = 240.dp).height(240.dp))
     Box(Modifier.height(24.dp))
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
         sleep.choices.forEach { choice ->
             val on = sleep.chosen == choice
             Box(Modifier.width(if (choice < 0) 78.dp else 60.dp).height(48.dp).clip(CircleShape).background(if (on) colors.selected else colors.raised)
                 .selectable(on, role = Role.RadioButton) { haptic(UiHaptic.Select); parts.onSleep(choice) }.sleepChoiceSpoken(choice), contentAlignment = Alignment.Center) {
-                AppStyledText(sleepChoiceLabel(choice), if (choice < 0) type.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    else type.numeric.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = if (on) colors.onSelected else colors.onRaised, maxLines = 1)
+                AppStyledText(sleepChoiceLabel(choice), if (choice < 0) type.label.copy(fontSize = 14.sp) else type.label, color = if (on) colors.onSelected else colors.onRaised, maxLines = 1)
             }
         }
     }
