@@ -124,7 +124,6 @@ internal fun PlatformFeaturedShow(show: ShowEntity, status: String, onClick: () 
 
 @Composable
 internal fun PlatformTabEmpty(tab: String, title: String, message: String, action: LabeledAction?) = Column {
-    val scene = if (tab.equals(stringResource(R.string.tab_history), ignoreCase = true)) EmptyScene.Queue else EmptyScene.Shows
     PlatformTabHead(TabHead(tab, number = 0), null)
-    AppEmptyPage(title, message, action, Modifier.bleed(PageSide), scene = scene)
+    AppEmptyPage(title, message, action, EmptyScene.Shows, Modifier.bleed(PageSide))
 }

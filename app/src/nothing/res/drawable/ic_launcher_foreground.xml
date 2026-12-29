@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing OS 5 Lucent broadcast emitter with stepped concentric rings and red ON-AIR pilot dot. -->
+<!-- A microphone under two arcs, with a red light that says it is on air. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -31,11 +31,9 @@
         android:strokeWidth="4.2"
         android:strokeLineCap="round"
         android:pathData="M38.5,60 A17.5,17.5 0,1 1,69.5 60" />
-    <!-- Geometric transducer pill, stem, and horizontal bar base -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M54,42a4.8,4.8 0,0 1,4.8 4.8v7.4a4.8,4.8 0,0 1,-9.6 0v-7.4A4.8,4.8 0,0 1,54 42z M52.2,58h3.6v8h-3.6z M46.2,65.5h15.6a2.2,2.2 0,0 1,0 4.4h-15.6a2.2,2.2 0,0 1,0 -4.4z" />
-    <!-- Single Nothing Red ON-AIR pilot dot -->
     <path
         android:fillColor="#E3262E"
         android:pathData="M73,30.4a4.6,4.6 0,1 0,0.01 0z" />

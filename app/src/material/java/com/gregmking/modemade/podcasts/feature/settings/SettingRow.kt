@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
 import com.gregmking.modemade.design.api.AppSettingBadge
+import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SettingTone
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.CheckSwitch
 import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 
@@ -41,15 +43,16 @@ internal fun SettingRow(
     onCheckedChange: (Boolean) -> Unit = {},
     tone: SettingTone = SettingTone.Accent,
 ) {
+    val haptics = rememberHaptics()
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     val colors = segmentedColors()
     val modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)
     val leading: (@Composable () -> Unit)? = icon?.let { { AppSettingBadge(tone) { Icon(painterResource(it), contentDescription = null) } } }
     val supporting: (@Composable () -> Unit)? = subtitle?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } }
-    val headline: @Composable () -> Unit = { Text(title, style = MaterialTheme.typography.titleMedium) }
+    val headline: @Composable () -> Unit = { Text(title, style = Modemade.tokens.typography.rowTitle) }
     when {
         checked != null -> SegmentedListItem(
-            onClick = { onCheckedChange(!checked) },
+            onClick = { haptics.toggle(!checked); onCheckedChange(!checked) },
             shapes = shapes,
             colors = colors,
             modifier = modifier.semantics {

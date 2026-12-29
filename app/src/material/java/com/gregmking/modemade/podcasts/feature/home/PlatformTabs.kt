@@ -196,7 +196,5 @@ internal fun PlatformFeaturedShow(show: ShowEntity, status: String, onClick: () 
 
 /** The page says it all, so the tab's name isn't repeated over it. */
 @Composable
-internal fun PlatformTabEmpty(tab: String, title: String, message: String, action: LabeledAction?) {
-    val scene = if (tab.equals(stringResource(R.string.tab_history), ignoreCase = true)) EmptyScene.Queue else EmptyScene.Shows
-    AppEmptyPage(title, message, action, Modifier.bleed(PageSide).padding(top = 56.dp), colorResource(R.color.app_mark), scene)
-}
+internal fun PlatformTabEmpty(@Suppress("UNUSED_PARAMETER") tab: String, title: String, message: String, action: LabeledAction?) =
+    AppEmptyPage(title, message, action, EmptyScene.Shows, Modifier.bleed(PageSide).padding(top = 56.dp), colorResource(R.color.app_mark))

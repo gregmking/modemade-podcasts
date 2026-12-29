@@ -8,10 +8,7 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.SettingTone
 import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
 
-/**
- * Skin-native Settings row for non-Material skins: uses shared Modemade hairline rows,
- * toggle controls, and monochrome circular icon rings with zero Material 3 surface leaks.
- */
+/** A settings row built from the shared pieces. With [checked] the whole row is one switch, which vibrates by itself. */
 @Composable
 internal fun SettingRow(
     icon: Int?,
