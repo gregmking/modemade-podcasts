@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -149,12 +150,12 @@ fun rememberMagneticStacks(): MagneticStacks = remember { MagneticStacks() }
 @Composable
 fun rememberStackRowShape(stack: MagneticStackState, index: Int, count: Int): Shape {
     val top by animateDpAsState(
-        if (stack.isTopExposed(index)) SegmentOuterCorner else SegmentInnerCorner,
+        if (if (IS_NOTHING_SKIN) index == 0 else stack.isTopExposed(index)) SegmentOuterCorner else SegmentInnerCorner,
         Motion.component(),
         label = "stack-top-$index",
     )
     val bottom by animateDpAsState(
-        if (stack.isBottomExposed(index, count - 1)) SegmentOuterCorner else SegmentInnerCorner,
+        if (if (IS_NOTHING_SKIN) index >= count - 1 else stack.isBottomExposed(index, count - 1)) SegmentOuterCorner else SegmentInnerCorner,
         Motion.component(),
         label = "stack-bottom-$index",
     )
@@ -228,6 +229,9 @@ fun MagneticSwipeRow(
         else -> currentEnd
     }
 
+    /** Pixel's rows resist, then snap free; Nothing's stay under the finger throughout. */
+    fun follow(raw: Float, free: Boolean) = MagneticSwipePhysics.targetTranslation(raw, free || IS_NOTHING_SKIN)
+
     var widthPx by remember { mutableFloatStateOf(1f) }
     var rawPx by remember { mutableFloatStateOf(0f) }
     var active by remember { mutableStateOf(false) }
@@ -240,7 +244,7 @@ fun MagneticSwipeRow(
 
     // Neighbour coupling: when an adjacent row is being pulled while attached, tug along slightly,
     // then spring back with subtle overshoot the instant the neighbour detaches or releases.
-    val neighborTarget by remember(stack, index) { derivedStateOf { stack.neighborTranslationFor(index) } }
+    val neighborTarget by remember(stack, index) { derivedStateOf { if (IS_NOTHING_SKIN) 0f else stack.neighborTranslationFor(index) } }
     val neighborOffset = animateFloatAsState(
         targetValue = neighborTarget,
         animationSpec = springSpec,
@@ -252,19 +256,19 @@ fun MagneticSwipeRow(
     }
 
     fun currentLiveTranslation(): Float = if (active) {
-        MagneticSwipePhysics.targetTranslation(rawPx, detached) + snapSpring.value
+        follow(rawPx, detached) + snapSpring.value
     } else {
         settleOffset.value
     }
 
     val dragState = rememberDraggableState { delta ->
         if (dismissing) return@rememberDraggableState
-        val oldTarget = MagneticSwipePhysics.targetTranslation(rawPx, detached)
+        val oldTarget = follow(rawPx, detached)
         rawPx += delta
         // Toward a side with nothing to do, the row stays put.
         if (actionFor(sign(rawPx)) == null) rawPx = 0f
         val nowDetached = MagneticSwipePhysics.nextDetached(detached, abs(rawPx), detachPx, reattachPx)
-        val newTarget = MagneticSwipePhysics.targetTranslation(rawPx, nowDetached)
+        val newTarget = follow(rawPx, nowDetached)
         if (nowDetached != detached) {
             detached = nowDetached
             if (nowDetached) haptics.detach() else haptics.reattach()
@@ -299,7 +303,7 @@ fun MagneticSwipeRow(
                 enabled = enabled && (startAction != null || endAction != null) && !dismissing && stack.reorderingIndex < 0,
                 onDragStarted = {
                     val startOffset = settleOffset.value
-                    val (initialRaw, initiallyDetached) = MagneticSwipePhysics.resumeSwipe(startOffset, detachPx)
+                    val (initialRaw, initiallyDetached) = if (IS_NOTHING_SKIN) startOffset to (abs(startOffset) >= detachPx) else MagneticSwipePhysics.resumeSwipe(startOffset, detachPx)
                     rawPx = initialRaw
                     detached = initiallyDetached
                     active = true
@@ -312,7 +316,7 @@ fun MagneticSwipeRow(
                     stack.swipingDetached = initiallyDetached
                 },
                 onDragStopped = { velocity ->
-                    val currentShown = MagneticSwipePhysics.targetTranslation(rawPx, detached) + snapSpring.value
+                    val currentShown = follow(rawPx, detached) + snapSpring.value
                     val dir = sign(if (rawPx != 0f) rawPx else velocity)
                     val flungOut = dir != 0f && abs(velocity) > flingPx && sign(velocity) == dir
                     val flungBack = dir != 0f && abs(velocity) > flingPx && sign(velocity) != dir

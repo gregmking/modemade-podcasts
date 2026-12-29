@@ -32,7 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import com.gregmking.modemade.podcasts.core.ui.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
@@ -41,7 +41,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
@@ -152,12 +152,12 @@ internal fun SpeedControls(
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Presets.forEach { preset ->
-                    NothingToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics.tick(); set(preset) })
+                    NothingToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics.tick(); set(preset) }, choice = true)
                 }
             }
-            AppToggle(stringResource(R.string.trim_silence), trimSilence, { haptics.toggle(it); onTrimSilence(it) },
+            AppToggle(stringResource(R.string.trim_silence), trimSilence, onTrimSilence,
                 detail = stringResource(R.string.trim_silence_summary))
-            AppToggle(stringResource(R.string.enhance_dialogue), enhanceDialogue, { haptics.toggle(it); onEnhanceDialogue(it) },
+            AppToggle(stringResource(R.string.enhance_dialogue), enhanceDialogue, onEnhanceDialogue,
                 detail = stringResource(R.string.enhance_dialogue_summary))
         }
         return

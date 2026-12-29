@@ -55,7 +55,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun slowerKeepsItsMinusInsteadOfAClose() {
-        assertEquals(null, nothingGlyph(AppIcons.Remove))
+        assertEquals(UiSymbol.Remove, nothingGlyph(AppIcons.Remove))
         assertEquals(UiSymbol.Close, nothingGlyph(AppIcons.Close))
     }
 

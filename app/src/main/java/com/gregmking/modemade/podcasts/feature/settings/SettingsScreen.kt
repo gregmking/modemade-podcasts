@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import androidx.compose.foundation.selection.selectableGroup
 import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.design.api.AppChoice
 import com.gregmking.modemade.design.api.AppListRow
@@ -48,11 +49,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.AlertDialog
+import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
@@ -62,7 +63,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
@@ -270,11 +271,9 @@ fun SettingsScreen(
         }
 
         if (IS_NOTHING_SKIN) item {
-            if (IS_NOTHING_SKIN) {
-                Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem) {
-                    AppToggle(stringResource(R.string.wallpaper_accent), s.nothingWallpaperColors, vm::setNothingWallpaperColors,
-                        detail = stringResource(R.string.wallpaper_accent_summary))
-                }
+            Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem) {
+                AppToggle(stringResource(R.string.wallpaper_accent), s.nothingWallpaperColors, vm::setNothingWallpaperColors,
+                    detail = stringResource(R.string.wallpaper_accent_summary))
             }
         }
 
@@ -362,13 +361,13 @@ private fun OptionsRow(
                 }
             }
             if (IS_NOTHING_SKIN) {
-                FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp),
+                FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     options.forEachIndexed { i, label ->
                         NothingToggleAction(label, i == selected, { if (i != selected) { haptics.tick(); onSelect(i) } },
                             modifier = descriptions?.get(i)?.let { description ->
                                 Modifier.semantics { contentDescription = description }
-                            } ?: Modifier)
+                            } ?: Modifier, choice = true)
                     }
                 }
             } else Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {

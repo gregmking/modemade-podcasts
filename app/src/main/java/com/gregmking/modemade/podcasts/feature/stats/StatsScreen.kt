@@ -43,11 +43,11 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
+import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
@@ -185,7 +185,7 @@ internal fun StatsContent(
                         )
                         options.forEachIndexed { i, (p, label) ->
                             if (IS_NOTHING_SKIN) NothingToggleAction(stringResource(label), period == p,
-                                { if (period != p) { haptics.tick(); onSelect(p) } }, Modifier.weight(1f))
+                                { if (period != p) { haptics.tick(); onSelect(p) } }, Modifier.weight(1f), choice = true)
                             else ToggleButton(
                                 checked = period == p,
                                 onCheckedChange = { if (period != p) { haptics.tick(); onSelect(p) } },

@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import androidx.compose.foundation.layout.heightIn
+import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.design.api.PlaybackTimeRow
 import com.gregmking.modemade.design.api.AppSeekBar
 import com.gregmking.modemade.design.api.AppSymbol
@@ -63,22 +65,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
+import com.gregmking.modemade.podcasts.core.ui.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
-import androidx.compose.material3.FilledTonalButton
+import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
+import com.gregmking.modemade.podcasts.core.ui.FilledIconButton
+import com.gregmking.modemade.podcasts.core.ui.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
+import com.gregmking.modemade.podcasts.core.ui.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -271,14 +273,14 @@ fun NowPlayingScreen(
     }
     MeteredTranscribeDialog(transcriptVm)
     var warn by remember(episodeId) { mutableStateOf(false) }
-    if (warn) androidx.compose.material3.AlertDialog(
+    if (warn) AlertDialog(
         onDismissRequest = { warn = false },
         title = { Text(stringResource(R.string.metered_video)) },
         text = { Text(stringResource(R.string.metered_detail)) },
-        confirmButton = { androidx.compose.material3.TextButton({ warn = false; vm.setVideoMode(true) }) {
+        confirmButton = { TextButton({ warn = false; vm.setVideoMode(true) }) {
             Text(stringResource(R.string.watch_video))
         } },
-        dismissButton = { androidx.compose.material3.TextButton({ warn = false }) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton({ warn = false }) { Text(stringResource(R.string.cancel)) } },
     )
     // Keep the screen awake while watching video on Now Playing.
     KeepScreenOn(isVideo && !showTranscript && !playPause.showPlay && covers)
@@ -862,16 +864,16 @@ private fun ColumnScope.SeekSection(
     val ad = ads.firstOrNull { position in it }
     if (ad != null) {
         Row(
-            Modifier.align(Alignment.CenterHorizontally).height(40.dp),
+            Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Button(onClick = { onSkipAd(ad) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxHeight()) {
+            Button(onClick = { onSkipAd(ad) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(painterResource(AppIcons.AdOff), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.skip_ad), style = MaterialTheme.typography.labelLarge)
             }
-            TextButton(onClick = { onNotAnAd(ad) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxHeight()) {
+            TextButton(onClick = { onNotAnAd(ad) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.not_an_ad), style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -957,7 +959,7 @@ private fun Controls(player: Player, speed: Float, onSpeed: () -> Unit, modifier
     val back = rememberSeekBackButtonState(player)
     val forward = rememberSeekForwardButtonState(player)
     val next = rememberNextButtonState(player)
-    if (IS_NOTHING_SKIN && playPause.isEnabled) {
+    if (IS_NOTHING_SKIN) {
         val backSeconds = (back.seekBackAmountMs / 1_000).toInt()
         val forwardSeconds = (forward.seekForwardAmountMs / 1_000).toInt()
         AppTransport(
@@ -965,6 +967,7 @@ private fun Controls(player: Player, speed: Float, onSpeed: () -> Unit, modifier
             toggleLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
             // Shared Nothing controls own the selection haptic for each tap.
             onToggle = { playPause.onClick() },
+            enabled = playPause.isEnabled,
             modifier = modifier,
             before = LabeledAction(pluralStringResource(R.plurals.skip_back, backSeconds, backSeconds),
                 { back.onClick() }, back.isEnabled,

@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isSelectable
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
@@ -31,9 +34,11 @@ class SkipRowTest {
             EarnestTheme { Column { SkipRow(seconds, forward = true, onChange = { seconds = it }, index = 0, count = 1) } }
         }
         rule.onNodeWithText("30 seconds").assertIsDisplayed()
-        rule.onNode(isToggleable() and hasContentDescription("60 seconds")).performClick()
+        // One of several lengths: a radio choice in Nothing, a connected toggle on Pixel.
+        val option = rule.onNode((if (IS_NOTHING_SKIN) isSelectable() else isToggleable()) and hasContentDescription("60 seconds"))
+        option.performClick()
         rule.runOnIdle { assertEquals(60, seconds) }
-        rule.onNode(isToggleable() and hasContentDescription("60 seconds")).assertIsOn()
+        if (IS_NOTHING_SKIN) option.assertIsSelected() else option.assertIsOn()
         rule.onNodeWithText("60 seconds").assertIsDisplayed()
     }
 }

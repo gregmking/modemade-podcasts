@@ -52,12 +52,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
+import com.gregmking.modemade.podcasts.core.ui.FilledIconButton
+import com.gregmking.modemade.podcasts.core.ui.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
+import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -147,7 +147,7 @@ fun AudioVideoToggle(
             shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
             colors = colors,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            modifier = Modifier.heightIn(min = 36.dp).semantics { role = Role.RadioButton },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
         ) {
             Icon(painterResource(AppIcons.Headphones), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
@@ -159,7 +159,7 @@ fun AudioVideoToggle(
             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
             colors = colors,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            modifier = Modifier.heightIn(min = 36.dp).semantics { role = Role.RadioButton },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
         ) {
             Icon(painterResource(AppIcons.Videocam), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
@@ -237,7 +237,7 @@ fun InlineVideoFrame(
                             containerColor = Color.Black.copy(alpha = 0.52f),
                             contentColor = Color.White,
                         ),
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(44.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(48.dp),
                     ) {
                         Icon(painterResource(AppIcons.Fullscreen), contentDescription = stringResource(R.string.fullscreen), modifier = Modifier.size(22.dp))
                     }
@@ -332,7 +332,7 @@ fun FullscreenVideoOverlay(
                         contentColor = Color.White,
                     ) {
                         Row(
-                            Modifier.heightIn(min = 36.dp).padding(horizontal = 12.dp),
+                            Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {

@@ -22,9 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
+import com.gregmking.modemade.podcasts.core.ui.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -107,8 +107,10 @@ fun EpisodeRow(
     val context = LocalContext.current
     val c = MaterialTheme.colorScheme
     val current = nowPlaying.isCurrent(episode.id)
+    // Nothing keeps its red for the current episode, not for every mark and name.
+    val mark = if (IS_NOTHING_SKIN) c.onSurface else c.primary
     val titleColor by animateColorAsState(if (episode.played) c.onSurfaceVariant else c.onSurface, Motion.fade(), label = "episode-title")
-    val showColor by animateColorAsState(if (episode.played || !showsShow) c.onSurfaceVariant else c.primary, Motion.fade(), label = "episode-show")
+    val showColor by animateColorAsState(if (episode.played || !showsShow || IS_NOTHING_SKIN) c.onSurfaceVariant else c.primary, Motion.fade(), label = "episode-show")
     val date = if (showsDate) publishDate(episode.publishedAt) else ""
     val overline = when {
         showsShow && date.isNotEmpty() -> stringResource(R.string.show_and_date, item.showTitle, date)
@@ -122,8 +124,8 @@ fun EpisodeRow(
     }
     val markPlayed = SwipeAction(
         if (episode.played) AppIcons.CheckCircle else AppIcons.CheckCircleFilled,
-        c.primary,
-        c.onPrimary,
+        if (IS_NOTHING_SKIN) c.primaryContainer else c.primary,
+        if (IS_NOTHING_SKIN) c.onPrimaryContainer else c.onPrimary,
         removes = false,
     ) { actions.setPlayed(episode.id, !episode.played) }
     // A left swipe queues the episode, or takes it back out if it's already up next. Not for the
@@ -189,21 +191,21 @@ fun EpisodeRow(
                             }
                             if (task != null && task.status != DownloadStatus.Running) {
                                 Icon(painterResource(task.status.icon), stringResource(task.status.label),
-                                    tint = if (task.status == DownloadStatus.Failed) c.error else c.primary, modifier = Modifier.size(16.dp))
+                                    tint = if (task.status == DownloadStatus.Failed) c.error else mark, modifier = Modifier.size(16.dp))
                             } else if (task != null) {
                                 val downloadProgress = task.progress
                                 val downloadingLabel = stringResource(R.string.downloading)
                                 val indicator = Modifier.size(16.dp).semantics { contentDescription = downloadingLabel }
                                 if (downloadProgress > 0f) {
-                                    CircularProgressIndicator(progress = { downloadProgress }, strokeWidth = 2.dp, modifier = indicator)
+                                    CircularProgressIndicator(progress = { downloadProgress }, color = mark, strokeWidth = 2.dp, modifier = indicator)
                                 } else {
-                                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = indicator)
+                                    CircularProgressIndicator(color = mark, strokeWidth = 2.dp, modifier = indicator)
                                 }
                             } else if (episode.isDownloaded) {
                                 Icon(
                                     painterResource(AppIcons.DownloadDone),
                                     contentDescription = stringResource(R.string.downloaded),
-                                    tint = c.primary,
+                                    tint = mark,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -211,7 +213,7 @@ fun EpisodeRow(
                                 Icon(
                                     painterResource(AppIcons.BookmarkFilled),
                                     contentDescription = stringResource(R.string.saved),
-                                    tint = c.primary,
+                                    tint = mark,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -224,7 +226,7 @@ fun EpisodeRow(
                             Icon(
                                 painterResource(if (episode.played) AppIcons.CheckCircleFilled else AppIcons.CheckCircle),
                                 contentDescription = stringResource(if (episode.played) R.string.mark_unplayed else R.string.mark_played),
-                                tint = if (episode.played) c.primary else c.onSurfaceVariant,
+                                tint = if (episode.played) mark else c.onSurfaceVariant,
                             )
                         }
                         Box {
@@ -365,7 +367,7 @@ fun LazyListScope.sectionHeader(key: String, text: @Composable () -> String) = i
     Text(
         text(),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+        color = if (IS_NOTHING_SKIN) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
     )
 }

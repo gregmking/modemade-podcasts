@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -57,12 +55,12 @@ class ConnectedButton(
 @Composable
 fun ConnectedButtons(primary: ConnectedButton, secondary: ConnectedButton?, modifier: Modifier = Modifier) {
     if (IS_NOTHING_SKIN) {
-        val feedback = rememberHaptics()
+        // The shared pair gives each tap its one vibration.
         val c = Modemade.tokens.colors
         AppActionPair(
-            LabeledAction(primary.label, { primary.feedback(feedback); primary.onClick() },
+            LabeledAction(primary.label, primary.onClick,
                 icon = { NothingGlyph(primary.icon, fallbackInk = c.onSelected) }),
-            secondary?.let { button -> LabeledAction(button.label, { button.feedback(feedback); button.onClick() },
+            secondary?.let { button -> LabeledAction(button.label, button.onClick,
                 icon = { NothingGlyph(button.icon, fallbackInk = c.onRaised) }) },
             modifier,
         )

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import kotlinx.coroutines.delay
 import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
 import com.gregmking.modemade.podcasts.core.ui.NothingPanel
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,7 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,6 +72,8 @@ import com.gregmking.modemade.podcasts.playback.upNext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
+private const val DROP_ANSWER_MS = 2_000L
+
 @Composable
 private fun rememberUpNext(player: Player): List<MediaItem> {
     var items by remember(player) { mutableStateOf(player.upNext()) }
@@ -98,7 +101,15 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
     // The list as shown: follows the player, except mid-drag, when it follows the finger.
     var shown by remember { mutableStateOf(queue) }
     var dragging by remember { mutableStateOf(false) }
-    LaunchedEffect(queue, dragging) { if (!dragging) shown = queue }
+    // The queue as it was at a drop. The service makes the move, so what was dropped stays put
+    // until it answers; if it refuses, the row goes back.
+    var dropped by remember { mutableStateOf<List<MediaItem>?>(null) }
+    LaunchedEffect(queue, dragging, dropped) {
+        if (dragging) return@LaunchedEffect
+        if (dropped === queue) delay(DROP_ANSWER_MS)
+        dropped = null
+        shown = queue
+    }
     // What Clear took out, to put back with Undo while the sheet is open.
     var cleared by remember { mutableStateOf(emptyList<MediaItem>()) }
     var clearing by remember { mutableStateOf(false) }
@@ -185,6 +196,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                                         onDragStopped = {
                                             stack.reorderingIndex = -1
                                             moveShown(id, shown.indexOfFirst { it.mediaId == item.mediaId })
+                                            dropped = queue
                                             dragging = false
                                             haptics.release()
                                         },

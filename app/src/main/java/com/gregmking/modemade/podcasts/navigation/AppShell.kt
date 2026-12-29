@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.navigation
 
+import androidx.compose.foundation.layout.padding
+import com.gregmking.modemade.podcasts.core.ui.TextButton
+import com.gregmking.modemade.podcasts.core.ui.AlertDialog
+import com.gregmking.modemade.design.api.LocalDockPadding
 import com.gregmking.modemade.design.api.LocalPaneWidth
 import com.gregmking.modemade.design.api.libraryPaneWidth
 import androidx.compose.ui.platform.LocalDensity
@@ -519,6 +523,7 @@ fun AppShell(
             selectedIndex = currentTab.ordinal,
             onNavigate = { selectTab(Tab.entries[it]) },
             showHeader = false,
+            contentBehindDock = true,
             modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() },
             accessory = {
                 if (current !is RecapRoute) player?.let { p ->
@@ -530,11 +535,12 @@ fun AppShell(
                 }
             },
         ) {
-            // The Nothing frame consumes system/chrome insets itself. Existing screens receive
-            // zero scaffold padding rather than applying the Material bottom bar a second time.
+            // The Nothing frame consumes the system insets itself. Pages run behind its dock, so
+            // they only need to scroll clear of that.
+            val dock = LocalDockPadding.current
             Box(Modifier.fillMaxSize()) {
-                renderNavigation(PaddingValues(0.dp))
-                Box(Modifier.align(Alignment.BottomCenter)) { EarnestSnackbarHost(snackbar) }
+                renderNavigation(PaddingValues(bottom = dock))
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) { EarnestSnackbarHost(snackbar) }
             }
         }
     } else {
@@ -662,14 +668,14 @@ fun AppShell(
             scope.launch { host.showSnackbar(resources.message(result)) }
         }
     }
-    if (document != null) androidx.compose.material3.AlertDialog(
+    if (document != null) AlertDialog(
         onDismissRequest = consumed,
         title = { androidx.compose.material3.Text(stringResource(R.string.import_opml)) },
         text = { androidx.compose.material3.Text(stringResource(R.string.confirm_import)) },
-        confirmButton = { androidx.compose.material3.TextButton({ transfers.importOpml(document); consumed() }) {
+        confirmButton = { TextButton({ transfers.importOpml(document); consumed() }) {
             androidx.compose.material3.Text(stringResource(R.string.import_opml))
         } },
-        dismissButton = { androidx.compose.material3.TextButton(consumed) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(consumed) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
     )
     AnimatedVisibility(visible = welcomed == false, enter = fadeIn(), exit = fadeOut(Motion.fade())) {
         BackHandler { welcome.done() }

@@ -109,7 +109,7 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
         // Volume is a continuous setting; the shared slider emits each changed fraction. The
         // device/local receiver and Media3 device listener above remain the sole source of truth.
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AppSymbol(UiSymbol.Volume, modifier = Modifier.size(22.dp))
+            AppSymbol(if (volume <= min) UiSymbol.Muted else UiSymbol.Volume, modifier = Modifier.size(22.dp))
             AppSlider((volume - min).toFloat() / (max - min), stringResource(R.string.volume), { fraction ->
                 val step = (min + fraction * (max - min)).roundToInt().coerceIn(min, max)
                 // The slider keeps one callback for a whole drag, so compare with the volume now,
