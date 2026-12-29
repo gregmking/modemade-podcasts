@@ -5,7 +5,7 @@ Read README.md, CONTRIBUTING.md and docs/architecture.md before material changes
 ## Build and validation
 
 - Use the checked-in wrapper (JDK 21; JVM 17 output) and version catalog in gradle/libs.versions.toml. Android 13+; verify compile/target settings in app/build.gradle.kts.
-- Run both variants: ./gradlew :app:lintMaterialRelease :app:lintNothingRelease :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest :app:assembleMaterialRelease :app:assembleNothingRelease --console=plain.
+- Run both variants: ./gradlew :app:lintMaterialDebug :app:lintNothingDebug :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest :app:assembleMaterialDebug :app:assembleNothingDebug --console=plain. Release builds are made only for a release, by the Release check workflow: start it from the Actions tab on `main`, or push a version tag. It signs and publishes nothing.
 - Debug variants install independently. Release variants are unsigned here and must retain the same application ID and version schema across styles.
 - Verify root causes against current code; add focused tests; review the actual diff. Distinguish CI, local builds, and physical-device checks.
 - Keep secrets, signing materials, local config, generated outputs and copied proprietary assets out of commits.
