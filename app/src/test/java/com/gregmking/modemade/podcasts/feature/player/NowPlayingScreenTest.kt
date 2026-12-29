@@ -247,7 +247,7 @@ class NowPlayingScreenTest {
     }
 
     private fun capture(name: String) {
-        val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-$name.png")
+        val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "$name.png")
         output.parentFile!!.mkdirs()
         rule.waitForIdle()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()

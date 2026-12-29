@@ -69,11 +69,11 @@ jobs:
           from pathlib import Path
           for skin in ("material", "nothing"):
               for scene in ("episode-dark", "narrow-initial", "narrow-controls", "folded", "unfolded", "stats-initial", "stats-end"):
-                  p = Path("app/build/podcast-renders") / f"{skin}-{scene}.png"
+                  p = Path("app/build/podcast-renders") / skin / f"{scene}.png"
                   assert p.is_file() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", p
               for page in ("show", "player", "search"):
                   for theme in ("light", "dark"):
-                      p = Path("app/build/podcast-renders") / f"{skin}-{page}-{theme}.png"
+                      p = Path("app/build/podcast-renders") / skin / f"{page}-{theme}.png"
                       assert p.is_file() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", p
                       print(p)
           PYRENDER
@@ -83,7 +83,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: podcasts-host-renders
-          path: app/build/podcast-renders/*.png
+          path: app/build/podcast-renders/**/*.png
           if-no-files-found: warn
           retention-days: 14
 

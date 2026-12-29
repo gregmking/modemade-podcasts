@@ -121,7 +121,7 @@ class PodcastSearchControlsTest {
             }
         }
         assertTrue("Search fixture title must be visible against its actual backdrop", readablePixels > 40)
-        val file=File("build/podcast-renders","${BuildConfig.FLAVOR}-search-${mode.name.lowercase()}.png")
+        val file=File("build/podcast-renders/${BuildConfig.FLAVOR}", "search-${mode.name.lowercase()}.png")
         file.parentFile?.mkdirs()
         file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
     }

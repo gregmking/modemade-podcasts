@@ -84,6 +84,13 @@ baselineProfile {
     dexLayoutOptimization = true
 }
 
+// The screenshots the tests draw belong to the test task, one folder per skin, so Gradle keeps them with its results.
+tasks.withType<Test>().configureEach {
+    val renders = layout.buildDirectory.dir("podcast-renders/${if ("Nothing" in name) "nothing" else "material"}")
+    outputs.dir(renders)
+    doFirst { renders.get().asFile.deleteRecursively() }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
