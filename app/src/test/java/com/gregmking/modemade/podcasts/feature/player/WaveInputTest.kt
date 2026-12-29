@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import org.junit.Assume.assumeTrue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.ComposeUiTestConfig
 import android.app.Application
@@ -15,7 +16,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import com.gregmking.modemade.design.api.rememberWavePhase
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assume.assumeFalse
@@ -34,7 +35,7 @@ class WaveInputTest {
     }))
 
     @Test fun focusedPodcastWaveCommitsOneStepPerKey() {
-        assumeFalse(IS_NOTHING_SKIN)
+        assumeTrue(MATERIAL_SCREENS)
         val commits = mutableListOf<Float>()
         rule.setContent {
             EarnestTheme {

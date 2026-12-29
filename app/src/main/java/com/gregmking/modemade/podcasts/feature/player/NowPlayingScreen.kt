@@ -12,9 +12,9 @@ import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SeekRange
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingToolbarAction
-import com.gregmking.modemade.podcasts.core.ui.NothingChapterPill
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinToolbarAction
+import com.gregmking.modemade.podcasts.core.ui.SkinChapterPill
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalResources
@@ -331,9 +331,9 @@ fun NowPlayingScreen(
 
     CoverTheme(activeLook?.seed, dark = appDark, spec = Motion.albumChange()) {
         val c = MaterialTheme.colorScheme
-        Surface(color = if (IS_NOTHING_SKIN) Modemade.tokens.colors.page else c.surfaceContainer, contentColor = c.onSurface, modifier = modifier.fillMaxSize()) {
+        Surface(color = if (!MATERIAL_SCREENS) Modemade.tokens.colors.page else c.surfaceContainer, contentColor = c.onSurface, modifier = modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize()) {
-            if (!IS_NOTHING_SKIN && backdropAlpha > 0.01f) {
+            if (MATERIAL_SCREENS && backdropAlpha > 0.01f) {
                 CardBackdrop(
                     look = activeLook,
                     surface = { c.surfaceDim },
@@ -353,18 +353,18 @@ fun NowPlayingScreen(
                 val hasCoverRoom = wide || maxHeight >= COMPACT_HEIGHT
                 val topBar: @Composable () -> Unit = {
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (IS_NOTHING_SKIN) {
-                            NothingToolbarAction(AppIcons.KeyboardArrowDown, stringResource(R.string.close_player), onClose)
+                        if (!MATERIAL_SCREENS) {
+                            SkinToolbarAction(AppIcons.KeyboardArrowDown, stringResource(R.string.close_player), onClose)
                             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                             Row(Modifier.horizontalScroll(rememberScrollState(), reverseScrolling = true),
                                 horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                                 if (hasCoverRoom && showTranscript && transcript is TranscriptState.Ready)
-                                    NothingToolbarAction(AppIcons.Search, stringResource(R.string.transcript_search), {},
+                                    SkinToolbarAction(AppIcons.Search, stringResource(R.string.transcript_search), {},
                                         checked = transcriptSearchOpen, onCheckedChange = { haptics.toggle(it); transcriptSearchOpen = it })
-                                if (hasCoverRoom) NothingToolbarAction(AppIcons.Transcript, stringResource(R.string.transcript), {},
+                                if (hasCoverRoom) SkinToolbarAction(AppIcons.Transcript, stringResource(R.string.transcript), {},
                                     checked = showTranscript, onCheckedChange = { haptics.toggle(it); showTranscript = it })
-                                NothingToolbarAction(AppIcons.Queue, stringResource(R.string.up_next), { sheet = Sheet.UpNext })
-                                NothingToolbarAction(AppIcons.Bedtime, stringResource(R.string.sleep_timer), { sheet = Sheet.Sleep }, checked = timer.on)
+                                SkinToolbarAction(AppIcons.Queue, stringResource(R.string.up_next), { sheet = Sheet.UpNext })
+                                SkinToolbarAction(AppIcons.Bedtime, stringResource(R.string.sleep_timer), { sheet = Sheet.Sleep }, checked = timer.on)
                                 MoreMenu(episode, { player.currentPosition }, onOpenEpisode, onOpenShow)
                             }
                             }
@@ -402,7 +402,7 @@ fun NowPlayingScreen(
                     }
                 }
                 // The cover rests a little smaller while paused, and springs back on play.
-                val coverScale by animateFloatAsState(if (!IS_NOTHING_SKIN && playPause.showPlay) 0.94f else 1f, Motion.surface(), label = "cover-scale")
+                val coverScale by animateFloatAsState(if (MATERIAL_SCREENS && playPause.showPlay) 0.94f else 1f, Motion.surface(), label = "cover-scale")
                 val transcriptView: @Composable () -> Unit = {
                     val back = transcriptBackProgress.value
                     TranscriptView(
@@ -438,7 +438,7 @@ fun NowPlayingScreen(
                         label = "cover",
                         modifier = Modifier.graphicsLayer { scaleX = coverScale; scaleY = coverScale },
                     ) { url ->
-                        Box(if (IS_NOTHING_SKIN) Modifier else Modifier.shadow(coverElevation, RoundedCornerShape(24.dp), clip = false, ambientColor = shadowTint, spotColor = shadowTint)) {
+                        Box(if (!MATERIAL_SCREENS) Modifier else Modifier.shadow(coverElevation, RoundedCornerShape(24.dp), clip = false, ambientColor = shadowTint, spotColor = shadowTint)) {
                             Artwork(url, size, fallbackUrl = artUrl)
                         }
                     }
@@ -509,7 +509,7 @@ fun NowPlayingScreen(
                             onOpenShow,
                         )
                         val current = episode?.episode
-                        if (IS_NOTHING_SKIN) NothingToolbarAction(
+                        if (!MATERIAL_SCREENS) SkinToolbarAction(
                             if (current?.played == true) AppIcons.CheckCircleFilled else AppIcons.CheckCircle,
                             stringResource(R.string.mark_played), {},
                             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 6.dp),
@@ -679,7 +679,7 @@ private fun MoreMenu(episode: EpisodeWithShow?, position: () -> Long, onOpenEpis
     val downloads = LocalDownloads.current
     val haptics = rememberHaptics()
     Box {
-        if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.MoreVert, stringResource(R.string.more_options), { open = true }, enabled = episode != null)
+        if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.MoreVert, stringResource(R.string.more_options), { open = true }, enabled = episode != null)
         else IconButton(onClick = { open = true }, enabled = episode != null, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(AppIcons.MoreVert), contentDescription = stringResource(R.string.more_options))
         }
@@ -817,7 +817,7 @@ private fun ColumnScope.SeekSection(
     val seekTarget = seekSession.target
     var scrub by remember(seekTarget) { mutableStateOf<Float?>(null) }
     val position = scrub?.let { (it * duration).toLong() } ?: progress.currentPositionMs
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         val resources = LocalResources.current
         val mediaIdentity = seekTarget
         AppSeekBar(
@@ -854,7 +854,7 @@ private fun ColumnScope.SeekSection(
             if (duration <= 0) emptyList() else ads.map { (it.startMs.toFloat() / duration).coerceIn(0f, 1f)..(it.endMs.toFloat() / duration).coerceIn(0f, 1f) }
         },
     )
-    val timeStyle = if (IS_NOTHING_SKIN) Modemade.tokens.typography.numeric else MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+    val timeStyle = if (!MATERIAL_SCREENS) Modemade.tokens.typography.numeric else MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
     val elapsedColor by animateColorAsState(if (scrub != null) c.primary else c.onSurfaceVariant, Motion.fade(), label = "elapsed")
     PlaybackTimeRow(
         elapsed = { Text(clockTime(position), style = timeStyle, color = elapsedColor) },
@@ -900,12 +900,12 @@ private fun ColumnScope.SeekSection(
 @Composable
 private fun ChapterButtons(title: String, onPrevious: () -> Unit, onNext: (() -> Unit)?, onChapters: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            NothingToolbarAction(AppIcons.ChevronLeft, stringResource(R.string.previous_chapter), { haptics.press(); onPrevious() }, symbol = UiSymbol.Previous)
-            NothingChapterPill(title, onChapters, Modifier.weight(1f))
-            NothingToolbarAction(AppIcons.ChevronRight, stringResource(R.string.next_chapter), { haptics.press(); onNext?.invoke() }, enabled = onNext != null, symbol = UiSymbol.Next)
+            SkinToolbarAction(AppIcons.ChevronLeft, stringResource(R.string.previous_chapter), { haptics.press(); onPrevious() }, symbol = UiSymbol.Previous)
+            SkinChapterPill(title, onChapters, Modifier.weight(1f))
+            SkinToolbarAction(AppIcons.ChevronRight, stringResource(R.string.next_chapter), { haptics.press(); onNext?.invoke() }, enabled = onNext != null, symbol = UiSymbol.Next)
         }
         return
     }
@@ -959,7 +959,7 @@ private fun Controls(player: Player, speed: Float, onSpeed: () -> Unit, modifier
     val back = rememberSeekBackButtonState(player)
     val forward = rememberSeekForwardButtonState(player)
     val next = rememberNextButtonState(player)
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         val backSeconds = (back.seekBackAmountMs / 1_000).toInt()
         val forwardSeconds = (forward.seekForwardAmountMs / 1_000).toInt()
         AppTransport(
@@ -971,10 +971,10 @@ private fun Controls(player: Player, speed: Float, onSpeed: () -> Unit, modifier
             modifier = modifier,
             before = LabeledAction(pluralStringResource(R.plurals.skip_back, backSeconds, backSeconds),
                 { back.onClick() }, back.isEnabled,
-                icon = { NothingSkipGlyph(backSeconds, false) }),
+                icon = { SkinSkipGlyph(backSeconds, false) }),
             after = LabeledAction(pluralStringResource(R.plurals.skip_forward, forwardSeconds, forwardSeconds),
                 { forward.onClick() }, forward.isEnabled,
-                icon = { NothingSkipGlyph(forwardSeconds, true) }),
+                icon = { SkinSkipGlyph(forwardSeconds, true) }),
             leading = LabeledAction(stringResource(R.string.speed_button, formatSpeed(speed)), onSpeed,
                 icon = { AppText(stringResource(R.string.speed_value, formatSpeed(speed)), role = TextRole.Numeric) }),
             trailing = LabeledAction(stringResource(R.string.next_episode), { next.onClick() }, next.isEnabled,
@@ -1062,7 +1062,7 @@ fun formatSpeed(speed: Float): String = speedFormat.format(speed)
 
 
 @Composable
-private fun NothingSkipGlyph(seconds: Int, forward: Boolean) {
+private fun SkinSkipGlyph(seconds: Int, forward: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AppSymbol(if (forward) UiSymbol.SkipForward else UiSymbol.SkipBack)
         AppText(seconds.toString(), role = TextRole.Numeric)

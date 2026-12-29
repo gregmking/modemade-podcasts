@@ -4,7 +4,7 @@ import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedVisibility
@@ -304,7 +304,7 @@ private fun Progress(status: TranscriptionStatus.Running, onStop: () -> Unit, mo
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val shown by animateFloatAsState(status.fraction, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "transcribe-progress")
-        if (IS_NOTHING_SKIN) {
+        if (!MATERIAL_SCREENS) {
             if (measured) LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth(), color = Modemade.tokens.colors.accent)
             else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Modemade.tokens.colors.accent)
             AppButton(stringResource(R.string.stop), onStop, kind = ButtonKind.Text)
@@ -475,7 +475,7 @@ private fun Message(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (loading) {
-            if (IS_NOTHING_SKIN) CircularProgressIndicator() else LoadingIndicator()
+            if (!MATERIAL_SCREENS) CircularProgressIndicator() else LoadingIndicator()
             return@Column
         }
         Icon(

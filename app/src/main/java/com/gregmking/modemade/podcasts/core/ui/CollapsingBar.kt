@@ -4,7 +4,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 
 /**
  * Lets a list below collapse the page's large top bar. The Nothing look has no such bar, and with
@@ -13,4 +13,4 @@ import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
  */
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun Modifier.collapsesTopBar(behavior: TopAppBarScrollBehavior): Modifier =
-    if (IS_NOTHING_SKIN) this else nestedScroll(behavior.nestedScrollConnection)
+    if (!MATERIAL_SCREENS) this else nestedScroll(behavior.nestedScrollConnection)

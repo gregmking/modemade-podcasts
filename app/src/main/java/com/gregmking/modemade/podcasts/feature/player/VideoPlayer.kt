@@ -7,7 +7,7 @@ import com.gregmking.modemade.design.api.AppSeekBar
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.Choice
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.focus.onFocusChanged
@@ -121,7 +121,7 @@ fun AudioVideoToggle(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         AppChoice(listOf(
             Choice(stringResource(R.string.mode_audio), icon = { AppSymbol(UiSymbol.Headphones) }),
             Choice(stringResource(R.string.mode_video), icon = { AppSymbol(UiSymbol.Video) }),
@@ -407,7 +407,7 @@ fun FullscreenVideoOverlay(
                 var scrub by remember(seekTarget) { mutableStateOf<Float?>(null) }
                 val position = scrub?.let { (it * duration).toLong() } ?: progress.currentPositionMs
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    if (IS_NOTHING_SKIN) {
+                    if (!MATERIAL_SCREENS) {
                         val resources = LocalResources.current
                         // The fullscreen video itself uses a dark backdrop even in light mode.
                         AppArtworkTheme(seed = null, dark = true) {

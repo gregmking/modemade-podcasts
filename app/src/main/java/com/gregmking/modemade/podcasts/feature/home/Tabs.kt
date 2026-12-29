@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
+import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.FlowRow
 import androidx.annotation.DrawableRes
@@ -11,7 +13,7 @@ import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,7 +77,6 @@ import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.MagneticStacks
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.dateGroup
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
@@ -161,7 +162,7 @@ fun ShowsTab(
     BoxWithConstraints {
         val stackCards = maxWidth < 380.dp || LocalDensity.current.fontScale > 1.2f
         // Artwork about 150 dp wide, at least two across.
-        val columns = if (IS_NOTHING_SKIN && (maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f)) 1 else ((maxWidth - 24.dp) / 150.dp).toInt().coerceAtLeast(2)
+        val columns = if (!MATERIAL_SCREENS && (maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f)) 1 else ((maxWidth - 24.dp) / 150.dp).toInt().coerceAtLeast(2)
         TabScaffold(
             title = stringResource(R.string.tab_shows),
             subtitle = s?.shows?.takeIf { it.isNotEmpty() }?.let { shows ->
@@ -184,7 +185,7 @@ fun ShowsTab(
         ) {
             if (s == null) return@TabScaffold
             item(key = "library-cards", contentType = "library-cards") {
-                if (IS_NOTHING_SKIN) {
+                if (!MATERIAL_SCREENS) {
                     AppListGroup(Modifier.padding(bottom = 12.dp)) {
                         AppListRow(stringResource(R.string.saved),
                             subtitle = if (s.savedCount > 0) count(R.plurals.episode_count, s.savedCount) else null,
@@ -477,7 +478,7 @@ private fun ShowsControls(sort: ShowsSort, grid: Boolean, onSort: (ShowsSort) ->
 @Composable
 private fun ShowTile(summary: ShowSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(if (IS_NOTHING_SKIN) 10.dp else 20.dp)).clickable(onClick = onClick).padding(bottom = 4.dp),
+        modifier.clip(if (MATERIAL_SCREENS) RoundedCornerShape(20.dp) else Modemade.tokens.shapes.artwork).clickable(onClick = onClick).padding(bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box {
@@ -500,7 +501,7 @@ private fun ShowTile(summary: ShowSummary, modifier: Modifier = Modifier, onClic
 /** A followed show in the list: artwork, name, and what's waiting in it. */
 @Composable
 private fun ShowRow(summary: ShowSummary, index: Int, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         AppListRow(summary.show.title, modifier = modifier, subtitle = showStatus(summary),
             artwork = { Artwork(summary.show.imageUrl, 48.dp) }, artworkSize = 48.dp,
             groupPosition = GroupPosition(index, count), trailing = { AppSymbol(UiSymbol.ChevronRight) },

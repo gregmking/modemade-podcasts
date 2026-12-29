@@ -3,7 +3,7 @@ package com.gregmking.modemade.podcasts.core.ui
 import com.gregmking.modemade.design.api.AppListGroup
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.GroupPosition
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.annotation.DrawableRes
@@ -42,14 +42,14 @@ class MenuAction(
  */
 @Composable
 fun GroupedMenu(expanded: Boolean, onDismissRequest: () -> Unit, groups: List<List<MenuAction>>) {
-    if (IS_NOTHING_SKIN) {
-        if (expanded) NothingPanel(onDismissRequest) {
+    if (!MATERIAL_SCREENS) {
+        if (expanded) SkinPanel(onDismissRequest) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
                 groups.filter { it.isNotEmpty() }.forEachIndexed { index, items ->
                     if (index != 0) Spacer(Modifier.height(8.dp))
                     AppListGroup {
                         items.forEachIndexed { i, item ->
-                            val leading: (@Composable () -> Unit)? = item.icon?.let { icon -> { NothingGlyph(icon) } }
+                            val leading: (@Composable () -> Unit)? = item.icon?.let { icon -> { SkinGlyph(icon) } }
                             AppListRow(stringResource(item.label), groupPosition = GroupPosition(i, items.size),
                                 leading = leading, supportingContent = item.supporting,
                                 onClick = { onDismissRequest(); item.onClick() })

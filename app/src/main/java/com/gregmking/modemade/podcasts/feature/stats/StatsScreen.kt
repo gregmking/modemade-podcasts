@@ -2,12 +2,14 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
+import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.podcasts.core.ui.collapsesTopBar
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
-import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
+import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -86,7 +88,6 @@ import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.runningTime
@@ -154,8 +155,8 @@ internal fun StatsContent(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
-            if (IS_NOTHING_SKIN) {
-                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
+            if (!MATERIAL_SCREENS) {
+                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
                 AppText(stringResource(R.string.listening), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
             } else LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.listening), modifier = Modifier.semantics { heading() }) },
@@ -184,7 +185,7 @@ internal fun StatsContent(
                             StatsPeriod.AllTime to R.string.stats_all_time,
                         )
                         options.forEachIndexed { i, (p, label) ->
-                            if (IS_NOTHING_SKIN) NothingToggleAction(stringResource(label), period == p,
+                            if (!MATERIAL_SCREENS) SkinToggleAction(stringResource(label), period == p,
                                 { if (period != p) { haptics.tick(); onSelect(p) } }, Modifier.weight(1f), choice = true)
                             else ToggleButton(
                                 checked = period == p,
@@ -213,7 +214,7 @@ internal fun StatsContent(
                 val s = summary
                 if (s == null) {
                     item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { if (IS_NOTHING_SKIN) CircularProgressIndicator() else LoadingIndicator() }
+                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { if (!MATERIAL_SCREENS) CircularProgressIndicator() else LoadingIndicator() }
                     }
                     return@LazyColumn
                 }
@@ -253,7 +254,7 @@ private fun Hero(s: ListeningSummary, showNewShows: Boolean) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 12.dp else 28.dp),
+        shape = if (MATERIAL_SCREENS) RoundedCornerShape(28.dp) else Modemade.tokens.shapes.surface,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column(Modifier.padding(24.dp)) {
@@ -287,7 +288,7 @@ private fun Hero(s: ListeningSummary, showNewShows: Boolean) {
 @Composable
 private fun Fact(text: String) {
     // Nothing's card is solid ink, where a see-through pill leaves its text too faint to read.
-    val nothing = IS_NOTHING_SKIN
+    val nothing = !MATERIAL_SCREENS
     Surface(
         color = if (nothing) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
         contentColor = if (nothing) MaterialTheme.colorScheme.onSecondaryContainer else LocalContentColor.current,
@@ -303,14 +304,14 @@ private fun RecapCard(year: Int, onClick: () -> Unit) {
         onClick = onClick,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 12.dp else 28.dp),
+        shape = if (MATERIAL_SCREENS) RoundedCornerShape(28.dp) else Modemade.tokens.shapes.surface,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(56.dp)
-                    .clip(if (IS_NOTHING_SKIN) RoundedCornerShape(12.dp) else MaterialShapes.Sunny.toShape())
+                    .clip(if (!MATERIAL_SCREENS) Modemade.tokens.shapes.surface else MaterialShapes.Sunny.toShape())
                     .background(MaterialTheme.colorScheme.tertiary),
                 contentAlignment = Alignment.Center,
             ) {
@@ -395,7 +396,7 @@ private fun Patterns(p: ListenPatterns) {
     val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 12.dp else 28.dp),
+        shape = if (MATERIAL_SCREENS) RoundedCornerShape(28.dp) else Modemade.tokens.shapes.surface,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

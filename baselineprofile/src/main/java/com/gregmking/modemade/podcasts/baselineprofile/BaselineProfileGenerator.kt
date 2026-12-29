@@ -15,11 +15,11 @@ import java.io.ByteArrayOutputStream
 import java.util.regex.Pattern
 
 /**
- * Records the code Earnest runs on its common paths (start-up, the tabs, adding and following a
+ * Records the code Modemade Podcasts runs on its common paths (start-up, the tabs, adding and following a
  * show, playing an episode, Now Playing and Settings) as its baseline and startup profiles.
  *
- * Run with ./gradlew :app:generateReleaseBaselineProfile; the profiles land in
- * app/src/release/generated/baselineProfiles. The show comes from a public feed, so the device
+ * Run with ./gradlew :app:generateMaterialReleaseBaselineProfile; the profiles land in
+ * app/src/materialRelease/generated/baselineProfiles. The show comes from a public feed, so the device
  * needs the internet; search itself isn't used, as CI builds have no Podcast Index key.
  */
 @RunWith(AndroidJUnit4::class)
@@ -62,7 +62,7 @@ class BaselineProfileGenerator {
     /** Adds a show by its feed address, follows it, and plays its newest episode. */
     private fun MacrobenchmarkScope.followAndPlay() {
         if (!tap(By.text("Search podcasts"))) return
-        device.wait(Until.findObject(By.focused(true)), 5_000)?.text = FEED
+        expect(enterText(FEED)) { "The search field didn't take the address" }
         if (!tap(By.text("Add this feed"), timeout = 10_000)) return backToTabs()
         // The show's page, once its feed is read.
         device.wait(Until.hasObject(By.text(Pattern.compile("Follow|Following"))), 30_000)
@@ -72,6 +72,21 @@ class BaselineProfileGenerator {
         tap(By.descStartsWith("Play"))
         device.wait(Until.hasObject(By.desc("Pause")), 15_000)
         backToTabs()
+    }
+
+    /** Fills the focused field, which is redrawn while search opens: find it again if so. */
+    private fun MacrobenchmarkScope.enterText(text: String): Boolean {
+        repeat(3) {
+            try {
+                device.wait(Until.findObject(By.focused(true).clazz("android.widget.EditText")), 5_000)?.let {
+                    it.text = text
+                    return true
+                }
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
+        return false
     }
 
     private fun MacrobenchmarkScope.browseTabs() {

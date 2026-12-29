@@ -4,8 +4,8 @@ import androidx.activity.compose.BackHandler
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,15 +87,15 @@ fun TranscriptScreen(
             bottom = contentPadding.calculateBottomPadding(),
         ),
     ) {
-        if (IS_NOTHING_SKIN) {
+        if (!MATERIAL_SCREENS) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), { if (searchOpen) searchOpen = false else onBack() })
+                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), { if (searchOpen) searchOpen = false else onBack() })
                 Column(Modifier.weight(1f)) {
                     AppText(stringResource(R.string.transcript), Modifier.semantics { heading() }, role = TextRole.Display)
                     AppText(title, role = TextRole.Supporting, tone = TextTone.Secondary, maxLines = 2)
                 }
-                if (state is TranscriptState.Ready) NothingIconAction(AppIcons.Search, stringResource(R.string.transcript_search), { searchOpen = !searchOpen })
+                if (state is TranscriptState.Ready) SkinIconAction(AppIcons.Search, stringResource(R.string.transcript_search), { searchOpen = !searchOpen })
             }
         } else TopAppBar(
             title = {

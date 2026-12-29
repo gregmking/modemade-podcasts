@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.core.design
 
+import org.junit.Assume.assumeFalse
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableStateOf
@@ -7,8 +8,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.NothingToolbarAction
-import com.gregmking.modemade.podcasts.core.ui.NothingChapterPill
+import com.gregmking.modemade.podcasts.core.ui.SkinToolbarAction
+import com.gregmking.modemade.podcasts.core.ui.SkinChapterPill
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -23,17 +24,17 @@ class NothingToolbarTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun toolbarRetainsToggleBadgeDisabledAndChapterActions() {
-        assumeTrue(IS_NOTHING_SKIN)
+        assumeFalse(MATERIAL_SCREENS)
         val checked = mutableStateOf(false)
         var timerOpen = 0
         var chapterOpen = 0
         rule.setContent {
             EarnestTheme(ThemeMode.Light) {
                 Column {
-                    NothingToolbarAction(AppIcons.Transcript, "Transcript", {}, checked = checked.value, onCheckedChange = { checked.value = it })
-                    NothingToolbarAction(AppIcons.Bedtime, "Sleep timer", { timerOpen++ }, checked = true)
-                    NothingToolbarAction(AppIcons.MoreVert, "More options", {}, enabled = false)
-                    NothingChapterPill("The harbor", { chapterOpen++ })
+                    SkinToolbarAction(AppIcons.Transcript, "Transcript", {}, checked = checked.value, onCheckedChange = { checked.value = it })
+                    SkinToolbarAction(AppIcons.Bedtime, "Sleep timer", { timerOpen++ }, checked = true)
+                    SkinToolbarAction(AppIcons.MoreVert, "More options", {}, enabled = false)
+                    SkinChapterPill("The harbor", { chapterOpen++ })
                 }
             }
         }

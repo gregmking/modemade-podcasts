@@ -3,7 +3,7 @@ package com.gregmking.modemade.podcasts.feature.player
 import com.gregmking.modemade.design.api.AppSlider
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -105,7 +105,7 @@ fun VolumeSlider(modifier: Modifier = Modifier, player: Player? = null) {
     if (max <= min || (isRemote && !canSetRemote)) return
 
     val haptics = rememberHaptics()
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         // Volume is a continuous setting; the shared slider emits each changed fraction. The
         // device/local receiver and Media3 device listener above remain the sole source of truth.
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -1,14 +1,15 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingPanel
-import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinPanel
+import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 import com.gregmking.modemade.podcasts.playback.SleepArgs
 import com.gregmking.modemade.podcasts.playback.SleepTimer
@@ -87,7 +87,7 @@ internal fun SleepTimerSheet(timer: SleepTimer, hasChapters: Boolean = false, on
     fun pick(minutes: Int) {
         haptics.tick()
         onSet(minutes)
-        if (IS_NOTHING_SKIN) onDismiss() else scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+        if (!MATERIAL_SCREENS) onDismiss() else scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
     }
     val options = listOfNotNull(
         if (hasChapters || timer.endOfChapter) SleepArgs.END_OF_CHAPTER to stringResource(R.string.chapter_end) else null,
@@ -131,7 +131,7 @@ internal fun SleepTimerSheet(timer: SleepTimer, hasChapters: Boolean = false, on
             if (timer.endsAt > 0L) {
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     for (extra in listOf(SleepArgs.EXTEND_FIVE, SleepArgs.EXTEND_FIFTEEN)) {
-                        if (IS_NOTHING_SKIN) AppButton(stringResource(R.string.extend_timer, -extra), { haptics.tick(); onSet(extra) }, kind = ButtonKind.Secondary)
+                        if (!MATERIAL_SCREENS) AppButton(stringResource(R.string.extend_timer, -extra), { haptics.tick(); onSet(extra) }, kind = ButtonKind.Secondary)
                         else androidx.compose.material3.AssistChip({ haptics.tick(); onSet(extra) }, { Text(stringResource(R.string.extend_timer, -extra)) })
                     }
                 }
@@ -156,7 +156,7 @@ internal fun SleepTimerSheet(timer: SleepTimer, hasChapters: Boolean = false, on
             }
         }
     }
-    if (IS_NOTHING_SKIN) NothingPanel(onDismiss, content)
+    if (!MATERIAL_SCREENS) SkinPanel(onDismiss, content)
     else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), sheetState = state, content = content)
 }
 
@@ -170,8 +170,8 @@ private fun SheetRow(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
-    if (IS_NOTHING_SKIN) {
-        val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { NothingGlyph(drawable) } }
+    if (!MATERIAL_SCREENS) {
+        val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { SkinGlyph(drawable) } }
         AppListRow(label, leading = leading, trailing = if (selected) { { AppSymbol(UiSymbol.Check) } } else null,
             groupPosition = GroupPosition(index, count), selected = selected, onClick = onClick)
         return

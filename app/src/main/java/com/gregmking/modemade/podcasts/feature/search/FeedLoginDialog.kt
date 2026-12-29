@@ -1,6 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.search
 
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.autofill.ContentType
@@ -40,7 +40,7 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
         if (valid(typed)) submit(FeedLogin(request.space, typed, password.text.toString()))
     }
     // Nothing's dialog already scrolls what it holds.
-    val scroll = if (IS_NOTHING_SKIN) Modifier else Modifier.verticalScroll(rememberScrollState())
+    val scroll = if (!MATERIAL_SCREENS) Modifier else Modifier.verticalScroll(rememberScrollState())
     val form: @Composable () -> Unit = {
             Column(scroll, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(request.space.origin)

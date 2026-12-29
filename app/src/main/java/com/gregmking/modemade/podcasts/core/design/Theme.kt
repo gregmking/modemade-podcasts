@@ -48,9 +48,9 @@ fun EarnestTheme(
         }
     }
 
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name), dynamicColor = nothingWallpaperColors) {
-            NothingCompatibilityTheme(content)
+            SkinCompatibilityTheme(content)
         }
         return
     }

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.search
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -23,9 +24,9 @@ import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SurfaceTone
 import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
-import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
+import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -105,7 +106,6 @@ import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.authorIfNotTitle
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.highlight
@@ -128,12 +128,12 @@ import kotlinx.coroutines.launch
 class PodcastSearch(val state: SearchBarState, val field: TextFieldState,
     private val nothingExpanded: androidx.compose.runtime.MutableState<Boolean> = mutableStateOf(false)) {
     var requestKeyboard by mutableStateOf(false)
-    val expanded: Boolean get() = if (IS_NOTHING_SKIN) nothingExpanded.value else state.currentValue == SearchBarValue.Expanded
+    val expanded: Boolean get() = if (!MATERIAL_SCREENS) nothingExpanded.value else state.currentValue == SearchBarValue.Expanded
     suspend fun expand() {
-        if (IS_NOTHING_SKIN) nothingExpanded.value = true else state.animateToExpanded()
+        if (!MATERIAL_SCREENS) nothingExpanded.value = true else state.animateToExpanded()
     }
     suspend fun collapse() {
-        if (IS_NOTHING_SKIN) { nothingExpanded.value = false; requestKeyboard = false } else state.animateToCollapsed()
+        if (!MATERIAL_SCREENS) { nothingExpanded.value = false; requestKeyboard = false } else state.animateToCollapsed()
     }
 }
 
@@ -144,7 +144,7 @@ val LocalPodcastSearch = staticCompositionLocalOf<PodcastSearch> { error("No Pod
 @Composable
 fun PodcastSearchBar(onSettings: () -> Unit) {
     val search = LocalPodcastSearch.current
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         val scope = rememberCoroutineScope()
         val c = Modemade.tokens.colors
         val hint = stringResource(R.string.search_hint)
@@ -157,7 +157,7 @@ fun PodcastSearchBar(onSettings: () -> Unit) {
                 AppSymbol(UiSymbol.Search)
                 AppText(search.field.text.toString().ifBlank { hint }, Modifier.weight(1f), tone = TextTone.Secondary, maxLines = 1)
             }
-            NothingIconAction(AppIcons.Settings, stringResource(R.string.settings), onSettings)
+            SkinIconAction(AppIcons.Settings, stringResource(R.string.settings), onSettings)
         }
         return
     }
@@ -252,8 +252,8 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
                     if (state != SearchState.Idle && (state as? SearchState.Results)?.feedUrl == null) item(key = "scope") {
                         Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for ((option, label) in listOf(SearchScope.Podcasts to R.string.search_podcasts, SearchScope.YourEpisodes to R.string.search_scope_episodes)) {
-                                if (IS_NOTHING_SKIN) {
-                                    com.gregmking.modemade.podcasts.core.ui.NothingToggleAction(
+                                if (!MATERIAL_SCREENS) {
+                                    com.gregmking.modemade.podcasts.core.ui.SkinToggleAction(
                                         stringResource(label), checked = filter == option,
                                         onCheckedChange = { haptics.tick(); listState.requestScrollToItem(0); vm.setScope(option.takeIf { filter != it }) })
                                 } else FilterChip(
@@ -308,8 +308,8 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
             }
     }
 
-    if (IS_NOTHING_SKIN) {
-        if (search.expanded) NothingSearchWindow(search, ::record, results)
+    if (!MATERIAL_SCREENS) {
+        if (search.expanded) SkinSearchWindow(search, ::record, results)
         return
     }
     // Search opens in a window of its own, which picks light or dark status bar icons from this color.
@@ -395,8 +395,8 @@ internal fun ResultRow(
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (busy) {
                     PodcastSearchLoading(Modifier.size(32.dp))
-                } else if (IS_NOTHING_SKIN) {
-                    NothingToggleAction(
+                } else if (!MATERIAL_SCREENS) {
+                    SkinToggleAction(
                         label = stringResource(if (followed) R.string.following else R.string.follow), checked = followed,
                         onCheckedChange = { if (it) haptics.follow() else haptics.toggle(false); onFollow(it) },
                         icon = if (followed) AppIcons.Check else AppIcons.Add, iconOnly = true,
@@ -468,7 +468,7 @@ private fun SearchField(search: PodcastSearch, record: () -> Unit = {}) {
 
 /** Independent Nothing search chrome around the same live result and authentication renderer. */
 @Composable
-private fun NothingSearchWindow(search: PodcastSearch, record: () -> Unit, results: @Composable () -> Unit) {
+private fun SkinSearchWindow(search: PodcastSearch, record: () -> Unit, results: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val requester = remember { FocusRequester() }
@@ -480,7 +480,7 @@ private fun NothingSearchWindow(search: PodcastSearch, record: () -> Unit, resul
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), close)
+                    SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), close)
                     Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape)
                         .background(tokens.colors.raised).padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -494,7 +494,7 @@ private fun NothingSearchWindow(search: PodcastSearch, record: () -> Unit, resul
                             onKeyboardAction = { record(); keyboard?.hide() },
                             decorator = { inner -> Box { if (search.field.text.isEmpty()) AppText(hint, tone = TextTone.Secondary, maxLines = 1); inner() } },
                         )
-                        if (search.field.text.isNotEmpty()) NothingIconAction(AppIcons.Close, stringResource(R.string.clear), { search.field.clearText() })
+                        if (search.field.text.isNotEmpty()) SkinIconAction(AppIcons.Close, stringResource(R.string.clear), { search.field.clearText() })
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) { results() }

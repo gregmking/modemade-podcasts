@@ -1,15 +1,16 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppSeekBar
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppToggle
 import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingPanel
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
-import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinPanel
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
+import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
@@ -70,7 +71,6 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.CheckSwitch
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
@@ -96,8 +96,8 @@ fun SpeedSheet(
     enhanceDialogue: Boolean = false,
     onEnhanceDialogue: (Boolean) -> Unit = {},
 ) {
-    if (IS_NOTHING_SKIN) {
-        NothingPanel(onDismiss) {
+    if (!MATERIAL_SCREENS) {
+        SkinPanel(onDismiss) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 SpeedControls(speed, trimSilence, onSpeed, onTrimSilence, enhanceDialogue, onEnhanceDialogue)
             }
@@ -125,7 +125,7 @@ internal fun SpeedControls(
         committed = shown
         onSpeed(shown)
     }
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         val resources = LocalResources.current
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -135,7 +135,7 @@ internal fun SpeedControls(
             AppText(stringResource(R.string.speed_value, formatSpeed(shown)), Modifier.align(Alignment.CenterHorizontally)
                 .semantics { liveRegion = LiveRegionMode.Polite }, role = TextRole.Display)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NothingIconAction(AppIcons.Remove, stringResource(R.string.slower), { haptics.tick(); set(shown - .1f) }, enabled = shown > MIN_SPEED)
+                SkinIconAction(AppIcons.Remove, stringResource(R.string.slower), { haptics.tick(); set(shown - .1f) }, enabled = shown > MIN_SPEED)
                 AppSeekBar(position = { (shown - MIN_SPEED) / (MAX_SPEED - MIN_SPEED) }, label = stringResource(R.string.playback_speed),
                     onCommit = { set(MIN_SPEED + it * (MAX_SPEED - MIN_SPEED)) },
                     modifier = Modifier.weight(1f),
@@ -148,11 +148,11 @@ internal fun SpeedControls(
                             shown = stepped.coerceIn(MIN_SPEED, MAX_SPEED)
                         }
                     })
-                NothingIconAction(AppIcons.Add, stringResource(R.string.faster), { haptics.tick(); set(shown + .1f) }, enabled = shown < MAX_SPEED)
+                SkinIconAction(AppIcons.Add, stringResource(R.string.faster), { haptics.tick(); set(shown + .1f) }, enabled = shown < MAX_SPEED)
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Presets.forEach { preset ->
-                    NothingToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics.tick(); set(preset) }, choice = true)
+                    SkinToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics.tick(); set(preset) }, choice = true)
                 }
             }
             AppToggle(stringResource(R.string.trim_silence), trimSilence, onTrimSilence,
@@ -310,7 +310,7 @@ fun ChaptersSheet(
             }
         }
     }
-    if (IS_NOTHING_SKIN) NothingPanel(onDismiss, content)
+    if (!MATERIAL_SCREENS) SkinPanel(onDismiss, content)
     else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, content = content)
 }
 

@@ -948,6 +948,17 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Your place was moved while paused. That isn't listening, so it never marks the episode played. */
+    private fun saveMovedPlace(positionMs: Long) {
+        val id = currentId ?: return
+        when {
+            nearEnd(positionMs, player.duration) -> Unit
+            // It was marked played when it paused near its end: back in progress.
+            nearEndId == id -> savePlace(id, positionMs, player.duration)
+            else -> scope.launch { repository.keepPosition(id, positionMs) }
+        }
+    }
+
     /** While playing: note the position every second and save it every 10, so little is lost. */
     private fun whilePlaying(playing: Boolean) {
         ticking?.cancel()
@@ -1173,6 +1184,9 @@ class PlaybackService : MediaLibraryService() {
                 oldPosition.mediaItemIndex != newPosition.mediaItemIndex) touchCloudPlayback()
             if (reason == Player.DISCONTINUITY_REASON_SEEK && player.currentMediaItem?.episodeId == currentId) {
                 lastPositionMs = newPosition.positionMs
+                // Saved now too, in case the app is closed before it plays again.
+                if (!player.isPlaying && !restoringPausedQueue && !applyingQueueEdit &&
+                    oldPosition.mediaItemIndex == newPosition.mediaItemIndex) saveMovedPlace(newPosition.positionMs)
             }
         }
 

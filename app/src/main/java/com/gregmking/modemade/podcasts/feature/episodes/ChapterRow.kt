@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppText
@@ -7,8 +8,8 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +44,6 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.NowPlayingBars
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.openSafely
@@ -72,7 +72,7 @@ fun ChapterRow(
     progress: (() -> Float)? = null,
 ) {
     val c = MaterialTheme.colorScheme
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         val leading: (@Composable () -> Unit)? = if (showArtwork) null else {
             {
                 Box(Modifier.widthIn(min = 24.dp), contentAlignment = Alignment.Center) {
@@ -98,7 +98,7 @@ fun ChapterRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     chapter.url?.let { url ->
                         val links = LocalUriHandler.current
-                        NothingIconAction(AppIcons.OpenInNew, stringResource(R.string.chapter_link), { links.openSafely(url) })
+                        SkinIconAction(AppIcons.OpenInNew, stringResource(R.string.chapter_link), { links.openSafely(url) })
                     }
                     AppText(clockTime(chapter.startMs), role = TextRole.Numeric)
                 }

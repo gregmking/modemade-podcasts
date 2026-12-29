@@ -4,8 +4,8 @@ import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -270,7 +270,7 @@ fun EpisodeScreen(
                     IconButton(onClick = { context.startActivity(shareIntent(e)) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
                     }
-                    if (confirmRemoveDownload && IS_NOTHING_SKIN) AppDialog(
+                    if (confirmRemoveDownload && !MATERIAL_SCREENS) AppDialog(
                         stringResource(R.string.remove_download_title), stringResource(R.string.remove_download_message),
                         stringResource(R.string.remove), stringResource(R.string.cancel),
                         onConfirm = { confirmRemoveDownload = false; actions.removeDownload(ep.id) },
@@ -317,9 +317,9 @@ fun EpisodeScreen(
     Column(
         Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
     ) {
-        if (IS_NOTHING_SKIN) {
+        if (!MATERIAL_SCREENS) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
+                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
                 Spacer(Modifier.weight(1f))
                 toolbarActions()
             }

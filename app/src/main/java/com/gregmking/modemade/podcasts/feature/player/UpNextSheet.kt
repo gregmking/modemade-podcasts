@@ -1,8 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import kotlinx.coroutines.delay
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingPanel
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinPanel
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,7 +56,6 @@ import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.MagneticSwipeRow
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.SwipeActions
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.rememberStackRowShape
@@ -212,7 +212,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             }
         }
     }
-    if (IS_NOTHING_SKIN) NothingPanel(onDismiss, content)
+    if (!MATERIAL_SCREENS) SkinPanel(onDismiss, content)
     else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, content = content)
 }
 

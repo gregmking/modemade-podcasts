@@ -2,8 +2,8 @@ package com.gregmking.modemade.podcasts.feature.player
 
 import com.gregmking.modemade.design.api.AppMiniPlayer
 import com.gregmking.modemade.design.api.LabeledAction
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -108,7 +108,7 @@ fun MiniPlayer(
     val seed = rememberCoverSeed(artUrl)
     val playPause = rememberPlayPauseButtonState(player)
     val haptics = rememberHaptics()
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         AnimatedVisibility(
             visible = item.mediaItem != null,
             enter = expandVertically(Motion.surface(), expandFrom = Alignment.Top) + fadeIn(Motion.fade()),
@@ -142,7 +142,7 @@ fun MiniPlayer(
                         onToggle = { playPause.onClick() }, onOpen = onOpen,
                         progress = { progress.currentPositionProgress },
                         extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad),
-                            { onSkipAd(detected) }, icon = { NothingGlyph(AppIcons.AdOff) }) },
+                            { onSkipAd(detected) }, icon = { SkinGlyph(AppIcons.AdOff) }) },
                         interactionKey = item.mediaItem?.mediaId, toggleEnabled = playPause.isEnabled)
                 }
             }
@@ -191,13 +191,13 @@ fun MiniPlayer(
                     val c = MaterialTheme.colorScheme
                     // Artwork containers can be mid-tones, where the scheme's on-color reads weakly:
                     // keep its tint but at Material's text contrast.
-                    val titleColor = remember(c) { if (IS_NOTHING_SKIN) c.onSurface else readableOn(c.primaryContainer, c.onPrimaryContainer, TEXT_RATIO) }
-                    val showColor = remember(c) { if (IS_NOTHING_SKIN) c.onSurfaceVariant else readableOn(c.primaryContainer, c.onPrimaryContainer, SECONDARY_TEXT_RATIO) }
-                    val progressColor = remember(c) { if (IS_NOTHING_SKIN) c.primary else readableOn(c.primaryContainer, c.primary, SECONDARY_TEXT_RATIO) }
+                    val titleColor = remember(c) { if (!MATERIAL_SCREENS) c.onSurface else readableOn(c.primaryContainer, c.onPrimaryContainer, TEXT_RATIO) }
+                    val showColor = remember(c) { if (!MATERIAL_SCREENS) c.onSurfaceVariant else readableOn(c.primaryContainer, c.onPrimaryContainer, SECONDARY_TEXT_RATIO) }
+                    val progressColor = remember(c) { if (!MATERIAL_SCREENS) c.primary else readableOn(c.primaryContainer, c.primary, SECONDARY_TEXT_RATIO) }
                     Surface(
                         onClick = onOpen,
-                        shape = RoundedCornerShape(if (IS_NOTHING_SKIN) 16.dp else 22.dp),
-                        color = if (IS_NOTHING_SKIN) c.surfaceContainer else c.primaryContainer,
+                        shape = RoundedCornerShape(if (!MATERIAL_SCREENS) 16.dp else 22.dp),
+                        color = if (!MATERIAL_SCREENS) c.surfaceContainer else c.primaryContainer,
                         contentColor = titleColor,
                         shadowElevation = 2.dp,
                         modifier = Modifier.fillMaxWidth(),
@@ -255,7 +255,7 @@ fun MiniPlayer(
                                 FilledIconButton(
                                     onClick = { haptics.press(); playPause.onClick() },
                                     enabled = playPause.isEnabled,
-                                    shape = if (IS_NOTHING_SKIN) CircleShape else RoundedCornerShape(corner),
+                                    shape = if (!MATERIAL_SCREENS) CircleShape else RoundedCornerShape(corner),
                                     interactionSource = playSource,
                                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.primary, contentColor = c.onPrimary),
                                     modifier = Modifier.size(52.dp, 48.dp),

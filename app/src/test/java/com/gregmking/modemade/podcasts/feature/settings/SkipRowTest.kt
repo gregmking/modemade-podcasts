@@ -1,6 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isSelectable
 import android.app.Application
@@ -35,10 +35,10 @@ class SkipRowTest {
         }
         rule.onNodeWithText("30 seconds").assertIsDisplayed()
         // One of several lengths: a radio choice in Nothing, a connected toggle on Pixel.
-        val option = rule.onNode((if (IS_NOTHING_SKIN) isSelectable() else isToggleable()) and hasContentDescription("60 seconds"))
+        val option = rule.onNode((if (!MATERIAL_SCREENS) isSelectable() else isToggleable()) and hasContentDescription("60 seconds"))
         option.performClick()
         rule.runOnIdle { assertEquals(60, seconds) }
-        if (IS_NOTHING_SKIN) option.assertIsSelected() else option.assertIsOn()
+        if (!MATERIAL_SCREENS) option.assertIsSelected() else option.assertIsOn()
         rule.onNodeWithText("60 seconds").assertIsDisplayed()
     }
 }
