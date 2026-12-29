@@ -16,7 +16,7 @@ To smoke-test on Android 13 or newer:
 ./gradlew :app:installMaterialDebug :app:installNothingDebug
 ```
 
-Both debug app labels identify the respective flavor; each debug app has its own application ID/data. The app uses separate flavor names and storage. Release builds are unsigned and share a single application ID, so choosing between signed release APKs later will replace that app in place, provided signing identity and upgrade-compatible version are the same. There is no release publishing workflow.
+Both debug app labels identify the respective flavor; each debug app has its own application ID/data. The app uses separate flavor names and storage. The two release builds share one application ID and signing key, so one can be installed over the other. Gradle builds them unsigned; the maintainer signs and publishes them for a release.
 
 ## Trying it on a phone over Wi-Fi
 

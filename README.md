@@ -1,19 +1,60 @@
 # Modemade Podcasts
 
-An open-source Android podcast player in the Modemade family, adapted from the MIT-licensed [Earnest v1.4.4](https://github.com/gregmking/Earnest/tree/912af6a6726570c2b9c0cd25814bc62f30ea5088). This is an independent install, not an automatic upgrade or private-data migration.
+**A podcast player for the shows you follow.**
 
-The source port retains Earnest's subscriptions, RSS feeds, queue, media playback, downloads, video/PiP, transcripts and on-device transcription, chapters, notifications, Android Auto, Google Cast, widgets, local stats, backup and OPML. Podcast Index discovery requires separately provisioned optional build credentials. The primary Nothing-inspired surfaces consume the independent shared Nothing skin. Some specialized app widgets retain a token-adapted Material compatibility bridge (see architecture). Both flavors have passed the source regression suite and the real managed Android emulator UI suite. Host-rendered actual app screens verify the skin-specific presentation; physical-device playback, hardware integrations and signed skin switching remain verification work, not a claim of completed testing. See the parity checklist for exact automated evidence and remaining gates.
+Modemade Podcasts plays podcasts from any public or private feed. It is free and open source.
 
-## Build
+[![Latest release](https://img.shields.io/github/v/release/gregmking/modemade-podcasts?style=flat-square&label=release&color=3DDC84)](https://github.com/gregmking/modemade-podcasts/releases/latest) [![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?style=flat-square)](#get-the-app) [![MIT license](https://img.shields.io/badge/license-MIT-222222?style=flat-square)](LICENSE) [![Build status](https://github.com/gregmking/modemade-podcasts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gregmking/modemade-podcasts/actions/workflows/ci.yml)
 
-Android 13+, JDK 21, Android SDK 37.2. Clone recursively or run `git submodule update --init --recursive`. Use the checked-in wrapper:
+## Two looks
+
+Every release comes in two versions with the same features. One follows Google's Material 3 Expressive design for Pixel phones. The other is made for Nothing phones. Either one runs on any phone with Android 13 or newer.
+
+### Pixel
+
+<img src="docs/readme/pixel-player.png" width="240" alt="Player in the Pixel look, with the episode cover and chapters"> <img src="docs/readme/pixel-show.png" width="240" alt="Show page in the Pixel look, with its episodes"> <img src="docs/readme/pixel-recap.png" width="240" alt="First page of the yearly recap in the Pixel look">
+
+### Nothing
+
+<img src="docs/readme/nothing-player.png" width="240" alt="Player in the Nothing look, with the time left in large dots"> <img src="docs/readme/nothing-show.png" width="240" alt="Show page in the Nothing look, with its episodes"> <img src="docs/readme/nothing-recap.png" width="240" alt="First page of the yearly recap in the Nothing look, with a dot for each day">
+
+*The shows and covers shown are examples.*
+
+## Features
+
+- Find shows by name, add a feed address or import an OPML file
+- Queue episodes and download them for offline listening
+- Change the speed, trim silence, make voices clearer and set a sleep timer
+- Chapters and transcripts, including transcripts made on your phone with a speech model you download
+- Audio and video episodes, with Android Auto and Google Cast
+- Listening statistics, a yearly recap and library backups
+
+## Get the app
+
+1. Open the [latest release](https://github.com/gregmking/modemade-podcasts/releases/latest).
+2. Download the file ending in `Pixel.apk` or `Nothing.apk`.
+3. Open it on your phone and allow the install if Android asks.
+
+Modemade Podcasts needs Android 13 or newer.
+
+You can switch looks at any time by installing the other file over the one you have. Your shows, progress and settings stay.
+
+## Privacy
+
+There are no accounts, ads or analytics. The app connects to publishers for feeds and episodes, and to Podcast Index when you search for shows. Transcripts made on your phone stay there. See the [privacy notes](PRIVACY.md).
+
+## Build it yourself
 
 ```sh
-./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug
+git clone --recurse-submodules https://github.com/gregmking/modemade-podcasts.git
+cd modemade-podcasts
+./gradlew :app:installMaterialDebug :app:installNothingDebug
 ```
 
-Debug APKs use separate identities; release flavors use the common application ID and are unsigned. No release has been published. Modemade is independently developed and not affiliated with Nothing or Google.
+This needs JDK 21 and Android SDK 37.2. `material` is the Pixel look. Searching for shows by name needs your own Podcast Index key; feed addresses and OPML work without one. The [contributing guide](CONTRIBUTING.md) covers setup, tests and pull requests.
 
-Each skin has its own adaptive icon and launch animation of the same original microphone: Pixel's carries the wave its player draws, and Nothing's is flat white with one red part and starts as a grid of dots. Both have a themed monochrome layer.
+## More from Modemade
 
-See [contribution instructions](CONTRIBUTING.md), [privacy](PRIVACY.md), [architecture](docs/architecture.md), [parity checklist](docs/feature-parity.md), [notices](NOTICE.md), and [MIT license](LICENSE).
+[Music](https://github.com/gregmking/modemade-music) · [Podcasts](https://github.com/gregmking/modemade-podcasts) · [Voice](https://github.com/gregmking/modemade-voice) · [Shared design system](https://github.com/gregmking/modemade-ui)
+
+[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · Not affiliated with Google or Nothing.
