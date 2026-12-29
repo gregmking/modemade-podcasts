@@ -61,7 +61,8 @@ class BaselineProfileGenerator {
 
     /** Adds a show by its feed address, follows it, and plays its newest episode. */
     private fun MacrobenchmarkScope.followAndPlay() {
-        if (!tap(By.text("Search podcasts"))) return
+        // A field with these words, or an icon that goes by them, depending on the skin.
+        expect(tap(By.text("Search podcasts"), timeout = 2_000) || tap(By.desc("Search podcasts"))) { "Search didn't open" }
         expect(enterText(FEED)) { "The search field didn't take the address" }
         if (!tap(By.text("Add this feed"), timeout = 10_000)) return backToTabs()
         // The show's page, once its feed is read.
@@ -117,7 +118,11 @@ class BaselineProfileGenerator {
     }
 
     private fun MacrobenchmarkScope.openSettings() {
-        if (!tap(By.desc("Settings"))) return
+        // Beside the search field, or a row of the History tab.
+        if (!tap(By.desc("Settings"), timeout = 2_000)) {
+            tap(By.text("History"))
+            expect(tap(By.text("Settings"))) { "Settings didn't open" }
+        }
         device.wait(Until.hasObject(By.text("Appearance")), 5_000)
         flingList()
         backToTabs()
