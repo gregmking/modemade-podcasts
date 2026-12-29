@@ -111,7 +111,7 @@ class ExpressiveUiTest {
                 }
             }
         }
-        rule.onNodeWithText("Waiting for an unmetered connection").assertIsDisplayed()
+        rule.onNodeWithText("Waiting for Wi-Fi").assertIsDisplayed()
         rule.runOnIdle { status = DownloadStatus.Failed }
         rule.onNodeWithText("Try again").performClick()
         rule.onNodeWithContentDescription("Cancel download").performClick()
@@ -179,7 +179,7 @@ class ExpressiveUiTest {
         rule.onNode(hasText("Section 55") and !hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithContentDescription("Clear").performClick()
         rule.onNodeWithText("Section 30").assertIsDisplayed()
-        rule.onNodeWithText("Current line").performClick()
+        rule.onNodeWithText("Go to current line").performClick()
         rule.onNodeWithText("Section 0").assertIsDisplayed()
     }
 
