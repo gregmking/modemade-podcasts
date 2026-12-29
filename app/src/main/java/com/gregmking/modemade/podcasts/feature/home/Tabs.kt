@@ -14,6 +14,7 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.design.artCorner
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -482,7 +483,7 @@ private fun ShowTile(summary: ShowSummary, modifier: Modifier = Modifier, onClic
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box {
-            FillArtwork(summary.show.imageUrl, RoundedCornerShape(20.dp), Modifier.fillMaxWidth().aspectRatio(1f))
+            FillArtwork(summary.show.imageUrl, RoundedCornerShape(artCorner(110.dp)), Modifier.fillMaxWidth().aspectRatio(1f), title = summary.show.title)
             if (summary.newCount > 0) Badge(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

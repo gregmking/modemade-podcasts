@@ -4,7 +4,6 @@ import androidx.compose.foundation.selection.selectable
 import com.gregmking.modemade.design.api.AppSwitch
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -157,18 +156,5 @@ internal fun SkinToolbarAction(
         else SkinGlyph(icon, modifier = Modifier.size(22.dp))
         if (active) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp)
             .background(c.accent, CircleShape))
-    }
-}
-
-/** Chapter chooser retains the approved central glyph and its full accessible title. */
-@Composable
-internal fun SkinChapterPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val tokens = Modemade.tokens
-    Row(modifier.heightIn(min = 48.dp).clip(CircleShape).background(tokens.colors.raised)
-        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSymbol(UiSymbol.Chapters, modifier = Modifier.size(18.dp))
-        BasicText(label, Modifier.weight(1f), style = tokens.typography.label.copy(color = tokens.colors.onRaised),
-            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

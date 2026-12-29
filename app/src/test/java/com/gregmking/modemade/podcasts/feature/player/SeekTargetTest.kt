@@ -86,15 +86,4 @@ class SeekTargetTest {
         assertFalse(session.commit(session.target, .5f))
         assertNull(seek)
     }
-
-    @Test fun fixedRemoteRouteNeverMatchesLocalVolumeAndCannotSetAbsoluteVolume() {
-        info = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).setMinVolume(0).setMaxVolume(0).build()
-        assertFalse(volumeRouteMatches(player, false))
-        assertFalse(volumeRouteMatches(player, true))
-        info = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).setMaxVolume(20).build()
-        assertFalse(volumeRouteMatches(player, false))
-        assertTrue(volumeRouteMatches(player, true))
-        allowed = false
-        assertFalse(volumeRouteMatches(player, true))
-    }
 }

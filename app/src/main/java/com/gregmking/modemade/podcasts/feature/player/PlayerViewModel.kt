@@ -16,6 +16,8 @@ import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
 import com.gregmking.modemade.podcasts.data.transcript.TranscriptRepository
+import com.gregmking.modemade.design.api.RecordedLevels
+import com.gregmking.modemade.podcasts.playback.EpisodeLevels
 import com.gregmking.modemade.podcasts.playback.PlayerConnection
 import com.gregmking.modemade.podcasts.playback.SleepTimer
 import com.gregmking.modemade.podcasts.playback.addToUpNextResolved
@@ -50,6 +52,7 @@ class PlayerViewModel @Inject constructor(
     private val ads: AdRepository,
     private val downloads: DownloadRepository,
     private val stats: ListeningStats,
+    private val levels: EpisodeLevels,
 ) : ViewModel() {
     val player: StateFlow<Player?> = connection.player
 
@@ -89,6 +92,9 @@ class PlayerViewModel @Inject constructor(
 
     val sleepTimer: StateFlow<SleepTimer> = connection.sleepTimer
     fun setSleepTimer(minutes: Int) = connection.setSleepTimer(minutes)
+
+    /** How loud [episodeId] was at each moment heard so far. */
+    fun levels(episodeId: Long): RecordedLevels = levels.of(episodeId)
 
     fun setVideoMode(video: Boolean) = connection.setVideoMode(video)
 

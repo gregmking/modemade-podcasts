@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.core.design
 
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.UiSkin
 import com.gregmking.modemade.design.material.MaterialSkin
@@ -17,3 +18,6 @@ internal const val MATERIAL_SCREENS = true
 internal val SegmentOuterCorner = 16.dp
 internal val SegmentInnerCorner = 4.dp
 internal val SegmentGap = ListItemDefaults.SegmentedGap
+
+/** Corners follow the size of the picture, up to the player's. */
+internal fun artCorner(size: Dp): Dp = (size * 0.26f).coerceIn(10.dp, 40.dp)

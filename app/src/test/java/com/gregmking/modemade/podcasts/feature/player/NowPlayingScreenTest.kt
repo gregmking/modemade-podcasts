@@ -1,10 +1,17 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.ProvideUiHaptics
 import com.gregmking.modemade.design.api.PaneWindow
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.performScrollTo
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
@@ -27,7 +34,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -65,6 +71,7 @@ import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
 import com.gregmking.modemade.podcasts.data.transcript.TranscriptRepository
 import com.gregmking.modemade.podcasts.feature.transcript.TranscriptViewModel
 import com.gregmking.modemade.podcasts.playback.Args
+import com.gregmking.modemade.podcasts.playback.EpisodeLevels
 import com.gregmking.modemade.podcasts.playback.PlayerConnection
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
@@ -153,7 +160,7 @@ class NowPlayingScreenTest {
         val ads = AdRepository(db.chapters(), db.transcripts(), db.episodes(), db.ads(), AdModel(ai), settings)
         val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ads, ChapterModel(ai), settings)
         val downloads = DownloadRepository(context, db.episodes(), db.shows(), EpisodeAudio(context, OkHttpClient()), settings, MainScope())
-        val vm = PlayerViewModel(PlayerConnection(context, MainScope()), podcasts, transcripts, analyzer, settings, ads, downloads, ListeningStats(db))
+        val vm = PlayerViewModel(PlayerConnection(context, MainScope()), podcasts, transcripts, analyzer, settings, ads, downloads, ListeningStats(db), EpisodeLevels())
         val transcriptVm = TranscriptViewModel(
             transcripts, podcasts, Transcriptions(context), SpeechModels(context, OkHttpClient()), settings, ads, analyzer,
         )
@@ -164,17 +171,16 @@ class NowPlayingScreenTest {
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
                 LocalHapticFeedback provides (feedback ?: LocalHapticFeedback.current),
             ) {
-                EarnestTheme(mode) {
+                ProvideUiHaptics({ events.add(it) }) { EarnestTheme(mode) {
                     PaneWindow(hinge.value) {
                         NowPlayingScreen(controls, vm, transcriptVm, onClose = { closed = true },
                             onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it })
                     }
-                }
+                } }
             }
         }
         // Its details come from the database a moment later.
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Playing from New").fetchSemanticsNodes().isNotEmpty() }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Leaving the inland road").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodes(hasContentDescription("More options") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Actual production player composable with in-memory source DB and unprepared test player. */
@@ -205,7 +211,7 @@ class NowPlayingScreenTest {
         rule.onNodeWithText("The long way to the harbor").assertIsDisplayed()
         rule.onNodeWithContentDescription("Play").assertIsDisplayed()
         rule.waitUntil(10_000) {
-            val present = rule.onRoot().captureToImage().asAndroidBitmap().containsRenderCover(.16f, .13f, .84f, .53f)
+            val present = rule.onRoot().captureToImage().asAndroidBitmap().let { it.containsRenderCover(.16f, .13f, .84f, .53f) || it.containsRenderCover(.06f, .08f, .28f, .19f) }
             if (!present) Thread.sleep(80)
             present
         }
@@ -219,8 +225,7 @@ class NowPlayingScreenTest {
         show(ThemeMode.Dark, fontScale = 1.5f)
         rule.onNodeWithContentDescription("Close player").assertIsDisplayed()
         capture("narrow-initial")
-        rule.onNodeWithText("This phone").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithContentDescription("Volume").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Output, This phone").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Play").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         capture("narrow-controls")
     }
@@ -233,7 +238,7 @@ class NowPlayingScreenTest {
         for (bounds in listOf(IntRect(440, 0, 460, 700), null)) {
             rule.runOnIdle { hinge.value = bounds }
             rule.waitForIdle()
-            rule.onNodeWithText("18:40").assertIsDisplayed()
+            rule.onNode(hasText("18:40") or hasContentDescription("21:20 left of 40:00")).assertIsDisplayed()
             rule.onNodeWithText("The long way to the harbor").assertIsDisplayed()
             val play = rule.onNodeWithContentDescription("Play").assertIsDisplayed().fetchSemanticsNode()
             assertTrue(if (bounds == null) play.boundsInRoot.left >= 460 else play.boundsInRoot.right <= 440)
@@ -251,7 +256,7 @@ class NowPlayingScreenTest {
     }
 
     @Test @Config(qualifiers = "w320dp-h568dp-mdpi")
-    fun `everything fits on a small phone`() = checkControls()
+    fun `everything can be reached on a small phone`() = checkControls()
 
     @Test @Config(qualifiers = "w914dp-h411dp-land-420dpi")
     fun `everything fits in landscape`() = checkControls()
@@ -261,12 +266,15 @@ class NowPlayingScreenTest {
     @Test fun elapsedTimeStaysLeftInRtl() {
         player.seekTo(1_120_000L)
         show(direction = LayoutDirection.Rtl)
+        // A skin that gives the page to one number has no pair to put in order.
+        if (rule.onAllNodesWithText("18:40").fetchSemanticsNodes().isEmpty()) return rule.onNodeWithContentDescription("21:20 left of 40:00").assertIsDisplayed().let {}
         val elapsed = rule.onNodeWithText("18:40").fetchSemanticsNode().boundsInRoot
         val remaining = rule.onNodeWithText("\u221221:20").fetchSemanticsNode().boundsInRoot
         assertTrue(elapsed.right < remaining.left)
     }
 
-    private val events = mutableListOf<HapticFeedbackType>()
+    /** What was asked for, whether by name or as a plain vibration. A skin may play one name as several beats. */
+    private val events = mutableListOf<Any>()
     private val feedbackRecorder = object : HapticFeedback {
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
             events.add(hapticFeedbackType)
@@ -276,7 +284,7 @@ class NowPlayingScreenTest {
     @Test fun miniPlayRequestsOneHaptic() {
         rule.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides feedbackRecorder) {
-                EarnestTheme { MiniPlayer(player, expanded = false, onOpen = {}) }
+                ProvideUiHaptics({ events.add(it) }) { EarnestTheme { MiniPlayer(player, expanded = false, onOpen = {}) } }
             }
         }
         rule.onNodeWithContentDescription("Play").performClick()
@@ -301,22 +309,35 @@ class NowPlayingScreenTest {
         }
     }
 
+    /** Only a small or wide window scrolls. */
+    private fun SemanticsNodeInteraction.performScrollIfNeeded() = also { runCatching { performScrollTo() } }
+
     private fun checkControls() {
         show()
         rule.onNodeWithText("The long way to the harbor").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Volume").assertIsDisplayed()
-        rule.onNodeWithText("This phone").assertIsDisplayed()
-        for (control in listOf("Playback speed, 1.0 times", "Skip back 10 seconds", "Play", "Skip forward 30 seconds", "Next episode")) {
-            rule.onNodeWithContentDescription(control).assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        for (control in listOf("Skip back 10 seconds", "Play", "Skip forward 30 seconds", "Playback speed, 1.0 times", "Sleep timer", "Transcript", "Output, This phone")) {
+            rule.onNodeWithContentDescription(control).performScrollIfNeeded().assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         }
-        rule.onNodeWithContentDescription("Close player").performClick()
+        rule.onNodeWithContentDescription("Close player").performScrollIfNeeded().performClick()
         assertTrue(closed)
     }
 
-    @Test fun `the chapter and where it plays from are shown`() {
+    private fun threeChapters() = runBlocking {
+        val id = player.currentMediaItem!!.mediaId.toLong()
+        db.chapters().replace(id, listOf(
+            ChapterEntity(id, 0, "Leaving the inland road", null, null),
+            ChapterEntity(id, 600_000, "Low tide", null, null),
+            ChapterEntity(id, 1_200_000, "The harbor", null, null),
+        ))
+    }
+
+    /** A skin may draw the name itself or hand it to the seek bar, but it can always be found and pressed. */
+    private fun chapter(name: String) = rule.onNode((hasText(name) or hasContentDescription(name)) and hasClickAction())
+
+    @Test fun `the chapter's name opens the list of them`() {
+        threeChapters()
         show()
-        rule.onNodeWithText("Playing from New").assertIsDisplayed()
-        rule.onNodeWithText("Leaving the inland road").assertIsDisplayed().performClick()
+        chapter("Leaving the inland road").assertIsDisplayed().performClick()
         rule.onNodeWithText("Chapters").assertIsDisplayed()
     }
 
@@ -341,26 +362,24 @@ class NowPlayingScreenTest {
     }
 
     @Test fun `chapters can be stepped through`() {
+        threeChapters()
         show()
-        rule.onNodeWithContentDescription("Previous chapter").assertIsDisplayed().assertIsEnabled()
-        // The only chapter: there's nothing after it.
-        rule.onNodeWithContentDescription("Next chapter").assertIsDisplayed().assertIsNotEnabled()
+        fun actions() = chapter(if (player.currentPosition < 600_000) "Leaving the inland road" else if (player.currentPosition < 1_200_000) "Low tide" else "The harbor")
+            .fetchSemanticsNode().config[SemanticsActions.CustomActions].associateBy { it.label }
+        rule.runOnUiThread { actions().getValue("Next chapter").action() }
+        rule.runOnIdle { assertEquals(600_000L, player.currentPosition) }
+        rule.runOnUiThread { player.seekTo(1_200_000) }
+        rule.waitUntil(5_000) { rule.onAllNodes((hasText("The harbor") or hasContentDescription("The harbor")) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        // The last chapter: there's nothing after it.
+        assertFalse("Next chapter" in actions())
+        rule.runOnUiThread { actions().getValue("Previous chapter").action() }
+        rule.runOnIdle { assertEquals(600_000L, player.currentPosition) }
     }
 
     @Test fun `tapping a chapter in the list plays from it`() {
-        runBlocking {
-            val id = player.currentMediaItem!!.mediaId.toLong()
-            db.chapters().replace(
-                id,
-                listOf(
-                    ChapterEntity(id, 0, "Leaving the inland road", null, null),
-                    ChapterEntity(id, 600_000, "Low tide", null, null),
-                    ChapterEntity(id, 1_200_000, "The harbor", null, null),
-                ),
-            )
-        }
+        threeChapters()
         show()
-        rule.onNodeWithText("Leaving the inland road").performClick()
+        chapter("Leaving the inland road").performClick()
         rule.onNodeWithText("The harbor").assertIsDisplayed()
         // Once it plays, the moving bars never let the screen go idle.
         rule.mainClock.autoAdvance = false
@@ -372,9 +391,11 @@ class NowPlayingScreenTest {
     }
 
     @Test fun `the sleep timer offers its lengths`() {
+        threeChapters()
         show()
         rule.onNodeWithContentDescription("Sleep timer").performClick()
-        for (option in listOf("15 minutes", "30 minutes", "45 minutes", "1 hour", "End of episode")) rule.onNodeWithText(option).assertIsDisplayed()
+        for (option in listOf("5 minutes", "15 minutes", "30 minutes", "45 minutes", "End of chapter")) rule.onNodeWithContentDescription(option).assertIsDisplayed()
+        rule.onNodeWithText("End of episode").assertIsDisplayed()
     }
 
     @Test fun `Up next lists what follows`() {

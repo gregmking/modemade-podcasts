@@ -114,6 +114,7 @@ import com.gregmking.modemade.podcasts.feature.home.NewTab
 import com.gregmking.modemade.podcasts.feature.home.SavedScreen
 import com.gregmking.modemade.podcasts.feature.home.ShowsTab
 import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
+import com.gregmking.modemade.podcasts.feature.player.LocalEpisodeLevels
 import com.gregmking.modemade.podcasts.feature.player.MiniPlayer
 import com.gregmking.modemade.podcasts.feature.player.NowPlayingScreen
 import com.gregmking.modemade.podcasts.feature.player.PlayerActions
@@ -511,6 +512,7 @@ fun AppShell(
         LocalNowPlaying provides nowPlaying,
         LocalDownloads provides downloadState,
         LocalPlayerActions provides playerActions,
+        LocalEpisodeLevels provides playerVm::levels,
     ) {
     if (!MATERIAL_SCREENS) {
         val icons = listOf(UiSymbol.New, UiSymbol.Shows, UiSymbol.History)

@@ -75,20 +75,15 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
@@ -354,40 +349,29 @@ private fun TimedLines(
             }
         }
     }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(modifier) {
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(
-                start = 24.dp, end = 24.dp, top = maxOf(maxHeight * 0.3f, clearTop + maxHeight * FADE), bottom = maxHeight * 0.6f,
-            ),
+            contentPadding = PaddingValues(top = maxOf(maxHeight * 0.3f, clearTop + maxHeight * FADE_TOP), bottom = maxHeight * 0.6f),
+            verticalArrangement = Arrangement.spacedBy(LineGap),
             modifier = Modifier.fillMaxSize().fadingEdges(clearTop),
         ) {
             itemsIndexed(lines, key = { _, l -> l.position }) { i, line ->
-                // With nothing playing, every line reads at full strength.
-                val lit = active < 0 || i == active
-                val scale = animateFloatAsState(if (lit) 1f else INACTIVE_SCALE, Motion.component(), label = "transcript-scale")
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            scaleX = scale.value
-                            scaleY = scale.value
-                            transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f)
-                        }
-                        .clip(RoundedCornerShape(12.dp))
-                        .combinedClickable(onLongClickLabel = stringResource(R.string.share_quote), onLongClick = { share(line) }) { haptics.press(); line.startMs?.let(onSeek) }
-                        .padding(vertical = 8.dp),
-                ) {
-                    val ad = adAt(ads, line)
-                    if (ad != null && ad != lines.getOrNull(i - 1)?.let { adAt(ads, it) }) AdLabel(ad)
-                    if (line.speaker != null && line.speaker != lines.getOrNull(i - 1)?.speaker) Speaker(line.speaker)
-                    val color = if (!lit || ad != null) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current
-                    if (words.isNotEmpty()) line.startMs?.let { Text(clockTime(it), style = MaterialTheme.typography.labelMedium) }
-                    Text(highlight(line.text, words, MaterialTheme.colorScheme.primary), style = lineStyle(), color = color)
-                }
+                val ad = adAt(ads, line)
+                val said = i == active
+                PlatformTranscriptLine(
+                    text = highlight(line.text, words, MaterialTheme.colorScheme.primary),
+                    time = line.startMs?.let(::clockTime), searching = words.isNotEmpty(), said = said,
+                    // With nothing playing, every line reads at full strength.
+                    quiet = ad != null || active >= 0 && !said,
+                    press = Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.share_quote), onLongClick = { share(line) }) { haptics.press(); line.startMs?.let(onSeek) },
+                    above = {
+                        if (ad != null && ad != lines.getOrNull(i - 1)?.let { adAt(ads, it) }) AdLabel(ad)
+                        if (line.speaker != null && line.speaker != lines.getOrNull(i - 1)?.speaker) Speaker(line.speaker)
+                    },
+                )
             }
-            item { Source(transcript, Modifier.padding(top = 24.dp)) }
+            item { Source(transcript, Modifier.padding(horizontal = 24.dp).padding(top = 24.dp)) }
         }
         if (active >= 0 && (away || touchedAt != 0L) && !dragged) {
             FilledTonalButton(
@@ -406,24 +390,26 @@ private fun TimedLines(
 private fun PlainLines(list: LazyListState, lines: List<TranscriptLineEntity>, transcript: TranscriptEntity, clearTop: Dp, modifier: Modifier, share: (TranscriptLineEntity) -> Unit, words: List<String>) {
     LazyColumn(
         state = list,
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = clearTop + 48.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(top = clearTop + 48.dp, bottom = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(LineGap),
         modifier = modifier.fillMaxSize().fadingEdges(clearTop),
     ) {
         item {
             Text(
                 stringResource(R.string.transcript_not_timed),
+                Modifier.padding(horizontal = 24.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         itemsIndexed(lines, key = { _, l -> l.position }) { i, line ->
-            Column(Modifier.combinedClickable(onLongClick = { share(line) }, onClickLabel = stringResource(R.string.share_quote)) { share(line) }) {
-                if (line.speaker != null && line.speaker != lines.getOrNull(i - 1)?.speaker) Speaker(line.speaker)
-                Text(highlight(line.text, words, MaterialTheme.colorScheme.primary), style = lineStyle().copy(fontWeight = FontWeight.Medium))
-            }
+            PlatformTranscriptLine(
+                text = highlight(line.text, words, MaterialTheme.colorScheme.primary), time = null, searching = words.isNotEmpty(), said = false, quiet = false,
+                press = Modifier.combinedClickable(onLongClick = { share(line) }, onClickLabel = stringResource(R.string.share_quote)) { share(line) },
+                above = { if (line.speaker != null && line.speaker != lines.getOrNull(i - 1)?.speaker) Speaker(line.speaker) },
+            )
         }
-        item { Source(transcript, Modifier.padding(top = 12.dp)) }
+        item { Source(transcript, Modifier.padding(horizontal = 24.dp).padding(top = 12.dp)) }
     }
 }
 
@@ -508,25 +494,21 @@ private fun Modifier.fadingEdges(clearTop: Dp) = graphicsLayer { compositingStra
     .drawWithContent {
         drawContent()
         if (size.height <= 0f) return@drawWithContent
-        val clear = (clearTop.toPx() / size.height).coerceIn(0f, 1f - 2 * FADE)
+        val clear = (clearTop.toPx() / size.height).coerceIn(0f, 1f - FADE_TOP - FADE_BOTTOM)
         drawRect(
             Brush.verticalGradient(
-                0f to Color.Transparent, clear to Color.Transparent, clear + FADE to Color.Black,
-                1f - FADE to Color.Black, 1f to Color.Transparent,
+                0f to Color.Transparent, clear to Color.Transparent, clear + FADE_TOP to Color.Black,
+                1f - FADE_BOTTOM to Color.Black, 1f to Color.Transparent,
             ),
             blendMode = BlendMode.DstIn,
         )
     }
 
 /** How much of the area's height each fading edge takes. */
-private const val FADE = 0.1f
-
-@Composable
-private fun lineStyle() = MaterialTheme.typography.titleLarge.copy(
-    fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.1).sp,
-)
+private const val FADE_TOP = 0.06f
+private const val FADE_BOTTOM = 0.12f
+private val LineGap = 6.dp
 
 /** Lines light up a moment early, so they land with the words rather than after them. */
 private const val LEAD_MS = 150L
 private const val HAND_SCROLL_PAUSE_MS = 3_000L
-private const val INACTIVE_SCALE = 0.97f

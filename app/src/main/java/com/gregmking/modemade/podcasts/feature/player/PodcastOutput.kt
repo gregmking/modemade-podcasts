@@ -1,7 +1,5 @@
 package com.gregmking.modemade.podcasts.feature.player
 
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import androidx.compose.foundation.layout.heightIn
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -20,49 +18,22 @@ import androidx.media3.cast.Cast
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.motion.Motion
-import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import kotlin.math.roundToInt
 
-/**
- * Where audio is going ("Pixel Buds Pro 2", "This phone"). Tap opens Android's output switcher.
- * It takes at most half the width it's offered, so a long device name is cut short rather than
- * crowding out what sits beside it (the volume slider); the switcher shows the whole name.
- */
+/** Where audio is going: a device's own [name], or [fallback] for one without. [open] shows Android's output switcher. */
+internal data class PodcastOutput(val name: String?, @param:StringRes val fallback: Int, val headphones: Boolean, val casting: Boolean, val open: () -> Unit)
+
 @OptIn(UnstableApi::class)
 @Composable
-fun OutputChip(player: Player? = null, modifier: Modifier = Modifier) {
+internal fun rememberPodcastOutput(player: Player?): PodcastOutput {
     val context = LocalContext.current
     var output by remember { mutableStateOf(currentOutput(context, player)) }
     DisposableEffect(context, player) {
@@ -87,51 +58,16 @@ fun OutputChip(player: Player? = null, modifier: Modifier = Modifier) {
         output = currentOutput(context, player)
         onPauseOrDispose { }
     }
-    val c = MaterialTheme.colorScheme
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed && MATERIAL_SCREENS) 12.dp else 24.dp, Motion.component(), label = "output-corner")
-    Surface(
-        onClick = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                MediaRouter2.getInstance(context).showSystemOutputSwitcher()
-            } else {
-                // Android 13 has no public output-switcher API; open the system volume panel instead.
-                @Suppress("DEPRECATION")
-                try { context.startActivity(Intent(Settings.Panel.ACTION_VOLUME)) } catch (_: ActivityNotFoundException) {}
-            }
-        },
-        shape = RoundedCornerShape(corner),
-        // Filled tonal normally; accented primaryContainer while actively casting.
-        color = if (output.casting) c.primaryContainer else c.secondaryContainer,
-        contentColor = if (output.casting) c.onPrimaryContainer else c.onSecondaryContainer,
-        interactionSource = source,
-        modifier = modifier
-            .layout { measurable, constraints ->
-                val most = if (constraints.hasBoundedWidth) (constraints.maxWidth * MAX_SHARE).roundToInt() else constraints.maxWidth
-                val placeable = measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, most), maxWidth = most))
-                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-            }
-            .heightIn(min = 48.dp)
-            .animateContentSize(Motion.component()),
-    ) {
-        Row(
-            Modifier.padding(PaddingValues(start = 12.dp, end = 16.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val icon = when {
-                output.casting -> AppIcons.CastConnected
-                output.headphones -> AppIcons.Headphones
-                else -> AppIcons.MobileSpeaker
-            }
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(output.productName ?: stringResource(output.fallback), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    return PodcastOutput(output.productName, output.fallback, output.headphones, output.casting) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            MediaRouter2.getInstance(context).showSystemOutputSwitcher()
+        } else {
+            // Android 13 has no public output-switcher API; open the system volume panel instead.
+            @Suppress("DEPRECATION")
+            try { context.startActivity(Intent(Settings.Panel.ACTION_VOLUME)) } catch (_: ActivityNotFoundException) {}
         }
     }
 }
-
-private const val MAX_SHARE = 0.5f
 
 /** A device's own name, or [fallback] for one without. */
 private data class Output(val productName: String?, @param:StringRes val fallback: Int, val headphones: Boolean, val casting: Boolean = false)

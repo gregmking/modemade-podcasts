@@ -105,6 +105,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var transcripts: TranscriptRepository
     @Inject lateinit var ads: AdRepository
     @Inject lateinit var stats: ListeningStats
+    @Inject lateinit var episodeLevels: EpisodeLevels
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
 
     private val scope = MainScope()
@@ -178,7 +179,7 @@ class PlaybackService : MediaLibraryService() {
             ): AudioSink = DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(arrayOf(enhanceDialogueProcessor))
+                .setAudioProcessors(arrayOf(enhanceDialogueProcessor, LevelProcessor(episodeLevels)))
                 .build()
         }
         localPlayer = ExoPlayer.Builder(this, renderersFactory)
@@ -984,9 +985,9 @@ class PlaybackService : MediaLibraryService() {
         sleepTimer = when {
             minutes == SleepArgs.END_OF_CHAPTER -> SleepTimer(endOfChapter = true)
             minutes == SleepArgs.EXTEND_FIVE || minutes == SleepArgs.EXTEND_FIFTEEN ->
-                SleepTimer(endsAt = maxOf(sleepTimer.endsAt, System.currentTimeMillis()) - minutes * 60_000L)
+                SleepTimer(endsAt = maxOf(sleepTimer.endsAt, System.currentTimeMillis()) - minutes * 60_000L, lengthMs = sleepTimer.lengthMs - minutes * 60_000L)
             minutes == SleepArgs.END_OF_EPISODE -> SleepTimer(endOfEpisode = true)
-            minutes > 0 -> SleepTimer(endsAt = System.currentTimeMillis() + minutes * 60_000L)
+            minutes > 0 -> SleepTimer(endsAt = System.currentTimeMillis() + minutes * 60_000L, lengthMs = minutes * 60_000L)
             else -> SleepTimer.OFF
         }
         if (sleepTimer.endOfChapter) sleeping = scope.launch {
