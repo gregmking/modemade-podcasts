@@ -44,7 +44,7 @@ import javax.inject.Singleton
  * second file until SQLite folds them in, and every episode's show notes can take it past the
  * 25 MB Android allows, which stops the backup altogether.
  *
- * On a new phone Android puts the file back before Earnest first runs. [begin] notices, and
+ * On a new phone Android puts the file back before Podcasts first runs. [begin] notices, and
  * [RestoreLibraryWorker] reads the shows' feeds again and puts your place in them.
  */
 @Singleton

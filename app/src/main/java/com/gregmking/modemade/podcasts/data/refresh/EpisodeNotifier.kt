@@ -26,7 +26,7 @@ import javax.inject.Singleton
 
 /**
  * Posts clean, grouped notifications when shows the user opted into publish new episodes.
- * Off by default per show so Earnest stays quiet unless asked.
+ * Off by default per show so Podcasts stays quiet unless asked.
  */
 @Singleton
 class EpisodeNotifier @Inject constructor(
@@ -112,7 +112,7 @@ class EpisodeNotifier @Inject constructor(
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                 .setGroup(GROUP_KEY)
                 .addAction(R.drawable.ic_play_arrow_fill, context.getString(R.string.play), playIntent)
-                .addAction(R.drawable.ic_playlist_add, context.getString(R.string.up_next), queueIntent)
+                .addAction(R.drawable.ic_playlist_add, context.getString(R.string.add_to_queue), queueIntent)
                 .build()
             manager.notify(id, notification)
         }

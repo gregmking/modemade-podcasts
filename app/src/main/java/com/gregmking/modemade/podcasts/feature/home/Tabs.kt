@@ -43,10 +43,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.DateGroup
@@ -319,7 +318,7 @@ fun HistoryTab(
         head = TabHead(
             title = stringResource(R.string.tab_history),
             action = if (s == null || emptyHistory) null else HeaderAction(AppIcons.DeleteSweep, stringResource(R.string.clear_history),
-                line = stringResource(R.string.clear_history_line), tonal = true) { confirmClear = true },
+                line = stringResource(R.string.clear_history), tonal = true) { confirmClear = true },
         ),
         contentPadding = padding,
         onSettings = onSettings,
@@ -368,12 +367,13 @@ fun HistoryTab(
             episodes(s.played, stacks.of("played"), onOpenEpisode)
         }
     }
-    if (confirmClear) AlertDialog(
-        onDismissRequest = { confirmClear = false },
-        title = { Text(stringResource(R.string.clear_history_title)) },
-        text = { Text(stringResource(R.string.clear_history_message)) },
-        confirmButton = { TextButton(onClick = { confirmClear = false; vm.clear() }) { Text(stringResource(R.string.clear_history)) } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
+    if (confirmClear) AppDialog(
+        title = stringResource(R.string.clear_history_title),
+        message = stringResource(R.string.clear_history_message),
+        confirmLabel = stringResource(R.string.clear_history),
+        dismissLabel = stringResource(R.string.cancel),
+        onConfirm = { confirmClear = false; vm.clear() },
+        onDismiss = { confirmClear = false },
     )
 }
 
@@ -399,7 +399,7 @@ private fun emptyTab(@StringRes tab: Int, @StringRes title: Int, @StringRes mess
 @Composable
 private fun FilterEmpty() {
     Text(
-        stringResource(R.string.nothing_matches),
+        stringResource(R.string.no_matches),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp),

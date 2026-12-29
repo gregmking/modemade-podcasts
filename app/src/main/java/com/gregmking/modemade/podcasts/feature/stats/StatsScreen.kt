@@ -61,7 +61,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.listItem
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
@@ -117,7 +116,6 @@ internal fun StatsContent(
     onOpenShow: (Long) -> Unit,
     onRecap: (Int) -> Unit,
 ) {
-    val haptics = rememberHaptics()
     val layoutDirection = LocalLayoutDirection.current
 
     PlatformPage(stringResource(R.string.listening), null, large = true, onBack = onBack,

@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.data.network.FeedLogin
 import com.gregmking.modemade.podcasts.data.network.LoginRequired
@@ -33,7 +33,7 @@ class FeedLoginDialogTest {
     fun sendsWhatWasTypedAndKeepsThePasswordHidden() {
         val sent = mutableListOf<FeedLogin>()
         val space = ProtectionSpace("https://example.invalid/", "Members", true)
-        rule.setContent { EarnestTheme(ThemeMode.Light) { FeedLoginDialog(LoginRequired(space, false), {}) { sent += it } } }
+        rule.setContent { PodcastsTheme(ThemeMode.Light) { FeedLoginDialog(LoginRequired(space, false), {}) { sent += it } } }
         val fields = rule.onAllNodes(hasSetTextAction())
         rule.onNodeWithText("Sign in").assertIsNotEnabled()
         // A colon can't be part of a user name in this kind of sign-in.

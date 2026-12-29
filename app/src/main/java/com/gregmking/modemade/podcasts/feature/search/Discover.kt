@@ -42,8 +42,8 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
     LaunchedEffect(vm) { vm.ensureDiscovery() }
     Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (history.isNotEmpty()) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(stringResource(R.string.recent_queries), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.recent_queries), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 TextButton({ recent.edit().clear().apply(); history = emptyList() }) { Text(stringResource(R.string.clear)) }
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,7 +102,7 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
             TextButton(vm::loadCategories) { Text(stringResource(R.string.try_again)) }
         }
         if (categories.isNotEmpty()) {
-            Text(stringResource(R.string.categories), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.categories), Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { name ->
                     DiscoveryCategory(name, selected == name) { haptics.tick(); picked = true; vm.discover(name.takeUnless { it == selected }) }

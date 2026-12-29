@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +53,6 @@ fun ChapterRow(
     fallbackArtUrl: String? = null,
     progress: (() -> Float)? = null,
 ) {
-    val c = MaterialTheme.colorScheme
     val leading: (@Composable () -> Unit)? = if (showArtwork) null else {
         {
             Box(Modifier.widthIn(min = 24.dp), contentAlignment = Alignment.Center) {

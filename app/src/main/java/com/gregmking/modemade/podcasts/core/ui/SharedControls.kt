@@ -1,7 +1,6 @@
 package com.gregmking.modemade.podcasts.core.ui
 
 import androidx.compose.foundation.selection.selectable
-import com.gregmking.modemade.design.api.AppSwitch
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -124,38 +123,5 @@ internal fun SkinToggleAction(
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(20.dp), tint = ink)
         if (icon != null && !iconOnly) Spacer(Modifier.width(6.dp))
         if (!iconOnly) BasicText(label, style = tokens.typography.label.copy(color = ink))
-    }
-}
-
-@Composable
-internal fun SkinCheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) = AppSwitch(checked, onCheckedChange)
-
-/** Raised, round OS5 player/show toolbar control. Badge state stays distinct from click role. */
-@Composable
-internal fun SkinToolbarAction(
-    @DrawableRes icon: Int,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    checked: Boolean? = null,
-    onCheckedChange: ((Boolean) -> Unit)? = null,
-    symbol: UiSymbol? = null,
-) {
-    val c = Modemade.tokens.colors
-    val active = checked == true
-    val action = if (checked != null && onCheckedChange != null)
-        Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
-    else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-    Box(modifier.size(48.dp).alpha(if (enabled) 1f else .4f).clip(CircleShape)
-        .background(if (active) c.raised else c.surface)
-        .semantics {
-            contentDescription = label
-            if (checked != null && onCheckedChange == null) selected = checked
-        }.then(action), contentAlignment = Alignment.Center) {
-        if (symbol != null) AppSymbol(symbol, modifier = Modifier.size(22.dp))
-        else SkinGlyph(icon, modifier = Modifier.size(22.dp))
-        if (active) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp)
-            .background(c.accent, CircleShape))
     }
 }

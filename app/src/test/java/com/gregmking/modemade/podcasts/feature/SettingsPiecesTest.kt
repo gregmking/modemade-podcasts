@@ -3,13 +3,8 @@ package com.gregmking.modemade.podcasts.feature
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
-import androidx.compose.material3.Button
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -17,14 +12,13 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.isDark
 import com.gregmking.modemade.podcasts.data.backup.TransferResult
 import com.gregmking.modemade.podcasts.feature.player.SpeedSheet
@@ -49,7 +43,7 @@ class SettingsPiecesTest {
 
     @Test fun `the speed sheet steps by a tenth, picks a preset and resets`() {
         val speeds = mutableListOf<Float>()
-        rule.setContent { EarnestTheme { SpeedSheet(1f, false, onSpeed = { speeds += it }, onTrimSilence = {}, onDismiss = {}) } }
+        rule.setContent { PodcastsTheme { SpeedSheet(1f, false, onSpeed = { speeds += it }, onTrimSilence = {}, onDismiss = {}) } }
         rule.onNodeWithText("Reset").assertIsNotEnabled()
         rule.onNodeWithContentDescription("Faster").performClick()
         rule.onNodeWithText("1.8").performClick()
@@ -60,7 +54,7 @@ class SettingsPiecesTest {
 
     @Test fun `trim silence in speed sheet exposes whole-row switch semantics`() {
         var trimmed = false
-        rule.setContent { EarnestTheme { SpeedSheet(1f, trimmed, onSpeed = {}, onTrimSilence = { trimmed = it }, onDismiss = {}) } }
+        rule.setContent { PodcastsTheme { SpeedSheet(1f, trimmed, onSpeed = {}, onTrimSilence = { trimmed = it }, onDismiss = {}) } }
         val row = rule.onNodeWithText("Trim silence")
         row.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
         row.assertIsOff()
@@ -70,7 +64,7 @@ class SettingsPiecesTest {
 
     @Test fun `the welcome offers both ways in`() {
         val chosen = mutableListOf<String>()
-        rule.setContent { EarnestTheme { WelcomeScreen(importing = false, onFindShow = { chosen += "find" }, onImport = { chosen += "import" }) } }
+        rule.setContent { PodcastsTheme { WelcomeScreen(importing = false, onFindShow = { chosen += "find" }, onImport = { chosen += "import" }) } }
         rule.onNodeWithText("Find a show").assertIsDisplayed().performClick()
         rule.onNodeWithText("Import from another app").assertIsDisplayed().performClick()
         assertEquals(listOf("find", "import"), chosen)
@@ -80,15 +74,15 @@ class SettingsPiecesTest {
         val snackbar = SnackbarHostState()
         rule.setContent {
             LaunchedEffect(Unit) { snackbar.showSnackbar("That file has no podcast feeds in it.") }
-            EarnestTheme { WelcomeScreen(importing = false, onFindShow = {}, onImport = {}, snackbar = snackbar) }
+            PodcastsTheme { WelcomeScreen(importing = false, onFindShow = {}, onImport = {}, snackbar = snackbar) }
         }
         rule.onNodeWithText("That file has no podcast feeds in it.").assertIsDisplayed()
     }
 
     @Test fun `an import that followed nothing only says what failed`() {
         val resources = ApplicationProvider.getApplicationContext<Application>().resources
-        assertEquals("3 shows couldn't be read", resources.message(TransferResult.Imported(followed = 0, failed = 3)))
-        assertEquals("Following 2 shows. 1 show couldn't be read", resources.message(TransferResult.Imported(followed = 2, failed = 1)))
+        assertEquals("3 shows couldn’t be read", resources.message(TransferResult.Imported(followed = 0, failed = 3)))
+        assertEquals("Following 2 shows. 1 show couldn’t be read", resources.message(TransferResult.Imported(followed = 2, failed = 1)))
     }
 
     @Test fun `a cover counts as dark by its average`() {

@@ -58,7 +58,7 @@ import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
+import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.authorIfNotTitle
@@ -213,7 +213,7 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
                     }
                 }
                 // Messages from here (Undo) show over the results; the app's own host is underneath them.
-                EarnestSnackbarHost(LocalSnackbarHostState.current, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp))
+                AppSnackbarHost(LocalSnackbarHostState.current, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp))
             }
     }
 
@@ -221,11 +221,11 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.addByUrl(url: String, busy: Boolean, onClick: () -> Unit) = item(key = "url") { AddByUrlRow(url,busy,onClick) }
+private fun LazyListScope.addByUrl(url: String, busy: Boolean, onClick: () -> Unit) = item(key = "url") { AddByUrlRow(url, busy, onClick) }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun AddByUrlRow(url:String,busy:Boolean,onClick:()->Unit) {
+internal fun AddByUrlRow(url: String, busy: Boolean, onClick: () -> Unit) {
     Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem, modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
         Row(
             Modifier.fillMaxWidth().clickable(enabled = !busy, onClick = onClick).heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),

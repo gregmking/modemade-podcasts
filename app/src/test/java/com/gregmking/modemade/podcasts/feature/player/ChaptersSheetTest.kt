@@ -17,7 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,7 +51,7 @@ class ChaptersSheetTest {
         // The moving bars never let the screen go idle, so time is moved by hand.
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            EarnestTheme { ChaptersSheet(list, position, 6_000_000, playing = true, onChapter = { tapped += it.title }, onDismiss = {}) }
+            PodcastsTheme { ChaptersSheet(list, position, 6_000_000, playing = true, onChapter = { tapped += it.title }, onDismiss = {}) }
         }
         fun play(ms: Int) = repeat(ms / 500) { rule.mainClock.advanceTimeBy(500); position += 500 }
         rule.mainClock.advanceTimeByFrame()

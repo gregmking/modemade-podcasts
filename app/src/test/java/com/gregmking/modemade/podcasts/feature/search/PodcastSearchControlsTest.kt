@@ -21,7 +21,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.BuildConfig
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.data.search.SearchResult
 import org.junit.Assert.*
@@ -46,7 +46,7 @@ class PodcastSearchControlsTest {
         var opens=0;var follows=0;var urls=0;var recent=0
         val show=SearchResult("https://example.invalid/tide.xml","Tidewater stories","Studio",null,"Science",15)
         rule.setContent {
-            EarnestTheme(ThemeMode.Light) {
+            PodcastsTheme(ThemeMode.Light) {
                 Column(Modifier.fillMaxWidth()) {
                     DiscoveryRecentQuery("ocean",{recent++})
                     DiscoveryCategory("Science",category.value,{category.value=!category.value})
@@ -77,7 +77,7 @@ class PodcastSearchControlsTest {
         val show=SearchResult("https://example.invalid/tide.xml","Tidewater stories","Studio",null,"Science",15)
         val second=SearchResult("https://example.invalid/field.xml","Field notes","Cove Studio",null,"History",22)
         rule.setContent {
-            EarnestTheme(mode) {
+            PodcastsTheme(mode) {
                 val fixture: @Composable () -> Unit = {
                     Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                         com.gregmking.modemade.design.api.AppText("Search podcasts",role=com.gregmking.modemade.design.api.TextRole.Display)

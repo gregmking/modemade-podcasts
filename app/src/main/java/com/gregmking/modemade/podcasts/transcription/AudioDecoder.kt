@@ -20,10 +20,18 @@ object AudioDecoder {
     /** Decodes [file], calling [onSamples] with each chunk and [onProgress] with 0 to 1. */
     suspend fun decode(file: File, onProgress: (Float) -> Unit, onSamples: suspend (FloatArray) -> Unit) {
         val extractor = MediaExtractor()
-        extractor.setDataSource(file.path)
+        try {
+            extractor.setDataSource(file.path)
+            decode(extractor, onProgress, onSamples)
+        } finally {
+            extractor.release()
+        }
+    }
+
+    private suspend fun decode(extractor: MediaExtractor, onProgress: (Float) -> Unit, onSamples: suspend (FloatArray) -> Unit) {
         val track = (0 until extractor.trackCount).firstOrNull {
             extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-        } ?: run { extractor.release(); throw IOException("No audio in the file") }
+        } ?: throw IOException("No audio in the file")
         extractor.selectTrack(track)
         val format = extractor.getTrackFormat(track)
         val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
@@ -86,7 +94,6 @@ object AudioDecoder {
         } finally {
             runCatching { codec.stop() }
             codec.release()
-            extractor.release()
         }
     }
 

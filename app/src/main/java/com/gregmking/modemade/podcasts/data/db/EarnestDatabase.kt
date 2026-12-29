@@ -15,7 +15,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Everything Earnest keeps about your shows: what you follow, their episodes, and what you've
+ * Everything Podcasts keeps about your shows: what you follow, their episodes, and what you've
  * played. Schemas are exported to app/schemas; each new version needs a migration from the last.
  */
 @Database(

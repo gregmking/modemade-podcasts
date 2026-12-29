@@ -17,7 +17,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
-/** How Earnest names itself to feeds and Podcast Index: the app and version, nothing about you. */
+/** How Podcasts names itself to feeds and Podcast Index: the app and version, nothing about you. */
 val UserAgent = "ModemadePodcasts/${BuildConfig.VERSION_NAME} (Android; +https://github.com/gregmking/modemade-podcasts)"
 
 @Module

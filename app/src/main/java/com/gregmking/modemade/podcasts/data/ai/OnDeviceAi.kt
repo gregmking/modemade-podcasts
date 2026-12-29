@@ -24,7 +24,7 @@ open class OnDeviceAi @Inject constructor() {
     private val model: GenerativeModel by lazy { Generation.getClient() }
     private val lock = Mutex()
 
-    /** True when Gemini Nano is ready on this phone. It isn't downloaded by Earnest: that's the system's call. */
+    /** True when Gemini Nano is ready on this phone. It isn't downloaded by Podcasts: that's the system's call. */
     open suspend fun available(): Boolean = try {
         model.checkStatus() == FeatureStatus.AVAILABLE
     } catch (e: CancellationException) {

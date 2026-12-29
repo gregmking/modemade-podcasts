@@ -45,7 +45,7 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
+import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -63,7 +63,7 @@ class WelcomeViewModel @Inject constructor(private val settings: SettingsReposit
 }
 
 /**
- * The first thing a new install shows: what Earnest is, then two ways in, searching for a show
+ * The first thing a new install shows: what Podcasts is, then two ways in, searching for a show
  * or bringing shows over from another app.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -127,7 +127,7 @@ fun WelcomeScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 16.dp),
                 )
             }
-            EarnestSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
+            AppSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
         }
     }
 }

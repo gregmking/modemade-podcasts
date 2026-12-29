@@ -9,7 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import com.google.android.gms.cast.MediaQueueItem
 
 /**
- * Converts Earnest [MediaItem]s for Google Cast receivers:
+ * Converts Podcasts [MediaItem]s for Google Cast receivers:
  * 1. Ensures Cast always receives a public HTTP(S) stream URL (even if local playback is using a
  *    downloaded `file://` copy), using [Args.REMOTE_URL].
  * 2. Guarantees a non-null MIME type, which [DefaultMediaItemConverter] requires.

@@ -9,11 +9,11 @@ import com.gregmking.modemade.design.api.ButtonKind
 
 /** Search actions keep the same callbacks; only the selected compile-time skin differs. */
 @Composable
-internal fun DiscoveryRecentQuery(term:String, onClick:()->Unit) {
-    AppButton(term,onClick,kind=ButtonKind.Secondary)
+internal fun DiscoveryRecentQuery(term: String, onClick: () -> Unit) {
+    AppButton(term, onClick, kind = ButtonKind.Secondary)
 }
 
 @Composable
-internal fun DiscoveryCategory(name:String, selected:Boolean, onClick:()->Unit) {
-    SkinToggleAction(name,selected,{onClick()},choice=true)
+internal fun DiscoveryCategory(name: String, selected: Boolean, onClick: () -> Unit) {
+    SkinToggleAction(name, selected, { onClick() }, choice = true)
 }

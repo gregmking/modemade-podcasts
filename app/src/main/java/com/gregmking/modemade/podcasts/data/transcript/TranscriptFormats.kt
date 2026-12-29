@@ -20,7 +20,7 @@ object TranscriptFormats {
     /** Best first: timed formats can follow along; JSON names speakers most reliably. */
     private val preference = listOf("application/json", "text/vtt", "application/x-subrip", "application/srt", "text/srt", "text/html", "text/plain")
 
-    /** How good a transcript of [type] is, lower being better; null for a type Earnest can't read. */
+    /** How good a transcript of [type] is, lower being better; null for a type Podcasts can't read. */
     fun rank(type: String?): Int? = preference.indexOf(normalize(type)).takeIf { it >= 0 }
 
     fun normalize(type: String?): String? = type?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }

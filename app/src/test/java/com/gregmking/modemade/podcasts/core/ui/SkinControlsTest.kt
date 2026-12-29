@@ -20,7 +20,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.feature.search.DiscoveryCategory
 import org.junit.Assert.assertEquals
@@ -43,7 +43,7 @@ class SkinControlsTest {
         var open by mutableStateOf(true)
         var confirmed = 0
         rule.setContent {
-            EarnestTheme(ThemeMode.Dark) {
+            PodcastsTheme(ThemeMode.Dark) {
                 if (open) AlertDialog(
                     onDismissRequest = { open = false },
                     title = { Text("Remove download?") },
@@ -65,7 +65,7 @@ class SkinControlsTest {
     fun buttonsKeepTheirStateAndSize() {
         var taps = 0
         rule.setContent {
-            EarnestTheme(ThemeMode.Light) {
+            PodcastsTheme(ThemeMode.Light) {
                 Column {
                     Button({ taps++ }) { Text("Go") }
                     FilledTonalButton({ taps++ }, enabled = false) { Text("Wait") }
@@ -82,7 +82,7 @@ class SkinControlsTest {
     @Test
     fun oneOfSeveralIsAnnouncedAsAChoice() {
         assumeTrue(BuildConfig.FLAVOR == "nothing")
-        rule.setContent { EarnestTheme(ThemeMode.Light) { DiscoveryCategory("Science", true) {} } }
+        rule.setContent { PodcastsTheme(ThemeMode.Light) { DiscoveryCategory("Science", true) {} } }
         rule.onNodeWithText("Science").assertIsSelected()
             .assert(SemanticsMatcher("radio button") { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton })
     }

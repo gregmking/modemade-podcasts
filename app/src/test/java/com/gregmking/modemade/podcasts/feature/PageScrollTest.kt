@@ -31,7 +31,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.NowPlaying
@@ -84,7 +84,7 @@ class PageScrollTest {
             shows, ListenPatterns.of(emptyList(), java.time.ZoneOffset.UTC), newShows = 0, range = StatsRange(0, Long.MAX_VALUE),
         )
         rule.setContent {
-            EarnestTheme(ThemeMode.Dark) { StatsContent(StatsPeriod.AllTime, summary, emptyList(), PaddingValues(), {}, {}, {}, {}) }
+            PodcastsTheme(ThemeMode.Dark) { StatsContent(StatsPeriod.AllTime, summary, emptyList(), PaddingValues(), {}, {}, {}, {}) }
         }
         fun capture(edge: String) {
             val path = File("build/podcast-renders", "${BuildConfig.FLAVOR}-stats-$edge.png")
@@ -121,7 +121,7 @@ class PageScrollTest {
             setPlayed = { _, _ -> }, openShow = {}, positionOf = { null }, unfollow = {},
         )
         rule.setContent {
-            if (mounted) EarnestTheme {
+            if (mounted) PodcastsTheme {
                 CompositionLocalProvider(
                     LocalPlayerActions provides actions, LocalNowPlaying provides NowPlaying(null, playing = false),
                     LocalSnackbarHostState provides remember { SnackbarHostState() }, content = content,

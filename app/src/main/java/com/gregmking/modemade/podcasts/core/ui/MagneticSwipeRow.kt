@@ -326,7 +326,7 @@ fun MagneticSwipeRow(
                         snapSpring.snapTo(0f)
                         settleOffset.snapTo(currentShown)
                         if (commit && !detached) haptics.detach()
-                        if (commit && action?.removes == false) {
+                        if (commit && action != null && !action.removes) {
                             // Act, then spring home with the fling's speed, like a released switch.
                             action.onSwipe()
                             detached = false

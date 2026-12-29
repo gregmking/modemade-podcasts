@@ -7,7 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
+import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
 import androidx.compose.material3.SnackbarDefaults
 import android.app.Application
 import androidx.compose.material3.LocalContentColor
@@ -42,7 +42,7 @@ class NothingAppearanceTest {
         var base = Color.Transparent
         var artwork = Color.Transparent
         rule.setContent {
-            EarnestTheme(ThemeMode.Light) {
+            PodcastsTheme(ThemeMode.Light) {
                 base = Modemade.tokens.colors.accent
                 CoverTheme(seed = 0xff00aa00.toInt()) { artwork = Modemade.tokens.colors.accent }
             }
@@ -64,7 +64,7 @@ class NothingAppearanceTest {
         var mode by mutableStateOf(ThemeMode.Light)
         var ratio = 0.0
         rule.setContent {
-            EarnestTheme(mode) {
+            PodcastsTheme(mode) {
                 ratio = ColorUtils.calculateContrast(LocalContentColor.current.toArgb(), MaterialTheme.colorScheme.page.toArgb())
             }
         }
@@ -78,8 +78,8 @@ class NothingAppearanceTest {
         val state = SnackbarHostState()
         var result: SnackbarResult? = null
         rule.setContent {
-            EarnestTheme(ThemeMode.Dark) {
-                EarnestSnackbarHost(state)
+            PodcastsTheme(ThemeMode.Dark) {
+                AppSnackbarHost(state)
                 LaunchedEffect(state) { result = state.showSnackbar("Removed", actionLabel = "Undo") }
             }
         }
@@ -92,8 +92,8 @@ class NothingAppearanceTest {
         val state = SnackbarHostState()
         var result: SnackbarResult? = null
         rule.setContent {
-            EarnestTheme(ThemeMode.Dark) {
-                EarnestSnackbarHost(state)
+            PodcastsTheme(ThemeMode.Dark) {
+                AppSnackbarHost(state)
                 LaunchedEffect(state) { result = state.showSnackbar("Removed", actionLabel = "Undo") }
             }
         }
@@ -108,7 +108,7 @@ class NothingAppearanceTest {
         var wallpaper by mutableStateOf(false)
         var ratio = 0.0
         rule.setContent {
-            EarnestTheme(mode, nothingWallpaperColors = wallpaper) {
+            PodcastsTheme(mode, nothingWallpaperColors = wallpaper) {
                 ratio = ColorUtils.calculateContrast(
                     SnackbarDefaults.actionContentColor.toArgb(), SnackbarDefaults.color.toArgb(),
                 )
@@ -125,7 +125,7 @@ class NothingAppearanceTest {
         var mode by mutableStateOf(ThemeMode.Light)
         var ratio = 0.0
         rule.setContent {
-            EarnestTheme(mode) {
+            PodcastsTheme(mode) {
                 val c = MaterialTheme.colorScheme
                 ratio = ColorUtils.calculateContrast(c.onSecondaryContainer.toArgb(), c.secondaryContainer.toArgb())
             }

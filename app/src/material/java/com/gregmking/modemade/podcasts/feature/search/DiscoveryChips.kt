@@ -7,11 +7,11 @@ import androidx.compose.runtime.*
 
 /** Search actions keep the same callbacks; only the selected compile-time skin differs. */
 @Composable
-internal fun DiscoveryRecentQuery(term:String, onClick:()->Unit) {
-    AssistChip(onClick,{Text(term)})
+internal fun DiscoveryRecentQuery(term: String, onClick: () -> Unit) {
+    AssistChip(onClick, { Text(term) })
 }
 
 @Composable
-internal fun DiscoveryCategory(name:String, selected:Boolean, onClick:()->Unit) {
-    FilterChip(selected,onClick,{Text(name)})
+internal fun DiscoveryCategory(name: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(selected, onClick, { Text(name) })
 }

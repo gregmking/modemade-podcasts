@@ -8,7 +8,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * A show Earnest knows about: one you follow, or one you opened from search to look at. Its
+ * A show Podcasts knows about: one you follow, or one you opened from search to look at. Its
  * details come from its feed and are replaced on each refresh.
  */
 @Entity(tableName = "shows", indices = [Index(value = ["feedUrl"], unique = true)])

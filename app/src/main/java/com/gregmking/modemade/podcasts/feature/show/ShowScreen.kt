@@ -63,7 +63,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -98,6 +97,7 @@ import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
+import com.gregmking.modemade.podcasts.core.ui.notice
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.authorIfNotTitle
 import com.gregmking.modemade.podcasts.core.ui.count
@@ -207,15 +207,9 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
         if (granted) {
             haptics.toggle(true)
             vm.setNotifyNew(true)
-            scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar(resources.getString(R.string.notifications_enabled, s.title), duration = SnackbarDuration.Short)
-            }
+            scope.launch { snackbar.notice(resources.getString(R.string.notifications_enabled, s.title)) }
         } else {
-            scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar(resources.getString(R.string.notifications_permission_denied), duration = SnackbarDuration.Short)
-            }
+            scope.launch { snackbar.notice(resources.getString(R.string.notifications_permission_denied)) }
         }
     }
 
@@ -263,28 +257,22 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 if (searching) {
                     if (searchField.text.isNotEmpty()) PlatformShowAction(UiSymbol.Close, stringResource(R.string.clear), pictureUrl) { searchField.clearText() }
                 } else if (state != null && show != null) Box {
-    val notifyChange: (Boolean) -> Unit = { enable ->
-        if (!enable) {
-            haptics.toggle(false)
-            vm.setNotifyNew(false)
-            scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar(resources.getString(R.string.notifications_disabled, show.title), duration = SnackbarDuration.Short)
-            }
-        } else {
-            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                haptics.toggle(true)
-                vm.setNotifyNew(true)
-                scope.launch {
-                    snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(resources.getString(R.string.notifications_enabled, show.title), duration = SnackbarDuration.Short)
-                }
-            } else {
-                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-    }
+                    val notifyChange: (Boolean) -> Unit = { enable ->
+                        if (!enable) {
+                            haptics.toggle(false)
+                            vm.setNotifyNew(false)
+                            scope.launch { snackbar.notice(resources.getString(R.string.notifications_disabled, show.title)) }
+                        } else {
+                            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                haptics.toggle(true)
+                                vm.setNotifyNew(true)
+                                scope.launch { snackbar.notice(resources.getString(R.string.notifications_enabled, show.title)) }
+                            } else {
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        }
+                    }
                     PlatformShowAction(UiSymbol.More, stringResource(R.string.more_options), pictureUrl) { menuOpen = true }
                     val autoOn = state.autoDownloadEffective && !show.autoDownloadPaused
                     GroupedMenu(

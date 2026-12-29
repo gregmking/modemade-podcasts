@@ -85,7 +85,9 @@ private fun currentOutput(context: Context, player: Player?): Output {
     val device = audio.getAudioDevicesForAttributes(music).firstOrNull() ?: return Output(null, R.string.output_this_phone, false)
     return when (device.type) {
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> Output(null, R.string.output_this_phone, false)
-        AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET ->
+        // A headphone jack goes by the phone's own name.
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> Output(null, R.string.output_headphones, true)
+        AudioDeviceInfo.TYPE_USB_HEADSET ->
             Output(outputName(device.productName), R.string.output_headphones, true)
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER, AudioDeviceInfo.TYPE_HEARING_AID ->
             Output(outputName(device.productName), R.string.output_bluetooth, true)

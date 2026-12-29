@@ -28,7 +28,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.gregmking.modemade.podcasts.core.design.EarnestTheme
+import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.ui.ConnectedButton
 import com.gregmking.modemade.podcasts.core.ui.ConnectedButtons
@@ -76,7 +76,7 @@ class ExpressiveUiTest {
     @Test fun largeTextRtlActionsRemainReachable() {
         var tapped = false
         rule.setContent {
-            EarnestTheme(ThemeMode.Light) {
+            PodcastsTheme(ThemeMode.Light) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(LocalDensity.current.density, 2f),
                     LocalLayoutDirection provides LayoutDirection.Rtl,
@@ -103,7 +103,7 @@ class ExpressiveUiTest {
         var status by mutableStateOf(DownloadStatus.WaitingForUnmetered)
         var cancelled = false
         rule.setContent {
-            EarnestTheme {
+            PodcastsTheme {
                 Box(Modifier.systemBarsPadding().width(320.dp)) {
                     DownloadingRow(ActiveDownloadItem(EpisodeWithShow(ep, "Harbor Radio", null),
                         DownloadTask("fixture", status, 0.5f)), 0, 1,
@@ -111,7 +111,7 @@ class ExpressiveUiTest {
                 }
             }
         }
-        rule.onNodeWithText("Waiting for an unmetered connection").assertIsDisplayed()
+        rule.onNodeWithText("Waiting for Wi-Fi").assertIsDisplayed()
         rule.runOnIdle { status = DownloadStatus.Failed }
         rule.onNodeWithText("Try again").performClick()
         rule.onNodeWithContentDescription("Cancel download").performClick()
@@ -121,7 +121,7 @@ class ExpressiveUiTest {
     @Test fun screenshotReturnsToLightPaletteAfterThemeChange() {
         var mode by mutableStateOf(ThemeMode.Light)
         rule.setContent {
-            EarnestTheme(mode) {
+            PodcastsTheme(mode) {
                 Box(Modifier.systemBarsPadding()) {
                     Surface(Modifier.width(320.dp).testTag("sample")) {
                         ConnectedButtons(ConnectedButton(R.drawable.ic_play_arrow_fill, "Play") {}, null)
@@ -140,7 +140,7 @@ class ExpressiveUiTest {
     @Test fun usernameValidationAndPasswordIme() {
         val request = LoginRequired(ProtectionSpace("https://example.org", "Test", true), false)
         var submitted = false
-        rule.setContent { EarnestTheme { FeedLoginDialog(request, {}) { submitted = true } } }
+        rule.setContent { PodcastsTheme { FeedLoginDialog(request, {}) { submitted = true } } }
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[0].performTextInput("bad:name")
         rule.onNodeWithText("Sign in").assertIsNotEnabled()
@@ -153,7 +153,7 @@ class ExpressiveUiTest {
 
     @Test fun timerAnnouncementChangesOnlyWhenDeadlineMoves() {
         var deadline by mutableLongStateOf(System.currentTimeMillis() + 600000L)
-        rule.setContent { EarnestTheme { Box(Modifier.size(48.dp).sleepAnnouncement(SleepState(SleepTimer(endsAt = deadline), null, null, true))) } }
+        rule.setContent { PodcastsTheme { Box(Modifier.size(48.dp).sleepAnnouncement(SleepState(SleepTimer(endsAt = deadline), null, null, true))) } }
         fun announcement() = rule.onNode(hasContentDescription("Stops at", substring = true))
             .fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
         val initial = announcement()
@@ -167,7 +167,7 @@ class ExpressiveUiTest {
         val lines = List(60) { i -> TranscriptLineEntity(1, i, i * 5000L, null, null, "Section $i") }
         val state = TranscriptState.Ready(StoredTranscript(TranscriptEntity(1, "show", true, createdAt = 0), lines))
         rule.setContent {
-            EarnestTheme {
+            PodcastsTheme {
                 Surface(Modifier.fillMaxSize().systemBarsPadding()) {
                     TranscriptView(state, { 0L }, {}, {}, {}, {}, searchOpen = true)
                 }
@@ -179,7 +179,7 @@ class ExpressiveUiTest {
         rule.onNode(hasText("Section 55") and !hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithContentDescription("Clear").performClick()
         rule.onNodeWithText("Section 30").assertIsDisplayed()
-        rule.onNodeWithText("Current line").performClick()
+        rule.onNodeWithText("Go to current line").performClick()
         rule.onNodeWithText("Section 0").assertIsDisplayed()
     }
 
@@ -189,7 +189,7 @@ class ExpressiveUiTest {
         }
         val state = TranscriptState.Ready(StoredTranscript(TranscriptEntity(1, "show", true, createdAt = 0), lines))
         rule.setContent {
-            EarnestTheme(ThemeMode.Dark) {
+            PodcastsTheme(ThemeMode.Dark) {
                 Surface(Modifier.fillMaxSize().systemBarsPadding()) {
                     TranscriptView(state, { 0L }, {}, {}, {}, {}, searchOpen = true)
                 }

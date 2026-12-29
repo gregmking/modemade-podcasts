@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Some shows still publish their feed, audio or artwork at plain http addresses only. HttpsFirst
-     tries https for each of them first; what's left may load unencrypted. The services Earnest
+     tries https for each of them first; what's left may load unencrypted. The services Podcasts
      itself uses always have to be encrypted, and so do private feeds' passwords (FeedAuth). -->
 <network-security-config xmlns:tools="http://schemas.android.com/tools">
     <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration" />

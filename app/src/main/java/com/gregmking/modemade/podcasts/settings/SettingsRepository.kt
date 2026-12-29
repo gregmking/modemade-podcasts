@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 @Singleton
 class SettingsRepository @Inject constructor(
     private val store: DataStore<Preferences>,
-    @param:ApplicationScope scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    @ApplicationScope scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     /**
      * Everything Settings shows, read once when the app starts and kept up to date, so the screen
@@ -192,7 +192,7 @@ class SettingsRepository @Inject constructor(
     private fun Preferences.queueIds() = this[QUEUE].orEmpty().split(',').mapNotNull { it.toLongOrNull() }
 
     private fun Preferences.pickedIds(): Set<Long> {
-        // Before Earnest recorded the distinction, preserve later entries rather than dropping them.
+        // Before Podcasts recorded the distinction, preserve later entries rather than dropping them.
         val picked = this[QUEUE_PICKED] ?: return queueIds().toSet().minus(setOfNotNull(this[LAST_EPISODE]))
         return picked.split(',').mapNotNullTo(HashSet()) { it.toLongOrNull() }
     }

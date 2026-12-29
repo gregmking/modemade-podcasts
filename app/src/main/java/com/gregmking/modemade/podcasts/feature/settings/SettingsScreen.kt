@@ -53,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -177,7 +176,7 @@ fun SettingsScreen(
             )
         }
 
-        group(R.string.settings_downloads)
+        group(R.string.downloads)
         item {
             SettingRow(
                 icon = AppIcons.Download, title = stringResource(R.string.auto_download),
@@ -208,15 +207,13 @@ fun SettingsScreen(
             val rows = if (installed.isEmpty()) 1 else 2
             Column {
                 SettingRow(
-                    icon = AppIcons.Download, title = stringResource(R.string.kept_audio),
-                    subtitle = if (kept > 0) stringResource(R.string.kept_audio_summary, Formatter.formatShortFileSize(context, kept)) else stringResource(R.string.kept_audio_none),
+                    icon = AppIcons.Download, title = stringResource(R.string.remove_all_downloads),
+                    subtitle = if (kept > 0) Formatter.formatShortFileSize(context, kept) else stringResource(R.string.kept_audio_none),
                     index = 0, count = rows, onClick = { confirmClearAudio = true }.takeIf { kept > 0 },
                 )
                 if (installed.isNotEmpty()) SettingRow(
-                    icon = AppIcons.Delete, title = stringResource(R.string.remove_speech_model),
-                    subtitle = speechSize.takeIf { it > 0 }?.let {
-                        stringResource(R.string.remove_speech_model_summary, Formatter.formatShortFileSize(context, it))
-                    },
+                    icon = AppIcons.Delete, title = stringResource(R.string.remove_speech_models),
+                    subtitle = speechSize.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
                     index = 1, count = rows, onClick = vm::removeSpeechModels,
                 )
             }
@@ -270,7 +267,7 @@ fun SettingsScreen(
     }
     if (confirmClearAudio) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
-        stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
+        stringResource(R.string.remove_all_downloads), stringResource(R.string.cancel),
         onConfirm = { confirmClearAudio = false; vm.clearKeptAudio() }, onDismiss = { confirmClearAudio = false },
     )
 }
@@ -309,7 +306,6 @@ private fun OptionsRow(
     /** What TalkBack reads for each option, where its label alone isn't enough ("10"). */
     descriptions: List<String>? = null,
 ) {
-    val haptics = rememberHaptics()
     Surface(shape = segmentShape(index, count), color = MaterialTheme.colorScheme.listItem, modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LeadingGap)) {
@@ -347,83 +343,62 @@ private val Libraries = listOf(
     "Apache Commons Compress" to "Apache License 2.0",
     "Kotlin, kotlinx.coroutines, kotlinx.serialization" to "Apache License 2.0",
     "Dagger and Hilt" to "Apache License 2.0",
-    "Material Symbols" to "Apache License 2.0",
     "Google Sans Flex" to "SIL Open Font License 1.1",
 )
 
 /** Settings › Open-source licenses: what's bundled, then each license's full text. */
 @Composable
 fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
-    var open by rememberSaveable { mutableStateOf<License?>(null) }
-    var openSkin by rememberSaveable { mutableStateOf<Int?>(null) }
-    val skinTitles = remember { skinLicenseTitles() }
+    val context = LocalContext.current
+    val texts = remember(context) {
+        License.entries.map { LicenseText(it.title) { rewrapped(context.resources.openRawResource(it.text).bufferedReader().use { file -> file.readText() }) } } +
+            skinLicenseTitles().mapIndexed { i, title -> LicenseText(title) { skinLicenseText(context, i) } }
+    }
+    var open by rememberSaveable { mutableStateOf<Int?>(null) }
     SubScreen(stringResource(R.string.licenses), contentPadding, onBack) {
         val libraries = Libraries + SkinLibraries
         itemsIndexed(libraries) { i, (name, license) ->
             SettingRow(icon = null, title = name, subtitle = license, index = i, count = libraries.size, onClick = null)
         }
         group(R.string.license_texts)
-        License.entries.forEachIndexed { i, license ->
-            item(key = license.name) {
-                val expanded = open == license
-                val rotation by animateFloatAsState(if (expanded) 180f else 0f, Motion.component(), label = "license-chevron")
-                SettingRow(
-                    icon = null, title = license.title, subtitle = null,
-                    index = i, count = License.entries.size + skinTitles.size,
-                    onClick = { openSkin = null; open = if (expanded) null else license },
-                    trailing = {
-                        Icon(
-                            painterResource(AppIcons.KeyboardArrowDown),
-                            contentDescription = stringResource(if (expanded) R.string.hide else R.string.show),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.rotate(rotation),
-                        )
-                    },
+        itemsIndexed(texts, key = { i, _ -> "license-$i" }) { i, license ->
+            val expanded = open == i
+            val rotation by animateFloatAsState(if (expanded) 180f else 0f, Motion.component(), label = "license-chevron")
+            SettingRow(
+                icon = null, title = license.title, subtitle = null, index = i, count = texts.size,
+                onClick = { open = if (expanded) null else i },
+                trailing = {
+                    Icon(
+                        painterResource(AppIcons.KeyboardArrowDown),
+                        contentDescription = stringResource(if (expanded) R.string.hide else R.string.show),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.rotate(rotation),
+                    )
+                },
+            )
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(Motion.surface()) + fadeIn(Motion.fade()),
+                exit = shrinkVertically(Motion.surface()) + fadeOut(Motion.fade()),
+            ) {
+                val text by produceState("", license) { value = withContext(Dispatchers.IO) { license.read() } }
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 )
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandVertically(Motion.surface()) + fadeIn(Motion.fade()),
-                    exit = shrinkVertically(Motion.surface()) + fadeOut(Motion.fade()),
-                ) {
-                    LicenseText(license)
-                }
-            }
-        }
-        skinTitles.forEachIndexed { i, title ->
-            item(key = "skin-license-$i") {
-                val expanded = openSkin == i
-                SettingRow(icon = null, title = title, subtitle = null,
-                    index = License.entries.size + i, count = License.entries.size + skinTitles.size,
-                    onClick = { open = null; openSkin = if (expanded) null else i })
-                if (expanded) {
-                    val context = LocalContext.current
-                    val text by produceState("", i) { value = withContext(Dispatchers.IO) { skinLicenseText(context, i) } }
-                    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp))
-                }
             }
         }
     }
 }
 
-@Composable
-private fun LicenseText(license: License) {
-    val resources = LocalResources.current
-    val text by produceState("", license) {
-        value = withContext(Dispatchers.IO) {
-            // The files wrap lines at 80 columns; rewrap each paragraph to the screen instead.
-            resources.openRawResource(license.text).bufferedReader().use { it.readText() }
-                .split(Regex("\\n\\s*\\n"))
-                .joinToString("\n\n") { paragraph -> paragraph.lines().joinToString(" ") { it.trim() }.trim() }
-        }
-    }
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-    )
-}
+/** A license's name, and a way to read its full text, which touches the disk. */
+private class LicenseText(val title: String, val read: () -> String)
+
+/** The files wrap lines at 80 columns; each paragraph is wrapped to the screen instead. */
+private fun rewrapped(text: String): String = text.split(Regex("\\n\\s*\\n"))
+    .joinToString("\n\n") { paragraph -> paragraph.lines().joinToString(" ") { it.trim() }.trim() }
 
 /** A settings page: its name, then its rows. */
 @Composable
