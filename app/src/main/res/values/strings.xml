@@ -368,7 +368,7 @@
     <string name="downloading">Downloading</string>
     <string name="cancel_download">Cancel download</string>
     <string name="remove_download">Remove download</string>
-    <!-- After "Waiting for an unmetered connection": downloads over mobile data this once. -->
+    <!-- After "Waiting for Wi-Fi": downloads over mobile data this once. -->
     <string name="download_now">Download now</string>
     <!-- The name of the notification category for downloads, in the system's settings. -->
     <string name="downloading_channel">Downloading episodes</string>
