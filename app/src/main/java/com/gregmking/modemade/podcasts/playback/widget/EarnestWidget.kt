@@ -227,7 +227,7 @@ class EarnestWidget : AppWidgetProvider() {
             val position = (state.positionMs + if (state.playing) now - state.at else 0L).coerceIn(0L, state.durationMs.coerceAtLeast(0L))
             val left = if (timed) state.durationMs - position else 0L
 
-            val title = state.title ?: context.getString(R.string.app_name)
+            val title = state.title ?: context.getString(R.string.launcher_name)
             text(R.id.widget_title, title)
             text(R.id.widget_subtitle, empty ?: state.show)
             text(R.id.widget_now, state.chapter?.takeIf { state.title != null } ?: title)

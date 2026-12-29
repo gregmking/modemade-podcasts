@@ -63,6 +63,8 @@ Search sits in a bar over the tabs, or beside them in the dock, as `Modemade.dec
 
 The progress bar's loudness comes from `LevelProcessor`, which reads the audio the player has already decoded and passes it on unchanged. The readings stay in memory for the last few episodes, are never saved or sent, and need no permission.
 
+The Glyph Matrix on the back of a Nothing Phone (3) can show the sleep timer, or how long is left. It is only in a Nothing build made with Nothing's own kit, which isn't in this repository; `modemade-ui/docs/glyph-matrix.md` has the steps. That build asks for one more permission, the phone maker's own for the lights. Nothing leaves the phone.
+
 ## Porting and behavior
 
 Port verified, MIT-licensed app logic and tests from the pinned Earnest v1.4.4 reference (commit 912af6a6726570c2b9c0cd25814bc62f30ea5088), preserving notices and reporting behavior differences. New repository history and app identity are intentional; do not copy old repo history, local state, private signing configuration or keys. Public, license-reviewed runtime assets are explicitly listed in NOTICE.md. The old app remains independently maintained. The complete source port preserves the original feature implementations and regression tests. Skin-specific presentation improvements must share the same data, media session and actions. See [feature parity roadmap](feature-parity.md), [backup bounds and stable queue restoration](backup-restore-bounds.md), and [OPML import bounds](opml-import-bounds.md).

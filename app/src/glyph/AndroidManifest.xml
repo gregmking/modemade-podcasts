@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in a Nothing build that has Nothing's Glyph Matrix kit. See modemade-ui/docs/glyph-matrix.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
+    <application>
+        <!-- Bound by the phone's Glyph settings. It takes no input and only shows how long is left. -->
+        <service android:name="com.gregmking.modemade.podcasts.playback.PlayerToy" android:exported="true">
+            <intent-filter>
+                <action android:name="com.nothing.glyph.TOY" />
+            </intent-filter>
+            <meta-data android:name="com.nothing.glyph.toy.name" android:resource="@string/glyph_toy" />
+            <meta-data android:name="com.nothing.glyph.toy.image" android:resource="@drawable/glyph_toy" />
+            <meta-data android:name="com.nothing.glyph.toy.summary" android:resource="@string/glyph_toy_about" />
+            <meta-data android:name="com.nothing.glyph.toy.aod_support" android:value="1" />
+        </service>
+    </application>
+</manifest>
