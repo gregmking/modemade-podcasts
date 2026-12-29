@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.show
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppPageTop
 import com.gregmking.modemade.design.api.AppPanel
 import com.gregmking.modemade.design.api.AppText
@@ -311,7 +312,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
         if (current == null || show == null) {
             Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = if (current == null) Alignment.Center else Alignment.TopCenter) {
                 if (current == null) LoadingIndicator()
-                else EmptyState(stringResource(R.string.show_missing_title), stringResource(R.string.show_missing_message))
+                else EmptyState(stringResource(R.string.show_missing_title), stringResource(R.string.show_missing_message), scene = EmptyScene.Shows)
             }
             return@AppPageTop
         }

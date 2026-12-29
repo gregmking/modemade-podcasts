@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The strong color of the app's icon, for drawings inside the app. -->
-    <color name="app_mark">#5DBB7B</color>
+    <color name="app_mark">#3FB173</color>
 </resources>

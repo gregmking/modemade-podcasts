@@ -1,13 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same microphone, in flat white with one red part. -->
+<!-- A microphone under two arcs, with a red light that says it is on air. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="0.84" android:scaleY="0.84" android:pivotX="54" android:pivotY="54">
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M41,38a13,13 0,0 1,26 0v14a13,13 0,0 1,-26 0zM49,38a5,5 0,1 0,10 0a5,5 0,1 0,-10 0z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M31,51h6.5a16.5,16.5 0,0 0,33 0H77a23,23 0,0 1,-19.7 22.7V82h-6.6v-8.3A23,23 0,0 1,31 51z" />
-        <path android:fillColor="#E3262E" android:pathData="M49,38a5,5 0,1 0,10 0a5,5 0,1 0,-10 0z" />
-    </group>
+    <path
+        android:strokeColor="#29FFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M54,20a34,34 0,1 0,0.01 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="44"
+                android:centerY="38"
+                android:gradientRadius="48">
+                <item android:offset="0" android:color="#FF2D2D2D" />
+                <item android:offset="1" android:color="#FF141414" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:strokeColor="#42FFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M31.5,65 A25,25 0,1 1,76.5 65" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:pathData="M38.5,60 A17.5,17.5 0,1 1,69.5 60" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,42a4.8,4.8 0,0 1,4.8 4.8v7.4a4.8,4.8 0,0 1,-9.6 0v-7.4A4.8,4.8 0,0 1,54 42z M52.2,58h3.6v8h-3.6z M46.2,65.5h15.6a2.2,2.2 0,0 1,0 4.4h-15.6a2.2,2.2 0,0 1,0 -4.4z" />
+    <path
+        android:fillColor="#E3262E"
+        android:pathData="M73,30.4a4.6,4.6 0,1 0,0.01 0z" />
 </vector>

@@ -6,6 +6,7 @@ import com.gregmking.modemade.podcasts.core.design.ShowSide
 import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
+import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppDialog
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
@@ -302,7 +303,7 @@ fun EpisodeScreen(
         actions = toolbarActions) {
         val e = item
         if (e == null && missing) {
-            EmptyState(stringResource(R.string.episode_missing_title), stringResource(R.string.episode_missing_message))
+            EmptyState(stringResource(R.string.episode_missing_title), stringResource(R.string.episode_missing_message), scene = EmptyScene.Shows)
             return@PlatformPage
         }
         if (e == null) {

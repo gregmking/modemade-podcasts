@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.AppEmptyPage
+import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppPageTop
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.LocalPageTop
@@ -106,8 +107,8 @@ internal fun TabScaffold(
 
 /** A page with nothing in it yet: a short explanation, and the way to fill it. */
 @Composable
-fun EmptyState(title: String, message: String, action: HeaderAction? = null) {
+fun EmptyState(title: String, message: String, action: HeaderAction? = null, scene: EmptyScene = EmptyScene.Queue) {
     val haptics = rememberHaptics()
     AppEmptyPage(title, message, action?.let { LabeledAction(it.label, { haptics.press(); it.onClick() }, it.enabled) },
-        Modifier.padding(top = 24.dp))
+        scene, Modifier.padding(top = 24.dp))
 }
