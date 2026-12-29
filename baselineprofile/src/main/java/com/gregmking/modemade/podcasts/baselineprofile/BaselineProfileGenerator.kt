@@ -64,13 +64,13 @@ class BaselineProfileGenerator {
         // A field with these words, or an icon that goes by them, depending on the skin.
         expect(tap(By.text("Search podcasts"), timeout = 2_000) || tap(By.desc("Search podcasts"))) { "Search didn't open" }
         expect(enterText(FEED)) { "The search field didn't take the address" }
-        if (!tap(By.text("Add this feed"), timeout = 10_000)) return backToTabs()
+        expect(tap(By.text("Add this feed"), timeout = 10_000)) { "The feed address wasn't offered" }
         // The show's page, once its feed is read.
         device.wait(Until.hasObject(By.text(Pattern.compile("Follow|Following"))), 30_000)
         tap(By.text("Follow"), timeout = 0)
         device.waitForIdle()
         flingList()
-        tap(By.descStartsWith("Play"))
+        expect(tap(By.descStartsWith("Play"))) { "The show has nothing to play" }
         device.wait(Until.hasObject(By.desc("Pause")), 15_000)
         backToTabs()
     }
@@ -100,20 +100,19 @@ class BaselineProfileGenerator {
 
     /** Opens Now Playing from the mini player, and its speed sheet. */
     private fun MacrobenchmarkScope.nowPlaying() {
-        // The mini player's pause button; tapping beside it opens Now Playing.
-        val pause = device.wait(Until.findObject(By.desc(Pattern.compile("Pause|Resume"))), 5_000) ?: return
-        try {
-            pause.parent?.click() ?: return
-        } catch (_: StaleObjectException) {
-            return
-        }
-        if (!device.wait(Until.hasObject(By.desc("Close player")), 5_000)) return backToTabs()
+        // Shows always has the mini player; New hides it while its top card offers the same episode.
+        expect(tap(By.text("Shows"))) { "The Shows tab isn't there" }
+        device.waitForIdle()
+        // Its play button is at the end; the rest of it opens Now Playing.
+        expect(device.wait(Until.hasObject(By.desc(Pattern.compile("Pause|Play"))), 5_000)) { "The mini player isn't showing" }
+        val row = device.findObject(By.desc(Pattern.compile("Pause|Play"))).visibleCenter.y
+        device.click(device.displayWidth / 3, row)
+        expect(device.wait(Until.hasObject(By.desc("Close player")), 5_000)) { "Now Playing didn't open" }
         Thread.sleep(1_500) // a few seek bar and time updates
-        if (tap(By.textEndsWith("×"))) {
-            device.waitForIdle()
-            device.pressBack() // the speed sheet
-            device.waitForIdle()
-        }
+        expect(tap(By.descStartsWith("Playback speed"))) { "The speed sheet didn't open" }
+        device.waitForIdle()
+        device.pressBack() // the speed sheet
+        device.waitForIdle()
         backToTabs()
     }
 
