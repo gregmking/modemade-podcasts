@@ -29,6 +29,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.rememberCoverSeed
@@ -134,12 +138,10 @@ internal fun RecapPager(
     val previous = stringResource(R.string.recap_previous)
     val position = stringResource(R.string.recap_card_position, pager.currentPage + 1, cards.size)
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        PlatformRecapHead(year, pager.currentPage, cards.size, position, onClose)
+    val pages: @Composable (Modifier) -> Unit = { modifier ->
         HorizontalPager(
             state = pager,
-            modifier = Modifier
-                .weight(1f)
+            modifier = modifier
                 .fillMaxWidth()
                 .pointerInput(cards.size, rtl) {
                     detectTapGestures { offset ->
@@ -157,7 +159,19 @@ internal fun RecapPager(
             PlatformRecapPage(cards[page], year, s, onOpenShow)
         }
     }
+    CompositionLocalProvider(LocalRecapCard provides cards[pager.currentPage]) {
+        if (Modemade.decisions.recapFillsScreen) Box(Modifier.fillMaxSize()) {
+            pages(Modifier.fillMaxSize())
+            PlatformRecapHead(year, pager.currentPage, cards.size, position, onClose)
+        } else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            PlatformRecapHead(year, pager.currentPage, cards.size, position, onClose)
+            pages(Modifier.weight(1f))
+        }
+    }
 }
+
+/** The page being looked at, for what's drawn over it. */
+internal val LocalRecapCard = compositionLocalOf { RecapCard.Minutes }
 
 @Composable
 internal fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {

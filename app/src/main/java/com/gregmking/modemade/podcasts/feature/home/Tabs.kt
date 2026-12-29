@@ -116,7 +116,6 @@ fun NewTab(
     TabScaffold(
         head = TabHead(
             title = stringResource(R.string.tab_new),
-            headline = stringResource(R.string.new_for_you),
             count = s?.let { count(R.plurals.episode_count, it.episodes.size) },
             total = totalTime(left),
             menu = s?.takeIf { it.total > 0 }?.let { current ->
@@ -346,7 +345,7 @@ fun HistoryTab(
             )
             AppListGroup {
                 rows.forEachIndexed { i, row ->
-                    AppListRow(row.label, Modifier.padding(bottom = if (i < rows.lastIndex) SegmentGap else 0.dp), row.detail, leading = { SkinGlyph(row.icon) },
+                    AppListRow(row.label, Modifier.padding(bottom = if (i < rows.lastIndex && !Modemade.decisions.titleInBar) SegmentGap else 0.dp), row.detail, leading = { SkinGlyph(row.icon) },
                         trailing = { AppSymbol(UiSymbol.ChevronRight) }, groupPosition = GroupPosition(i, rows.size), onClick = row.onClick)
                 }
             }

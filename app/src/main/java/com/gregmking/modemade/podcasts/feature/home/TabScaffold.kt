@@ -43,8 +43,6 @@ class TabMenu(val label: String, val line: String, val groups: List<List<MenuAct
 /** What the top of a tab has to say. The skin chooses how, and in what order with what the tab leads with. */
 class TabHead(
     val title: String,
-    /** The same, where there's room for more words. */
-    val headline: String = title,
     /** How many things the tab holds. */
     val count: String? = null,
     /** What they add up to, such as how long they'd take. */
