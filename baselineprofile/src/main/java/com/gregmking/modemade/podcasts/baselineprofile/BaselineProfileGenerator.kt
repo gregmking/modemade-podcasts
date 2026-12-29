@@ -64,13 +64,13 @@ class BaselineProfileGenerator {
         // A field with these words, or an icon that goes by them, depending on the skin.
         expect(tap(By.text("Search podcasts"), timeout = 2_000) || tap(By.desc("Search podcasts"))) { "Search didn't open" }
         expect(enterText(FEED)) { "The search field didn't take the address" }
-        if (!tap(By.text("Add this feed"), timeout = 10_000)) return backToTabs()
+        expect(tap(By.text("Add this feed"), timeout = 10_000)) { "The feed address wasn't offered" }
         // The show's page, once its feed is read.
         device.wait(Until.hasObject(By.text(Pattern.compile("Follow|Following"))), 30_000)
         tap(By.text("Follow"), timeout = 0)
         device.waitForIdle()
         flingList()
-        tap(By.descStartsWith("Play"))
+        expect(tap(By.descStartsWith("Play"))) { "The show has nothing to play" }
         device.wait(Until.hasObject(By.desc("Pause")), 15_000)
         backToTabs()
     }
@@ -92,29 +92,41 @@ class BaselineProfileGenerator {
 
     private fun MacrobenchmarkScope.browseTabs() {
         for (tab in listOf("Shows", "History", "New")) {
-            tap(By.text(tab))
-            device.waitForIdle()
+            expect(tap(By.text(tab))) { "The $tab tab isn't there" }
+            settle()
             flingList()
         }
     }
 
     /** Opens Now Playing from the mini player, and its speed sheet. */
     private fun MacrobenchmarkScope.nowPlaying() {
-        // The mini player's pause button; tapping beside it opens Now Playing.
-        val pause = device.wait(Until.findObject(By.desc(Pattern.compile("Pause|Resume"))), 5_000) ?: return
-        try {
-            pause.parent?.click() ?: return
-        } catch (_: StaleObjectException) {
-            return
-        }
-        if (!device.wait(Until.hasObject(By.desc("Close player")), 5_000)) return backToTabs()
+        // Shows always has the mini player; New hides it while its top card offers the same episode.
+        expect(tap(By.text("Shows"))) { "The Shows tab isn't there" }
+        settle()
+        // Its play button is at the end; the rest of it opens Now Playing.
+        val row = centerY(By.desc(Pattern.compile("Pause|Play")))
+        expect(row != null) { "The mini player isn't showing" }
+        device.click(device.displayWidth / 3, row!!)
+        expect(device.wait(Until.hasObject(By.desc("Close player")), 5_000)) { "Now Playing didn't open" }
         Thread.sleep(1_500) // a few seek bar and time updates
-        if (tap(By.textEndsWith("×"))) {
-            device.waitForIdle()
-            device.pressBack() // the speed sheet
-            device.waitForIdle()
-        }
+        expect(tap(By.descStartsWith("Playback speed"))) { "The speed sheet didn't open" }
+        device.waitForIdle()
+        device.pressBack() // the speed sheet
+        device.waitForIdle()
         backToTabs()
+    }
+
+    /** How far down the screen [selector] is, or null when it isn't there. It may be redrawn while being read. */
+    private fun MacrobenchmarkScope.centerY(selector: BySelector): Int? {
+        repeat(5) {
+            val found = device.wait(Until.findObject(selector), 5_000) ?: return null
+            try {
+                return found.visibleCenter.y
+            } catch (_: StaleObjectException) {
+                Thread.sleep(200)
+            }
+        }
+        return null
     }
 
     private fun MacrobenchmarkScope.openSettings() {
@@ -148,6 +160,12 @@ class BaselineProfileGenerator {
         }
     }
 
+    /** Lets a tab or a sheet finish moving, so what's found next is where it will be tapped. */
+    private fun MacrobenchmarkScope.settle() {
+        device.waitForIdle()
+        Thread.sleep(600)
+    }
+
     private fun MacrobenchmarkScope.flingList() {
         for (direction in listOf(Direction.DOWN, Direction.UP)) {
             try {
@@ -166,13 +184,13 @@ class BaselineProfileGenerator {
      * plays (the progress bar), which can replace a found element before it's tapped: find it again.
      */
     private fun MacrobenchmarkScope.tap(selector: BySelector, timeout: Long = 5_000): Boolean {
-        repeat(3) {
+        repeat(5) {
             val found = device.wait(Until.findObject(selector), timeout) ?: return false
             try {
                 found.click()
                 return true
             } catch (_: StaleObjectException) {
-                // Redrawn between finding and tapping: try again.
+                Thread.sleep(200) // redrawn between finding and tapping: try again
             }
         }
         return false
