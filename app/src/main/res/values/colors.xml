@@ -9,4 +9,7 @@
     <color name="widget_skip_bg">@color/modemade_widget_skip_bg</color>
     <color name="widget_icon">@color/modemade_widget_icon</color>
     <color name="widget_art_bg">@color/modemade_widget_art_bg</color>
+    <color name="widget_edge">@color/modemade_widget_art_stroke</color>
+    <color name="widget_rest">@color/modemade_widget_rest</color>
+    <color name="widget_place">@color/modemade_widget_accent</color>
 </resources>

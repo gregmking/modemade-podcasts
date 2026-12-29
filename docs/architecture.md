@@ -42,6 +42,12 @@ Every page runs from the top edge to the bottom one inside one `AppScaffold`. Th
 
 Search sits in a bar over the tabs, or beside them in the dock, as `Modemade.decisions.search` says. A skin that keeps it in the dock has Settings in History. A right swipe queues an episode and a left swipe marks it played; holding a row opens everything else.
 
+### Icon, launch and widget
+
+`ic_launcher_foreground`, `ic_launcher_monochrome` and `launch_mark` live in each flavor's resources. Android draws the launch mark on the skin's page color, and `handOverLaunch(SelectedSkin)` then lets the skin end it.
+
+`EarnestWidget` fills in every view a widget could have, and Android skips the ones a layout lacks, so a skin changes a size by adding a layout with the same name to its own resources. The cover's shape, the colors taken from it and the progress picture come from `UiSkin`. The time runs by itself; while something plays, a widget is on the home screen and the screen is on, the service redraws the progress every eight seconds.
+
 ### The player
 
 `NowPlayingScreen` works out what there is to show and what each control does, and hands it over as `PodcastPlayerParts`. A phone at ordinary sizes gets the skin's own page: `PlatformPodcastPlayer`, `PlatformPodcastBackdrop`, `PlatformSleepPanel`, `PlatformTranscriptLine` and `PlatformSkipSign`, one file set in `src/material` and one in `src/nothing`. These only place and size the parts; they hold no playback state and call nothing but the parts' own actions. A wide or short window, or large text, gets `PodcastWidePlayer` or `PodcastScrollingPlayer`, which every skin shares. A new skin can start from those two.

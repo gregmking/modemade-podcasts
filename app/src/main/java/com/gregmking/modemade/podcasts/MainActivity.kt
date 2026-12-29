@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts
 
+import com.gregmking.modemade.design.api.handOverLaunch
+import com.gregmking.modemade.podcasts.core.design.SelectedSkin
 import com.gregmking.modemade.design.api.FoldAwareWindow
 import android.app.Activity
 import android.app.SearchManager
@@ -88,6 +90,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        handOverLaunch(SelectedSkin)
         // The first frame waits (behind the system splash screen) until the saved theme is read,
         // a few milliseconds, so it's already in the right theme, without blocking the main thread.
         var initialTheme by mutableStateOf<ThemeMode?>(null)

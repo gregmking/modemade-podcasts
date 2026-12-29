@@ -14,6 +14,6 @@ Android 13+, JDK 21, Android SDK 37.2. Clone recursively or run `git submodule u
 
 Debug APKs use separate identities; release flavors use the common application ID and are unsigned. No release has been published. Modemade is independently developed and not affiliated with Nothing or Google.
 
-The adaptive launcher icon uses the shared Modemade blue-gray family palette with an original broadcast microphone mark and a themed monochrome layer.
+Each skin has its own adaptive icon and launch animation of the same original microphone: Pixel's carries the wave its player draws, and Nothing's is flat white with one red part and starts as a grid of dots. Both have a themed monochrome layer.
 
 See [contribution instructions](CONTRIBUTING.md), [privacy](PRIVACY.md), [architecture](docs/architecture.md), [parity checklist](docs/feature-parity.md), [notices](NOTICE.md), and [MIT license](LICENSE).

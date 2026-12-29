@@ -23,16 +23,15 @@
         <FrameLayout
             android:id="@+id/widget_art_frame"
             android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/widget_art_bg"
-            android:clipToOutline="true">
+            android:layout_height="48dp">
 
             <ImageView
                 android:id="@+id/widget_art_placeholder"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_art_bg"
                 android:contentDescription="@null"
+                android:padding="13dp"
                 android:src="@drawable/ic_podcasts"
                 android:tint="@color/widget_icon" />
 
@@ -41,9 +40,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop"
+                android:scaleType="fitCenter"
                 android:visibility="gone" />
-
         </FrameLayout>
 
         <LinearLayout
@@ -60,12 +58,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/modemade_widget_title"
                 android:maxLines="1"
                 android:text="@string/app_name"
                 android:textColor="@color/widget_title"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
+                android:textSize="14.5sp" />
 
             <TextView
                 android:id="@+id/widget_subtitle"
@@ -73,6 +70,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
+                android:fontFamily="@font/modemade_widget_text"
                 android:maxLines="1"
                 android:text="@string/widget_empty"
                 android:textColor="@color/widget_subtitle"

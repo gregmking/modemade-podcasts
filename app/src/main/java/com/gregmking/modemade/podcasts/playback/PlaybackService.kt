@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.playback
 
+import android.os.PowerManager
+import android.os.SystemClock
+import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -419,8 +422,32 @@ class PlaybackService : MediaLibraryService() {
     /** The player's state as the widget last showed it, and the work of showing it. */
     private var widget: WidgetState? = null
     private var showing: Job? = null
+    private var widgetTime: Job? = null
+    private val powerManager by lazy { getSystemService(PowerManager::class.java) }
+    private var following: Job? = null
+    private var widgetChapters: List<ChapterEntity> = emptyList()
 
-    private fun updateWidget() {
+    /** Moves the widget's time and progress along while there's one to see. Its clock runs by itself. */
+    private fun keepWidgetTime(playing: Boolean) {
+        widgetTime?.cancel()
+        widgetTime = if (!playing) null else scope.launch {
+            while (true) {
+                delay(WIDGET_STEP_MS)
+                if (powerManager.isInteractive && EarnestWidget.isPinned(this@PlaybackService)) updateWidget(moved = true)
+            }
+        }
+    }
+
+    /** The playing episode's chapters, for the widget to say which one it's in. */
+    private fun followChapters(id: Long?) {
+        following?.cancel()
+        widgetChapters = emptyList()
+        following = if (id == null) null else scope.launch {
+            repository.chapters(id).collect { all -> widgetChapters = all.filter { it.toc }; updateWidget() }
+        }
+    }
+
+    private fun updateWidget(moved: Boolean = false) {
         val meta = player.currentMediaItem?.mediaMetadata
         val state = WidgetState(
             title = meta?.title?.toString(),
@@ -429,8 +456,12 @@ class PlaybackService : MediaLibraryService() {
             playing = meta != null && !Util.shouldShowPlayButton(player),
             skipBack = (player.seekBackIncrement / 1_000).toInt(),
             skipForward = (player.seekForwardIncrement / 1_000).toInt(),
+            chapter = widgetChapters.lastOrNull { it.startMs <= player.currentPosition }?.title,
+            positionMs = if (meta == null) 0L else player.currentPosition.coerceAtLeast(0L),
+            durationMs = if (meta == null) 0L else player.duration.takeIf { it > 0L } ?: meta.durationMs ?: 0L,
+            at = SystemClock.elapsedRealtime(),
         )
-        if (state == widget) return
+        if (!moved && state.still() == widget?.still()) return
         widget = state
         showing?.cancel()
         showing = scope.launch(Dispatchers.IO) {
@@ -1112,6 +1143,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val previous = currentId
             if (previous != mediaItem?.episodeId) {
+                followChapters(mediaItem?.episodeId)
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && (sleepTimer.endOfEpisode || sleepTimer.endOfChapter)) {
                     // Remote Cast players don't expose pauseAtEndOfMediaItems, so stop on auto-advance.
                     player.pause()
@@ -1179,6 +1211,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) updateWidget(moved = true)
             if (reason != Player.DISCONTINUITY_REASON_SILENCE_SKIP) recordListening(player.isPlaying, discontinuity = true)
             // Moved while paused, when nothing else notes the place: it's what's saved if another episode is played next.
             if (reason == Player.DISCONTINUITY_REASON_SEEK && !restoringPausedQueue && !applyingQueueEdit &&
@@ -1193,6 +1226,8 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             activelyPlaying.value = isPlaying
+            updateWidget(moved = true)
+            keepWidgetTime(isPlaying)
             recordListening(isPlaying)
             if (isPlaying) {
                 heard = true
@@ -1475,6 +1510,7 @@ class PlaybackService : MediaLibraryService() {
         const val TAG = "PlaybackService"
         const val RECENT_ROOT = "recent"
         const val FADE_MS = 4_000L
+        const val WIDGET_STEP_MS = 8_000L
         const val FADE_STEPS = 40
         val SPEECH: AudioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)

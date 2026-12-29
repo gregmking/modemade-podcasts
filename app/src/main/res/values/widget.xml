@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In the widget layouts of some skins only. -->
+    <item name="widget_time" type="id" />
+    <item name="widget_minutes" type="id" />
+    <item name="widget_minutes_row" type="id" />
+    <item name="widget_progress" type="id" />
+    <item name="widget_hint" type="id" />
+    <item name="widget_now" type="id" />
+    <item name="widget_show" type="id" />
+    <item name="widget_left" type="id" />
+    <item name="widget_pill" type="id" />
+    <item name="widget_pill_icon" type="id" />
+    <item name="widget_pill_text" type="id" />
+</resources>

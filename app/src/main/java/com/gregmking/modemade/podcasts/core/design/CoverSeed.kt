@@ -17,12 +17,11 @@ import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** What a cover's colors say: its [seed] for [CoverTheme], whether it's [dark], and sampled backdrop data. */
+/** What a cover's colors say: its [seed] for [CoverTheme], and whether it's [dark]. */
 data class CoverLook(
     val seed: Int?,
     val dark: Boolean,
     val image: ImageBitmap? = null,
-    val edges: ArtEdges? = null,
     /** Its most colorful color of another hue, for covers that have one. */
     val accent: Int? = null,
 )
@@ -32,7 +31,7 @@ private val looks = LruCache<String, CoverLook>(64)
 
 /**
  * The look of the artwork at [url]: loaded small from Coil's cache (usually already there from a
- * list), with its seed picked as Android picks wallpaper colors and edges measured for ambient backdrop.
+ * list), with its seed picked as Android picks wallpaper colors.
  */
 @Composable
 fun rememberCoverLook(url: String?): CoverLook? {
@@ -49,7 +48,6 @@ fun rememberCoverLook(url: String?): CoverLook? {
                 accent = seed?.let { CoverColors.accent(bitmap, it) },
                 dark = isDark(bitmap),
                 image = bitmap.asImageBitmap(),
-                edges = ArtEdges.of(bitmap),
             )
         }.also { looks.put(url, it) }
     }.value
