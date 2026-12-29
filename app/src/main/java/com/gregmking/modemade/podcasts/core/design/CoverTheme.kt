@@ -27,7 +27,7 @@ fun CoverTheme(
     spec: FiniteAnimationSpec<Float> = Motion.color(),
     content: @Composable () -> Unit,
 ) {
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         // The Nothing design intentionally keeps full-color artwork separate from chrome.
         content()
         return

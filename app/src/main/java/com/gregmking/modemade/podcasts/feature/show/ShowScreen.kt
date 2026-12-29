@@ -2,8 +2,8 @@ package com.gregmking.modemade.podcasts.feature.show
 
 import androidx.activity.compose.BackHandler
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingToolbarAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinToolbarAction
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
@@ -166,7 +166,7 @@ fun ShowScreen(
     BackHandler(enabled = searching) { closeSearch() }
     mark?.let { before ->
         val all = before == Long.MAX_VALUE
-        if (IS_NOTHING_SKIN) AppDialog(
+        if (!MATERIAL_SCREENS) AppDialog(
             stringResource(if (all) R.string.mark_show else R.string.mark_older),
             stringResource(if (all) R.string.confirm_show else R.string.confirm_older),
             stringResource(R.string.mark_played), stringResource(R.string.cancel),
@@ -242,7 +242,7 @@ fun ShowScreen(
                 }
             },
             navigationIcon = {
-                if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.ArrowBack, stringResource(R.string.back), { if (searching) closeSearch() else onBack() })
+                if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.ArrowBack, stringResource(R.string.back), { if (searching) closeSearch() else onBack() })
                 else IconButton(onClick = { if (searching) closeSearch() else onBack() }, shapes = IconButtonDefaults.shapes()) {
                     Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
                 }
@@ -250,13 +250,13 @@ fun ShowScreen(
             actions = {
                 if (searching) {
                     if (searchField.text.isNotEmpty()) {
-                        if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.Close, stringResource(R.string.clear), { searchField.clearText() })
+                        if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.Close, stringResource(R.string.clear), { searchField.clearText() })
                         else IconButton(onClick = { searchField.clearText() }, shapes = IconButtonDefaults.shapes()) {
                             Icon(painterResource(AppIcons.Close), contentDescription = stringResource(R.string.clear))
                         }
                     }
                 } else if (show != null) {
-                    if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.Search, stringResource(R.string.show_search), { searching = true })
+                    if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.Search, stringResource(R.string.show_search), { searching = true })
                     else IconButton(onClick = { searching = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(AppIcons.Search), contentDescription = stringResource(R.string.show_search))
                     }
@@ -283,7 +283,7 @@ fun ShowScreen(
                         }
                     }
                     if (show.followed) {
-                        if (IS_NOTHING_SKIN) NothingToolbarAction(
+                        if (!MATERIAL_SCREENS) SkinToolbarAction(
                             if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications,
                             stringResource(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off), {},
                             checked = show.notifyNew, onCheckedChange = notifyChange,
@@ -299,12 +299,12 @@ fun ShowScreen(
                             )
                         }
                     }
-                    if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.Share, stringResource(R.string.share), { context.startActivity(shareIntent(show)) })
+                    if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.Share, stringResource(R.string.share), { context.startActivity(shareIntent(show)) })
                     else IconButton(onClick = { context.startActivity(shareIntent(show)) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
                     }
                     Box {
-                        if (IS_NOTHING_SKIN) NothingToolbarAction(AppIcons.MoreVert, stringResource(R.string.more_options), { menuOpen = true })
+                        if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.MoreVert, stringResource(R.string.more_options), { menuOpen = true })
                         else IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
                             Icon(painterResource(AppIcons.MoreVert), contentDescription = stringResource(R.string.more_options))
                         }
@@ -427,7 +427,7 @@ private fun Header(show: ShowEntity, state: ShowState, onFollow: (Boolean) -> Un
     val actions = LocalPlayerActions.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Artwork(show.imageUrl, if (IS_NOTHING_SKIN) 108.dp else 128.dp)
+            Artwork(show.imageUrl, if (!MATERIAL_SCREENS) 108.dp else 128.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     show.title,
@@ -464,7 +464,7 @@ private fun Header(show: ShowEntity, state: ShowState, onFollow: (Boolean) -> Un
         ConnectedButtons(
             primary = latest ?: follow,
             secondary = follow.takeIf { latest != null },
-            modifier = Modifier.padding(top = if (IS_NOTHING_SKIN) 12.dp else 20.dp),
+            modifier = Modifier.padding(top = if (!MATERIAL_SCREENS) 12.dp else 20.dp),
         )
         show.description?.let { html ->
             val text = remember(html) { AnnotatedString.fromHtml(html.trim()) }
@@ -474,10 +474,10 @@ private fun Header(show: ShowEntity, state: ShowState, onFollow: (Boolean) -> Un
                 text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (expanded) Int.MAX_VALUE else if (IS_NOTHING_SKIN) 2 else 3,
+                maxLines = if (expanded) Int.MAX_VALUE else if (!MATERIAL_SCREENS) 2 else 3,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { if (it.hasVisualOverflow) long = true },
-                modifier = Modifier.fillMaxWidth().padding(top = if (IS_NOTHING_SKIN) 12.dp else 20.dp).animateContentSize(),
+                modifier = Modifier.fillMaxWidth().padding(top = if (!MATERIAL_SCREENS) 12.dp else 20.dp).animateContentSize(),
             )
             if (long) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.align(Alignment.Start).offset(x = -ButtonDefaults.TextButtonContentPadding.calculateStartPadding(LocalLayoutDirection.current))) {
                 Text(stringResource(if (expanded) R.string.less_about_show else R.string.more_about_show))

@@ -82,7 +82,7 @@ internal fun nothingGlyph(@DrawableRes icon: Int): UiSymbol? = when (icon) {
 
 /** Use shared Nothing glyphs when the API provides this semantic symbol. */
 @Composable
-internal fun NothingGlyph(@DrawableRes icon: Int, label: String? = null, modifier: Modifier = Modifier, fallbackInk: Color = Modemade.tokens.colors.onPage) {
+internal fun SkinGlyph(@DrawableRes icon: Int, label: String? = null, modifier: Modifier = Modifier, fallbackInk: Color = Modemade.tokens.colors.onPage) {
     val glyph = nothingGlyph(icon)
     if (glyph != null) AppSymbol(glyph, label, modifier)
     else Icon(painterResource(icon), label, modifier, tint = fallbackInk)
@@ -90,20 +90,20 @@ internal fun NothingGlyph(@DrawableRes icon: Int, label: String? = null, modifie
 
 /** Ordinary hardware-inspired circular control; explicit semantics and 48dp hit area. */
 @Composable
-internal fun NothingIconAction(
+internal fun SkinIconAction(
     @DrawableRes icon: Int, label: String, onClick: () -> Unit,
     modifier: Modifier = Modifier, enabled: Boolean = true,
 ) {
     Box(modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape)
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }.alpha(if (enabled) 1f else .4f), contentAlignment = Alignment.Center) {
-        NothingGlyph(icon, modifier = Modifier.size(24.dp))
+        SkinGlyph(icon, modifier = Modifier.size(24.dp))
     }
 }
 
 /** A neutral independent toggle, not a shape-morphing Material button. */
 @Composable
-internal fun NothingToggleAction(
+internal fun SkinToggleAction(
     label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, iconOnly: Boolean = false,
     /** One of several where picking it unpicks the others, and is announced so. */
@@ -128,11 +128,11 @@ internal fun NothingToggleAction(
 }
 
 @Composable
-internal fun NothingCheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) = AppSwitch(checked, onCheckedChange)
+internal fun SkinCheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) = AppSwitch(checked, onCheckedChange)
 
 /** Raised, round OS5 player/show toolbar control. Badge state stays distinct from click role. */
 @Composable
-internal fun NothingToolbarAction(
+internal fun SkinToolbarAction(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
@@ -154,7 +154,7 @@ internal fun NothingToolbarAction(
             if (checked != null && onCheckedChange == null) selected = checked
         }.then(action), contentAlignment = Alignment.Center) {
         if (symbol != null) AppSymbol(symbol, modifier = Modifier.size(22.dp))
-        else NothingGlyph(icon, modifier = Modifier.size(22.dp))
+        else SkinGlyph(icon, modifier = Modifier.size(22.dp))
         if (active) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp)
             .background(c.accent, CircleShape))
     }
@@ -162,7 +162,7 @@ internal fun NothingToolbarAction(
 
 /** Chapter chooser retains the approved central glyph and its full accessible title. */
 @Composable
-internal fun NothingChapterPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SkinChapterPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val tokens = Modemade.tokens
     Row(modifier.heightIn(min = 48.dp).clip(CircleShape).background(tokens.colors.raised)
         .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),

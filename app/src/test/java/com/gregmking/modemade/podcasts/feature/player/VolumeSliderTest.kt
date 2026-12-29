@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import org.junit.Assume.assumeFalse
 import android.app.Application
 import android.media.AudioManager
 import androidx.compose.ui.geometry.Offset
@@ -9,7 +10,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,7 +28,7 @@ class VolumeSliderTest {
 
     /** Nothing's slider maps the touch to an absolute place, inset 12dp from each end. */
     @Test fun draggingOutAndBackEndsWhereItStarted() {
-        assumeTrue(IS_NOTHING_SKIN)
+        assumeFalse(MATERIAL_SCREENS)
         val audio = ApplicationProvider.getApplicationContext<Application>().getSystemService(AudioManager::class.java)
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val min = audio.getStreamMinVolume(AudioManager.STREAM_MUSIC)

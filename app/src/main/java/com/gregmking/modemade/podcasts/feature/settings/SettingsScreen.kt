@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import androidx.compose.foundation.selection.selectableGroup
 import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.design.api.AppChoice
@@ -9,11 +10,11 @@ import com.gregmking.modemade.design.api.AppToggle
 import com.gregmking.modemade.design.api.Choice
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
 import com.gregmking.modemade.podcasts.core.design.skinLicenseText
-import com.gregmking.modemade.podcasts.core.ui.NothingGlyph
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.selection.toggleable
 import android.net.Uri
 import android.os.Build
@@ -32,7 +33,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -105,7 +106,6 @@ import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.CheckSwitch
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.SkipIcon
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.openSafely
@@ -270,7 +270,7 @@ fun SettingsScreen(
             )
         }
 
-        if (IS_NOTHING_SKIN) item {
+        if (!MATERIAL_SCREENS) item {
             Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem) {
                 AppToggle(stringResource(R.string.wallpaper_accent), s.nothingWallpaperColors, vm::setNothingWallpaperColors,
                     detail = stringResource(R.string.wallpaper_accent_summary))
@@ -303,7 +303,7 @@ fun SettingsScreen(
             )
         }
     }
-    if (confirmClearAudio && IS_NOTHING_SKIN) AppDialog(
+    if (confirmClearAudio && !MATERIAL_SCREENS) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
         stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
         onConfirm = { confirmClearAudio = false; vm.clearKeptAudio() }, onDismiss = { confirmClearAudio = false },
@@ -360,11 +360,11 @@ private fun OptionsRow(
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (IS_NOTHING_SKIN) {
+            if (!MATERIAL_SCREENS) {
                 FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     options.forEachIndexed { i, label ->
-                        NothingToggleAction(label, i == selected, { if (i != selected) { haptics.tick(); onSelect(i) } },
+                        SkinToggleAction(label, i == selected, { if (i != selected) { haptics.tick(); onSelect(i) } },
                             modifier = descriptions?.get(i)?.let { description ->
                                 Modifier.semantics { contentDescription = description }
                             } ?: Modifier, choice = true)
@@ -442,7 +442,7 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     var openSkin by rememberSaveable { mutableStateOf<Int?>(null) }
     val skinTitles = remember { skinLicenseTitles() }
     SubScreen(stringResource(R.string.licenses), contentPadding, onBack) {
-        val libraries = if (IS_NOTHING_SKIN) Libraries + listOf("Geist" to "SIL Open Font License 1.1", "Lucide" to "ISC / MIT") else Libraries
+        val libraries = if (!MATERIAL_SCREENS) Libraries + listOf("Geist" to "SIL Open Font License 1.1", "Lucide" to "ISC / MIT") else Libraries
         itemsIndexed(libraries) { i, (name, license) ->
             SettingRow(icon = null, title = name, subtitle = license, index = i, count = libraries.size, onClick = null)
         }
@@ -516,10 +516,10 @@ private fun LicenseText(license: License) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SubScreen(title: String, contentPadding: PaddingValues, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
-                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
+                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
                 AppText(title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
                 LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
                     modifier = Modifier.fillMaxSize()) { content() }
@@ -584,9 +584,9 @@ private fun SettingRow(
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
 ) {
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         if (checked == null) {
-            val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { NothingGlyph(drawable) } }
+            val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { SkinGlyph(drawable) } }
             AppListRow(title, subtitle = subtitle, leading = leading, trailing = trailing,
                 groupPosition = GroupPosition(index, count), onClick = onClick)
         } else {
@@ -596,7 +596,7 @@ private fun SettingRow(
                     .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (icon != null) NothingGlyph(icon)
+                    if (icon != null) SkinGlyph(icon)
                     Column(Modifier.weight(1f)) {
                         AppText(title, role = TextRole.Body)
                         if (subtitle != null) AppText(subtitle, role = TextRole.Supporting,

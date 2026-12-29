@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.core.design
 
+import org.junit.Assume.assumeFalse
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +40,7 @@ class NothingAppearanceTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun nothingArtworkDoesNotRecolorTheExistingPlayer() {
-        assumeTrue(IS_NOTHING_SKIN)
+        assumeFalse(MATERIAL_SCREENS)
         var base = Color.Transparent
         var artwork = Color.Transparent
         rule.setContent {
@@ -60,7 +61,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun textWithNoColorOfItsOwnIsReadableInBothThemes() {
-        assumeTrue(IS_NOTHING_SKIN)
+        assumeFalse(MATERIAL_SCREENS)
         var mode by mutableStateOf(ThemeMode.Light)
         var ratio = 0.0
         rule.setContent {
@@ -88,7 +89,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun snackbarActionContrastsOnInverseSurfaceWithEitherAccent() {
-        assumeTrue(IS_NOTHING_SKIN)
+        assumeFalse(MATERIAL_SCREENS)
         var mode by mutableStateOf(ThemeMode.Light)
         var wallpaper by mutableStateOf(false)
         var ratio = 0.0
@@ -106,7 +107,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun statsPillsAreReadableInBothThemes() {
-        assumeTrue(IS_NOTHING_SKIN)
+        assumeFalse(MATERIAL_SCREENS)
         var mode by mutableStateOf(ThemeMode.Light)
         var ratio = 0.0
         rule.setContent {

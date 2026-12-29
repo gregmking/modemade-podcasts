@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.collapsesTopBar
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
@@ -9,8 +10,8 @@ import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingIconAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,6 @@ import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.segmentShape
@@ -116,8 +116,8 @@ fun SavedScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
-            if (IS_NOTHING_SKIN) {
-                NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
+            if (!MATERIAL_SCREENS) {
+                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
                 AppText(stringResource(R.string.saved), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
                 episodes?.takeIf { it.isNotEmpty() }?.let { AppText(count(R.plurals.episode_count, it.size),
                     Modifier.padding(horizontal = 16.dp), role = TextRole.Caption, tone = TextTone.Secondary) }
@@ -225,11 +225,11 @@ fun DownloadsScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
-            if (IS_NOTHING_SKIN) {
+            if (!MATERIAL_SCREENS) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    NothingIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
+                    SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
                     Spacer(Modifier.weight(1f))
-                    if (s != null && !empty) NothingIconAction(AppIcons.DeleteSweep, stringResource(R.string.clear_downloads), { confirmClear = true })
+                    if (s != null && !empty) SkinIconAction(AppIcons.DeleteSweep, stringResource(R.string.clear_downloads), { confirmClear = true })
                 }
                 AppText(stringResource(R.string.downloads), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
                 s?.takeIf { it.downloaded.isNotEmpty() }?.let { current ->
@@ -301,7 +301,7 @@ fun DownloadsScreen(
         }
     }
 
-    if (confirmClear && IS_NOTHING_SKIN) AppDialog(
+    if (confirmClear && !MATERIAL_SCREENS) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
         stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
         onConfirm = { confirmClear = false; vm.clearAll() }, onDismiss = { confirmClear = false },

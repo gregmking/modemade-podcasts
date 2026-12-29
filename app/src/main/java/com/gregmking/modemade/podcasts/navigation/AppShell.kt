@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.navigation
 
+import com.gregmking.modemade.design.api.AppPlayerSheet
 import androidx.compose.foundation.layout.padding
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
@@ -11,7 +12,7 @@ import com.gregmking.modemade.design.api.AppScaffold
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.NavDestination
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
@@ -365,7 +366,7 @@ fun AppShell(
     // Never the last page: a second tap on a back arrow, landing before the first has finished,
     // would otherwise empty the stack, which navigation can't show.
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-    fun findShow() { resultsUnder = 0; if (IS_NOTHING_SKIN) search.requestKeyboard = true; scope.launch { search.expand() } }
+    fun findShow() { resultsUnder = 0; if (!MATERIAL_SCREENS) search.requestKeyboard = true; scope.launch { search.expand() } }
 
     LaunchedEffect(openSearch) {
         if (openSearch == 0) return@LaunchedEffect
@@ -511,7 +512,7 @@ fun AppShell(
         LocalDownloads provides downloadState,
         LocalPlayerActions provides playerActions,
     ) {
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         val icons = listOf(UiSymbol.New, UiSymbol.Shows, UiSymbol.History)
         val currentIcons = listOf(UiSymbol.NewSelected, UiSymbol.ShowsSelected, UiSymbol.HistorySelected)
         AppScaffold(
@@ -618,7 +619,8 @@ fun AppShell(
     // Now Playing rises over everything; a swipe down, Back or the arrow lowers it again.
     val transcriptVm: TranscriptViewModel = hiltViewModel()
     player?.let { p ->
-        PlayerSheet(open = playerOpen, onClose = { playerOpen = false }, onCovers = { playerCovers = it }) { modifier, onScrubbing ->
+        var scrubbing by remember(playerOpen) { mutableStateOf(false) }
+        AppPlayerSheet(playerOpen, onClose = { playerOpen = false }, locked = scrubbing, onCovers = { playerCovers = it }) { modifier ->
             NowPlayingScreen(
                 player = p,
                 vm = playerVm,
@@ -626,7 +628,7 @@ fun AppShell(
                 onClose = { playerOpen = false },
                 onOpenEpisode = { id -> playerOpen = false; if (backStack.lastOrNull() != EpisodeRoute(id)) push(EpisodeRoute(id)) },
                 onOpenShow = { id -> playerOpen = false; if (backStack.lastOrNull() != ShowRoute(id)) push(ShowRoute(id)) },
-                onScrubbing = onScrubbing,
+                onScrubbing = { scrubbing = it },
                 covers = playerCovers,
                 onNotAnAd = { id, ad ->
                     playerVm.notAnAd(id, ad)

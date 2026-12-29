@@ -23,7 +23,7 @@ import com.gregmking.modemade.design.api.Modemade
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun NothingCompatibilityTheme(content: @Composable () -> Unit) {
+internal fun SkinCompatibilityTheme(content: @Composable () -> Unit) {
     val tokens = Modemade.tokens
     val c = tokens.colors
     val t = tokens.typography

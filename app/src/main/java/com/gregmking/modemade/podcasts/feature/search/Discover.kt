@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
-import com.gregmking.modemade.podcasts.core.ui.NothingToggleAction
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
+import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.ButtonKind
 
@@ -119,11 +119,11 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
 /** Search actions keep the same callbacks; only the selected compile-time skin differs. */
 @Composable
 internal fun DiscoveryRecentQuery(term:String, onClick:()->Unit) {
-    if(IS_NOTHING_SKIN) AppButton(term,onClick,kind=ButtonKind.Secondary)
+    if(!MATERIAL_SCREENS) AppButton(term,onClick,kind=ButtonKind.Secondary)
     else AssistChip(onClick,{Text(term)})
 }
 @Composable
 internal fun DiscoveryCategory(name:String, selected:Boolean, onClick:()->Unit) {
-    if(IS_NOTHING_SKIN) NothingToggleAction(name,selected,{onClick()},choice=true)
+    if(!MATERIAL_SCREENS) SkinToggleAction(name,selected,{onClick()},choice=true)
     else FilterChip(selected,onClick,{Text(name)})
 }

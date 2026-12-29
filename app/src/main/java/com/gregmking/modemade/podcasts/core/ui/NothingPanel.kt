@@ -8,5 +8,5 @@ import com.gregmking.modemade.podcasts.R
 
 /** The shared panel from the bottom edge, for the sheets that are Material's own on Pixel. */
 @Composable
-internal fun NothingPanel(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+internal fun SkinPanel(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     AppPanel(onDismiss, stringResource(R.string.close), content = content)

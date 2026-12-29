@@ -1,58 +1,19 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
-// Generates the app's baseline and startup profiles on an emulator Gradle manages:
-//   ./gradlew :app:generateMaterialReleaseBaselineProfile
+// Records the app's baseline and startup profiles, one pair per skin, on an emulator Gradle manages:
+//   ./gradlew :app:generateMaterialReleaseBaselineProfile :app:generateNothingReleaseBaselineProfile
 // The Baseline profile workflow runs it on GitHub Actions, which can run an emulator.
 plugins {
     alias(libs.plugins.android.test)
     alias(libs.plugins.baselineprofile)
+    // SDK levels, skins and the emulator: see modemade-ui/build-logic.
+    id("modemade.profiles")
 }
 
 android {
     namespace = "com.gregmking.modemade.podcasts.baselineprofile"
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
-    }
-
-    defaultConfig {
-        minSdk = 33
-        targetSdk = 37
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    flavorDimensions += "skin"
-    productFlavors {
-        create("material") { dimension = "skin" }
-        create("nothing") { dimension = "skin" }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    targetProjectPath = ":app"
-
-    testOptions.managedDevices.localDevices {
-        create("pixel6Api34") {
-            device = "Pixel 6"
-            apiLevel = 34
-            // The Automated Test Device image: an emulator trimmed for tests, quicker to start.
-            systemImageSource = "aosp-atd"
-        }
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
 }
 
 baselineProfile {
-    managedDevices += "pixel6Api34"
+    managedDevices += "profileDevice"
     useConnectedDevices = false
 }
 

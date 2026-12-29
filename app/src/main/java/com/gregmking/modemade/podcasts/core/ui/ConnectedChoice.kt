@@ -2,7 +2,7 @@ package com.gregmking.modemade.podcasts.core.ui
 
 import com.gregmking.modemade.design.api.AppChoice
 import com.gregmking.modemade.design.api.Choice as UiChoice
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,10 +35,10 @@ class Choice(val label: String, @param:DrawableRes val icon: Int? = null)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectedChoice(options: List<Choice>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         AppChoice(options.map { option ->
             val iconSlot: com.gregmking.modemade.design.api.UiSlot? =
-                option.icon?.let { icon -> { NothingGlyph(icon) } }
+                option.icon?.let { icon -> { SkinGlyph(icon) } }
             UiChoice(option.label, icon = iconSlot, iconOnly = option.icon != null)
         }, selected, onSelect, modifier)
         return
@@ -74,8 +74,8 @@ fun ConnectedToggle(
     @DrawableRes icon: Int? = null,
     iconOnly: Boolean = false,
 ) {
-    if (IS_NOTHING_SKIN) {
-        NothingToggleAction(label, checked, onCheckedChange, modifier, icon, iconOnly)
+    if (!MATERIAL_SCREENS) {
+        SkinToggleAction(label, checked, onCheckedChange, modifier, icon, iconOnly)
         return
     }
     ToggleButton(

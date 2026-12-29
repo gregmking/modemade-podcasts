@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,13 +21,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 
 /** The corner radius artwork uses at [size]: rounder for bigger art, as in Refrain. */
 fun artCorner(size: Dp): Dp = when {
-    IS_NOTHING_SKIN -> 10.dp
+    !MATERIAL_SCREENS -> 10.dp
     size < 52.dp -> 10.dp
     size < 96.dp -> 12.dp
     size < 160.dp -> 20.dp
@@ -67,7 +68,7 @@ private fun FallbackArtwork(fallbackUrl: String?, primaryUrl: String, size: Dp) 
 /** Artwork that fills its width, for grids. */
 @Composable
 fun FillArtwork(url: String?, shape: Shape, modifier: Modifier = Modifier) {
-    Box(modifier.clip(if (IS_NOTHING_SKIN) RoundedCornerShape(10.dp) else shape)) {
+    Box(modifier.clip(if (!MATERIAL_SCREENS) Modemade.tokens.shapes.artwork else shape)) {
         if (url == null) {
             ArtPlaceholder(48.dp)
         } else {

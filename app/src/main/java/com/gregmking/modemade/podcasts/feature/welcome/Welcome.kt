@@ -9,7 +9,7 @@ import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SurfaceTone
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -116,10 +116,10 @@ fun WelcomeScreen(
             ) {
                 // Too short for the art (landscape on a phone): the words and buttons come first.
                 if (screen >= MIN_HEIGHT_FOR_ART) {
-                    if (IS_NOTHING_SKIN) NothingWelcomeArt(Modifier.fillMaxWidth().weight(1f))
+                    if (!MATERIAL_SCREENS) NothingWelcomeArt(Modifier.fillMaxWidth().weight(1f))
                     else WelcomeArt(Modifier.fillMaxWidth().weight(1f))
                 } else Spacer(Modifier.height(24.dp))
-                if (IS_NOTHING_SKIN) AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
+                if (!MATERIAL_SCREENS) AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
                 else Text(
                     stringResource(R.string.welcome_title),
                     style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp),
@@ -131,7 +131,7 @@ fun WelcomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, bottom = 36.dp),
                 )
-                if (IS_NOTHING_SKIN) {
+                if (!MATERIAL_SCREENS) {
                     AppButton(stringResource(R.string.find_a_show), { haptics.press(); onFindShow() },
                         Modifier.fillMaxWidth().heightIn(min = 56.dp))
                     AppButton(stringResource(if (importing) R.string.opml_importing else R.string.welcome_import),

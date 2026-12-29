@@ -15,11 +15,11 @@ import java.io.ByteArrayOutputStream
 import java.util.regex.Pattern
 
 /**
- * Records the code Earnest runs on its common paths (start-up, the tabs, adding and following a
+ * Records the code Modemade Podcasts runs on its common paths (start-up, the tabs, adding and following a
  * show, playing an episode, Now Playing and Settings) as its baseline and startup profiles.
  *
- * Run with ./gradlew :app:generateReleaseBaselineProfile; the profiles land in
- * app/src/release/generated/baselineProfiles. The show comes from a public feed, so the device
+ * Run with ./gradlew :app:generateMaterialReleaseBaselineProfile; the profiles land in
+ * app/src/materialRelease/generated/baselineProfiles. The show comes from a public feed, so the device
  * needs the internet; search itself isn't used, as CI builds have no Podcast Index key.
  */
 @RunWith(AndroidJUnit4::class)

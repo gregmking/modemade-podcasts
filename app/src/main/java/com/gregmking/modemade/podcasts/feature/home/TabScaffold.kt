@@ -11,7 +11,7 @@ import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.StatusKind
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -105,7 +105,7 @@ fun TabScaffold(
         ) {
             item(contentType = "title") {
                 Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 20.dp, bottom = 12.dp)) {
-                    if (IS_NOTHING_SKIN) {
+                    if (!MATERIAL_SCREENS) {
                         FlowRow(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -177,7 +177,7 @@ fun EmptyState(
     action: HeaderAction? = null,
 ) {
     val haptics = rememberHaptics()
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         AppStatus(StatusKind.Empty, title, modifier = Modifier.padding(vertical = 56.dp), detail = message,
             action = action?.let { LabeledAction(it.label, { haptics.press(); it.onClick() }, it.enabled) })
         return

@@ -1,6 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.heightIn
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -90,7 +90,7 @@ fun OutputChip(player: Player? = null, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed && !IS_NOTHING_SKIN) 12.dp else 24.dp, Motion.component(), label = "output-corner")
+    val corner by animateDpAsState(if (pressed && MATERIAL_SCREENS) 12.dp else 24.dp, Motion.component(), label = "output-corner")
     Surface(
         onClick = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

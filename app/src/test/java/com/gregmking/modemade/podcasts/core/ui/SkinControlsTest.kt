@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import org.junit.Assume.assumeFalse
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
@@ -20,7 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.feature.search.DiscoveryCategory
 import org.junit.Assert.assertEquals
@@ -81,7 +82,7 @@ class SkinControlsTest {
 
     @Test
     fun oneOfSeveralIsAnnouncedAsAChoice() {
-        assumeTrue(IS_NOTHING_SKIN)
+        assumeFalse(MATERIAL_SCREENS)
         rule.setContent { EarnestTheme(ThemeMode.Light) { DiscoveryCategory("Science", true) {} } }
         rule.onNodeWithText("Science").assertIsSelected()
             .assert(SemanticsMatcher("radio button") { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton })

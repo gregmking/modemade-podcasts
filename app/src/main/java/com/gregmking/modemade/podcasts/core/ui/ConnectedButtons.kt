@@ -3,7 +3,7 @@ package com.gregmking.modemade.podcasts.core.ui
 import com.gregmking.modemade.design.api.AppActionPair
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
@@ -54,14 +54,14 @@ class ConnectedButton(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectedButtons(primary: ConnectedButton, secondary: ConnectedButton?, modifier: Modifier = Modifier) {
-    if (IS_NOTHING_SKIN) {
+    if (!MATERIAL_SCREENS) {
         // The shared pair gives each tap its one vibration.
         val c = Modemade.tokens.colors
         AppActionPair(
             LabeledAction(primary.label, primary.onClick,
-                icon = { NothingGlyph(primary.icon, fallbackInk = c.onSelected) }),
+                icon = { SkinGlyph(primary.icon, fallbackInk = c.onSelected) }),
             secondary?.let { button -> LabeledAction(button.label, button.onClick,
-                icon = { NothingGlyph(button.icon, fallbackInk = c.onRaised) }) },
+                icon = { SkinGlyph(button.icon, fallbackInk = c.onRaised) }) },
             modifier,
         )
         return

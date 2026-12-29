@@ -1,10 +1,11 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import androidx.compose.animation.animateColorAsState
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +62,6 @@ import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.MagneticSwipeRow
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.NowPlayingBars
-import com.gregmking.modemade.podcasts.core.ui.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.SwipeAction
 import com.gregmking.modemade.podcasts.core.ui.highlight
 import com.gregmking.modemade.podcasts.core.ui.publishDate
@@ -108,9 +108,9 @@ fun EpisodeRow(
     val c = MaterialTheme.colorScheme
     val current = nowPlaying.isCurrent(episode.id)
     // Nothing keeps its red for the current episode, not for every mark and name.
-    val mark = if (IS_NOTHING_SKIN) c.onSurface else c.primary
+    val mark = if (!MATERIAL_SCREENS) c.onSurface else c.primary
     val titleColor by animateColorAsState(if (episode.played) c.onSurfaceVariant else c.onSurface, Motion.fade(), label = "episode-title")
-    val showColor by animateColorAsState(if (episode.played || !showsShow || IS_NOTHING_SKIN) c.onSurfaceVariant else c.primary, Motion.fade(), label = "episode-show")
+    val showColor by animateColorAsState(if (episode.played || !showsShow || !MATERIAL_SCREENS) c.onSurfaceVariant else c.primary, Motion.fade(), label = "episode-show")
     val date = if (showsDate) publishDate(episode.publishedAt) else ""
     val overline = when {
         showsShow && date.isNotEmpty() -> stringResource(R.string.show_and_date, item.showTitle, date)
@@ -124,8 +124,8 @@ fun EpisodeRow(
     }
     val markPlayed = SwipeAction(
         if (episode.played) AppIcons.CheckCircle else AppIcons.CheckCircleFilled,
-        if (IS_NOTHING_SKIN) c.primaryContainer else c.primary,
-        if (IS_NOTHING_SKIN) c.onPrimaryContainer else c.onPrimary,
+        if (!MATERIAL_SCREENS) c.primaryContainer else c.primary,
+        if (!MATERIAL_SCREENS) c.onPrimaryContainer else c.onPrimary,
         removes = false,
     ) { actions.setPlayed(episode.id, !episode.played) }
     // A left swipe queues the episode, or takes it back out if it's already up next. Not for the
@@ -284,8 +284,8 @@ fun EpisodeRow(
 @Composable
 fun PlayChip(episode: EpisodeEntity, current: Boolean, playing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (IS_NOTHING_SKIN) c.secondaryContainer else if (current) c.primary else c.secondaryContainer, Motion.fade(), label = "chip")
-    val content by animateColorAsState(if (IS_NOTHING_SKIN) { if (current) c.primary else c.onSecondaryContainer } else if (current) c.onPrimary else c.onSecondaryContainer, Motion.fade(), label = "chip-content")
+    val container by animateColorAsState(if (!MATERIAL_SCREENS) c.secondaryContainer else if (current) c.primary else c.secondaryContainer, Motion.fade(), label = "chip")
+    val content by animateColorAsState(if (!MATERIAL_SCREENS) { if (current) c.primary else c.onSecondaryContainer } else if (current) c.onPrimary else c.onSecondaryContainer, Motion.fade(), label = "chip-content")
     Surface(
         onClick = onClick,
         shape = CircleShape,
@@ -294,7 +294,7 @@ fun PlayChip(episode: EpisodeEntity, current: Boolean, playing: Boolean, onClick
         modifier = modifier,
     ) {
         Row(
-            Modifier.heightIn(min = if (IS_NOTHING_SKIN) 48.dp else 36.dp).padding(start = 10.dp, end = 14.dp),
+            Modifier.heightIn(min = if (!MATERIAL_SCREENS) 48.dp else 36.dp).padding(start = 10.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -337,7 +337,7 @@ fun EpisodeProgress(episode: EpisodeEntity, modifier: Modifier = Modifier, thick
     // Flat: this only shows for an episode that isn't playing, and a wave means playing.
     LinearProgressIndicator(
         progress = { (episode.positionMs.toFloat() / episode.durationMs).coerceIn(0f, 1f) },
-        trackColor = if (IS_NOTHING_SKIN) Modemade.tokens.colors.outline else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+        trackColor = if (!MATERIAL_SCREENS) Modemade.tokens.colors.outline else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
         gapSize = 0.dp,
         drawStopIndicator = {},
         modifier = modifier.height(thickness),
@@ -367,7 +367,7 @@ fun LazyListScope.sectionHeader(key: String, text: @Composable () -> String) = i
     Text(
         text(),
         style = MaterialTheme.typography.labelLarge,
-        color = if (IS_NOTHING_SKIN) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+        color = if (!MATERIAL_SCREENS) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
     )
 }

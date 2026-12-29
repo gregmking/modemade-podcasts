@@ -1,9 +1,15 @@
 pluginManagement {
+    // The build setup every Modemade app shares, from the pinned submodule.
+    includeBuild("modemade-ui/build-logic")
     repositories {
         google()
         mavenCentral()
         gradlePluginPortal()
     }
+}
+
+plugins {
+    id("modemade.settings")
 }
 
 dependencyResolutionManagement {
@@ -25,11 +31,3 @@ dependencyResolutionManagement {
 rootProject.name = "ModemadePodcasts"
 include(":app")
 include(":baselineprofile")
-
-includeBuild("modemade-ui") {
-    dependencySubstitution {
-        substitute(module("com.gregmking.modemade:design-api")).using(project(":design-api"))
-        substitute(module("com.gregmking.modemade:design-material")).using(project(":design-material"))
-        substitute(module("com.gregmking.modemade:design-nothing")).using(project(":design-nothing"))
-    }
-}

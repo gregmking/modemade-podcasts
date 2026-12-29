@@ -19,13 +19,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.design.IS_NOTHING_SKIN
+import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 
 /** A simple circular activity indicator for Nothing; Pixel retains its original M3E morph. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PodcastSearchLoading(modifier:Modifier=Modifier) {
-    if(!IS_NOTHING_SKIN) {
+    if(MATERIAL_SCREENS) {
         LoadingIndicator(modifier)
         return
     }
