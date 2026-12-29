@@ -22,8 +22,6 @@ data class CoverLook(
     val seed: Int?,
     val dark: Boolean,
     val image: ImageBitmap? = null,
-    /** Its most colorful color of another hue, for covers that have one. */
-    val accent: Int? = null,
 )
 
 /** Looks already worked out, by artwork address; bounded so cached bitmaps don't grow forever. */
@@ -45,7 +43,6 @@ fun rememberCoverLook(url: String?): CoverLook? {
             val seed = CoverColors.seed(bitmap)
             CoverLook(
                 seed = seed,
-                accent = seed?.let { CoverColors.accent(bitmap, it) },
                 dark = isDark(bitmap),
                 image = bitmap.asImageBitmap(),
             )

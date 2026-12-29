@@ -8,6 +8,7 @@ import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.LocalPageTop
 import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiSymbol
@@ -220,8 +221,8 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
         fade = titleInBar || searching,
         header = {
             Row(
-                Modifier.fillMaxWidth().onGloballyPositioned { barBottom = it.positionInWindow().y + it.size.height }.padding(horizontal = PageSide, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxWidth().onGloballyPositioned { barBottom = it.positionInWindow().y + it.size.height }.padding(horizontal = if (Modemade.decisions.titleInBar) 4.dp else PageSide, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (Modemade.decisions.titleInBar) 4.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 PlatformShowAction(UiSymbol.Back, stringResource(R.string.back), pictureUrl) { if (searching) closeSearch() else onBack() }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {

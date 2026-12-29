@@ -16,17 +16,17 @@ internal const val OFFERS_WALLPAPER_COLORS = false
 internal val CardCorner = 28.dp
 
 /** Corners and gaps of this app's own grouped rows. A row that has come loose is rounded all the way round. */
-internal val SegmentOuterCorner = 28.dp
-internal val SegmentInnerCorner = 10.dp
-internal val SegmentLooseCorner = 32.dp
-internal val SegmentGap = 3.dp
+internal val SegmentOuterCorner = 16.dp
+internal val SegmentInnerCorner = 4.dp
+internal val SegmentLooseCorner = 24.dp
+internal val SegmentGap = 2.dp
 
 /** Space beside the rows of a list, and beside those of a show's page. */
 internal val PageSide = 16.dp
-internal val ShowSide = 12.dp
+internal val ShowSide = 16.dp
 
 /** Corners follow the size of the picture, up to the player's. */
-internal fun artCorner(size: Dp): Dp = (size * 0.26f).coerceIn(10.dp, 40.dp)
+internal fun artCorner(size: Dp): Dp = (size * 0.22f).coerceIn(8.dp, 28.dp)
 
 /** Where an episode page's words start inside its margins, how far its two buttons reach past them, and where its show notes start. */
 internal val EpisodeInset = 12.dp

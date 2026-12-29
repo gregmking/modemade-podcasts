@@ -53,6 +53,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.decisions
+import com.gregmking.modemade.design.api.SearchPlacement
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
@@ -152,6 +155,7 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
         }
     }
 
+    val addsByAddress = Modemade.decisions.search != SearchPlacement.Dock
     val results: @Composable () -> Unit = {
             Box(Modifier.fillMaxSize().imePadding()) {
                 LazyColumn(
@@ -211,6 +215,8 @@ fun PodcastSearchView(onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit,
                             yourEpisodes(s.episodes, queryWords(s.query), stack, onOpenEpisode = { id -> scope.launch { keyboard?.hide(); onOpenEpisode(id); search.collapse() } })
                         }
                     }
+                    // In a dock, the field itself takes an address.
+                    if (addsByAddress) item(key = "address") { AddByAddress(vm::open) }
                 }
                 // Messages from here (Undo) show over the results; the app's own host is underneath them.
                 AppSnackbarHost(LocalSnackbarHostState.current, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp))

@@ -23,6 +23,7 @@ import com.gregmking.modemade.design.api.AppThemePreview
 import com.gregmking.modemade.design.api.AppToggle
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.design.api.SettingTone
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
@@ -223,7 +224,7 @@ fun SettingsScreen(
             val rows = if (installed.isEmpty()) 1 else 2
             Column {
                 SettingRow(
-                    icon = AppIcons.Download, title = stringResource(R.string.remove_all_downloads),
+                    icon = if (Modemade.decisions.titleInBar) AppIcons.DeleteSweep else AppIcons.Download, title = stringResource(R.string.remove_all_downloads),
                     subtitle = if (kept > 0) Formatter.formatShortFileSize(context, kept) else stringResource(R.string.kept_audio_none),
                     index = 0, count = rows, onClick = { confirmClearAudio = true }.takeIf { kept > 0 }, tone = SettingTone.Cool,
                 )

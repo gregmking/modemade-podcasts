@@ -48,13 +48,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.appPortraitShape
+import com.gregmking.modemade.design.material.MaterialSection
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.CardCorner
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
@@ -136,7 +136,7 @@ private fun Hero(s: ListeningSummary, showNewShows: Boolean) {
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shape = RoundedCornerShape(CardCorner),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Column(Modifier.padding(24.dp)) {
             if (s.isEmpty) {
@@ -185,7 +185,7 @@ private fun RecapCard(year: Int, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         shape = RoundedCornerShape(CardCorner),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -212,7 +212,7 @@ private fun TimeSavedCard(totals: ListenTotals) {
         if (totals.trimmedMs > 0L) add(Triple(AppIcons.TrimSilence, R.string.trim_silence, runningTime(totals.trimmedMs)))
         if (totals.adsSkippedMs > 0L) add(Triple(AppIcons.AdOff, R.string.stats_ads_skipped, runningTime(totals.adsSkippedMs)))
     }
-    Column(Modifier.padding(horizontal = 12.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
         rows.forEachIndexed { i, (icon, label, value) ->
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(i, rows.size),
@@ -232,7 +232,7 @@ private fun TopShowRow(show: TopShow, index: Int, total: Int, onOpenShow: (Long)
     Surface(
         shape = segmentShape(index, total),
         color = MaterialTheme.colorScheme.listItem,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = SegmentGap),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = SegmentGap),
     ) {
         Row(
             Modifier
@@ -252,7 +252,7 @@ private fun TopShowRow(show: TopShow, index: Int, total: Int, onOpenShow: (Long)
             )
             Artwork(show.imageUrl, 44.dp)
             Column(Modifier.weight(1f)) {
-                Text(show.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(show.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (show.episodes > 0) {
                     Text(
                         count(R.plurals.episode_count, show.episodes),
@@ -277,7 +277,7 @@ private fun Patterns(p: ListenPatterns) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(CardCorner),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val peak = p.peakHour
@@ -329,13 +329,7 @@ private fun Patterns(p: ListenPatterns) {
 }
 
 @Composable
-private fun StatsSectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp).semantics { heading() },
-    )
-}
+private fun StatsSectionTitle(text: String) = MaterialSection(text, Modifier.padding(horizontal = 16.dp))
 
 /**
  * A row of rounded bars, one per value, the [highlight] one in the accent color, with [labels]
@@ -352,6 +346,7 @@ internal fun ListenBars(
     height: Dp = 96.dp,
     accent: Color = MaterialTheme.colorScheme.primary,
     rest: Color = MaterialTheme.colorScheme.secondaryContainer,
+    ink: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val max = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
     Column(modifier.semantics { contentDescription = description }) {
@@ -376,7 +371,7 @@ internal fun ListenBars(
                     Text(
                         label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = ink,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         softWrap = false,
