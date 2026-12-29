@@ -13,10 +13,15 @@ internal val SelectedSkin: UiSkin = NothingSkin
  */
 internal const val MATERIAL_SCREENS = false
 
-/** Corners and gaps of this app's own grouped rows, the same as in the skin's tokens. */
-internal val SegmentOuterCorner = 12.dp
+/** Rows are lines on paper: no corners, and nothing between them but a hairline. */
+internal val SegmentOuterCorner = 0.dp
 internal val SegmentInnerCorner = 0.dp
-internal val SegmentGap = 1.dp
+internal val SegmentLooseCorner = 0.dp
+internal val SegmentGap = 0.dp
+
+/** Space beside the rows of a list, and beside those of a show's page. */
+internal val PageSide = 24.dp
+internal val ShowSide = 24.dp
 
 /** Covers are cut square, with only the sharpness taken off. */
 @Suppress("UNUSED_PARAMETER")

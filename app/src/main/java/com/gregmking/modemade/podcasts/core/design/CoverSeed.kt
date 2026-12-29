@@ -23,6 +23,8 @@ data class CoverLook(
     val dark: Boolean,
     val image: ImageBitmap? = null,
     val edges: ArtEdges? = null,
+    /** Its most colorful color of another hue, for covers that have one. */
+    val accent: Int? = null,
 )
 
 /** Looks already worked out, by artwork address; bounded so cached bitmaps don't grow forever. */
@@ -41,8 +43,10 @@ fun rememberCoverLook(url: String?): CoverLook? {
         val request = ImageRequest.Builder(context).data(url).size(SEED_PX).allowHardware(false).build()
         val bitmap: Bitmap = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap() ?: return@produceState
         value = withContext(Dispatchers.Default) {
+            val seed = CoverColors.seed(bitmap)
             CoverLook(
-                seed = CoverColors.seed(bitmap),
+                seed = seed,
+                accent = seed?.let { CoverColors.accent(bitmap, it) },
                 dark = isDark(bitmap),
                 image = bitmap.asImageBitmap(),
                 edges = ArtEdges.of(bitmap),

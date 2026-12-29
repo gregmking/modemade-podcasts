@@ -2,13 +2,10 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.design.api.AppText
-import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.collapsesTopBar
-import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedContent
@@ -24,19 +21,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,9 +37,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
@@ -59,7 +48,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -83,7 +71,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.listItem
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
@@ -141,110 +128,85 @@ internal fun StatsContent(
     onRecap: (Int) -> Unit,
 ) {
     val haptics = rememberHaptics()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
-    val page = MaterialTheme.colorScheme.page
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(
-                start = contentPadding.calculateStartPadding(layoutDirection),
-                end = contentPadding.calculateEndPadding(layoutDirection),
-            ),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
-            if (!MATERIAL_SCREENS) {
-                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
-                AppText(stringResource(R.string.listening), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
-            } else LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.listening), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                    }
-                },
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
-                scrollBehavior = scrollBehavior,
-            )
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item(key = "period", contentType = "period") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
-                        val options = listOf(
-                            StatsPeriod.Week to R.string.stats_week,
-                            StatsPeriod.Month to R.string.stats_month,
-                            StatsPeriod.Year to R.string.stats_year,
-                            StatsPeriod.AllTime to R.string.stats_all_time,
-                        )
-                        options.forEachIndexed { i, (p, label) ->
-                            if (!MATERIAL_SCREENS) SkinToggleAction(stringResource(label), period == p,
-                                { if (period != p) { haptics.tick(); onSelect(p) } }, Modifier.weight(1f), choice = true)
-                            else ToggleButton(
-                                checked = period == p,
-                                onCheckedChange = { if (period != p) { haptics.tick(); onSelect(p) } },
-                                shapes = when (i) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                                interactionSource = remember { MutableInteractionSource() },
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            ) {
-                                Text(
-                                    stringResource(label),
-                                    maxLines = 1,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize),
-                                )
-                            }
+    PlatformPage(stringResource(R.string.listening), null, large = true, onBack = onBack,
+        modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)), actions = {}) {
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "period", contentType = "period") {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    val options = listOf(
+                        StatsPeriod.Week to R.string.stats_week,
+                        StatsPeriod.Month to R.string.stats_month,
+                        StatsPeriod.Year to R.string.stats_year,
+                        StatsPeriod.AllTime to R.string.stats_all_time,
+                    )
+                    options.forEachIndexed { i, (p, label) ->
+                        if (!MATERIAL_SCREENS) SkinToggleAction(stringResource(label), period == p,
+                            { if (period != p) { haptics.tick(); onSelect(p) } }, Modifier.weight(1f), choice = true)
+                        else ToggleButton(
+                            checked = period == p,
+                            onCheckedChange = { if (period != p) { haptics.tick(); onSelect(p) } },
+                            shapes = when (i) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                            interactionSource = remember { MutableInteractionSource() },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                stringResource(label),
+                                maxLines = 1,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize),
+                            )
                         }
                     }
                 }
-                years.forEach { year ->
-                    item(key = "recap-$year", contentType = "recap") { RecapCard(year) { onRecap(year) } }
-                }
-                val s = summary
-                if (s == null) {
-                    item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { if (!MATERIAL_SCREENS) CircularProgressIndicator() else LoadingIndicator() }
-                    }
-                    return@LazyColumn
-                }
-                item(key = "hero", contentType = "hero") {
-                    val fade = Motion.fade<Float>()
-                    AnimatedContent(
-                        s,
-                        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-                        // Another period fades in; minutes going up as you listen just change.
-                        contentKey = { it.range to it.isEmpty },
-                        label = "stats-hero",
-                    ) { shown ->
-                        Hero(shown, showNewShows = period != StatsPeriod.AllTime)
-                    }
-                }
-                if (s.isEmpty) return@LazyColumn
-
-                if (s.totals.savedMs >= 1_000L) {
-                    item(key = "saved-title", contentType = "title") { StatsSectionTitle(stringResource(R.string.stats_time_saved)) }
-                    item(key = "saved", contentType = "saved") { TimeSavedCard(s.totals) }
-                }
-                if (s.topShows.isNotEmpty()) {
-                    item(key = "shows-title", contentType = "title") { StatsSectionTitle(stringResource(R.string.stats_top)) }
-                    itemsIndexed(s.topShows, key = { _, show -> "show-${show.title}" }, contentType = { _, _ -> "row" }) { i, show ->
-                        TopShowRow(show, i, s.topShows.size, onOpenShow)
-                    }
-                }
-                item(key = "when-title", contentType = "title") { StatsSectionTitle(stringResource(R.string.when_you_listen)) }
-                item(key = "when", contentType = "patterns") { Patterns(s.patterns) }
             }
+            years.forEach { year ->
+                item(key = "recap-$year", contentType = "recap") { RecapCard(year) { onRecap(year) } }
+            }
+            val s = summary
+            if (s == null) {
+                item(key = "loading") {
+                    Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { if (!MATERIAL_SCREENS) CircularProgressIndicator() else LoadingIndicator() }
+                }
+                return@LazyColumn
+            }
+            item(key = "hero", contentType = "hero") {
+                val fade = Motion.fade<Float>()
+                AnimatedContent(
+                    s,
+                    transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+                    // Another period fades in; minutes going up as you listen just change.
+                    contentKey = { it.range to it.isEmpty },
+                    label = "stats-hero",
+                ) { shown ->
+                    Hero(shown, showNewShows = period != StatsPeriod.AllTime)
+                }
+            }
+            if (s.isEmpty) return@LazyColumn
+
+            if (s.totals.savedMs >= 1_000L) {
+                item(key = "saved-title", contentType = "title") { StatsSectionTitle(stringResource(R.string.stats_time_saved)) }
+                item(key = "saved", contentType = "saved") { TimeSavedCard(s.totals) }
+            }
+            if (s.topShows.isNotEmpty()) {
+                item(key = "shows-title", contentType = "title") { StatsSectionTitle(stringResource(R.string.stats_top)) }
+                itemsIndexed(s.topShows, key = { _, show -> "show-${show.title}" }, contentType = { _, _ -> "row" }) { i, show ->
+                    TopShowRow(show, i, s.topShows.size, onOpenShow)
+                }
+            }
+            item(key = "when-title", contentType = "title") { StatsSectionTitle(stringResource(R.string.when_you_listen)) }
+            item(key = "when", contentType = "patterns") { Patterns(s.patterns) }
         }
     }
 }

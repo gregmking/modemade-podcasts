@@ -5,64 +5,41 @@ import androidx.compose.foundation.layout.padding
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.design.api.LocalDockPadding
-import com.gregmking.modemade.design.api.LocalPaneWidth
 import com.gregmking.modemade.design.api.libraryPaneWidth
 import androidx.compose.ui.platform.LocalDensity
 import com.gregmking.modemade.design.api.AppScaffold
 import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.NavDestination
 import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
-import androidx.compose.material3.WideNavigationRail
-import androidx.compose.material3.WideNavigationRailDefaults
-import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
@@ -81,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -93,7 +69,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.window.core.layout.WindowSizeClass
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
@@ -101,7 +76,6 @@ import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.motion.rememberExitFadeNavEntryDecorator
 import com.gregmking.modemade.podcasts.core.ui.DownloadState
 import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
-import com.gregmking.modemade.podcasts.core.ui.FitText
 import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
@@ -334,11 +308,7 @@ fun AppShell(
     // Now Playing is mostly on screen: the app underneath is hidden from TalkBack, which would
     // otherwise wander into it.
     var playerCovers by remember { mutableStateOf(false) }
-    // Wide windows (landscape, unfolded, tablets) get a navigation rail at the side instead of
-    // the bar along the bottom.
-    val wide = LocalPaneWidth.current?.let { it >= 600.dp }
-        ?: currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-
+    var unfinished by remember { mutableStateOf<Long?>(null) }
     // Page transitions: forward pages fade and grow in, back pages shrink away; during a
     // predictive back swipe the page follows the gesture.
     // Effects springs only: a page scaling with overshoot reads as a bounce, not a fade-through.
@@ -367,7 +337,7 @@ fun AppShell(
     // Never the last page: a second tap on a back arrow, landing before the first has finished,
     // would otherwise empty the stack, which navigation can't show.
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-    fun findShow() { resultsUnder = 0; if (!MATERIAL_SCREENS) search.requestKeyboard = true; scope.launch { search.expand() } }
+    fun findShow() { resultsUnder = 0; search.requestKeyboard = true; scope.launch { search.expand() } }
 
     LaunchedEffect(openSearch) {
         if (openSearch == 0) return@LaunchedEffect
@@ -429,15 +399,14 @@ fun AppShell(
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
                 entryProvider = entryProvider {
-                    entry<NewRoute> { NewTab(padding, onSettings = { push(SettingsRoute) }, onFindShow = ::findShow, onOpenEpisode = { push(EpisodeRoute(it)) }, listState = lists[Tab.New.ordinal]) }
+                    entry<NewRoute> { NewTab(padding, onSettings = { push(SettingsRoute) }, onFindShow = ::findShow, onOpenEpisode = { push(EpisodeRoute(it)) }, listState = lists[Tab.New.ordinal],
+                        onOpenPlayer = { playerOpen = true }, onUnfinished = { unfinished = it }) }
                     entry<ShowsRoute> {
                         ShowsTab(
                             padding,
                             onSettings = { push(SettingsRoute) },
                             onFindShow = ::findShow,
                             onOpenShow = { push(ShowRoute(it)) },
-                            onOpenSaved = { push(SavedRoute) },
-                            onOpenDownloads = { push(DownloadsRoute) },
                             listState = lists[Tab.Shows.ordinal],
                         )
                     }
@@ -449,6 +418,8 @@ fun AppShell(
                             onSettings = { push(SettingsRoute) },
                             onOpenEpisode = { push(EpisodeRoute(it)) },
                             onOpenStats = { push(StatsRoute) },
+                            onOpenSaved = { push(SavedRoute) },
+                            onOpenDownloads = { push(DownloadsRoute) },
                             listState = lists[Tab.History.ordinal],
                         )
                     }
@@ -486,8 +457,6 @@ fun AppShell(
                                                     backStack[backStack.lastIndex] = ShowRoute(id)
                                                 }
                                             },
-                                            onOpenSaved = { push(SavedRoute) },
-                                            onOpenDownloads = { push(DownloadsRoute) },
                                         )
                                     }
                                     VerticalDivider()
@@ -514,107 +483,37 @@ fun AppShell(
         LocalPlayerActions provides playerActions,
         LocalEpisodeLevels provides playerVm::levels,
     ) {
-    if (!MATERIAL_SCREENS) {
-        val icons = listOf(UiSymbol.New, UiSymbol.Shows, UiSymbol.History)
-        val currentIcons = listOf(UiSymbol.NewSelected, UiSymbol.ShowsSelected, UiSymbol.HistorySelected)
-        AppScaffold(
-            title = stringResource(R.string.app_name),
-            destinations = if (showNav) Tab.entries.mapIndexed { index, tab ->
-                NavDestination(stringResource(tab.label), icon = { AppSymbol(icons[index]) },
-                    selectedIcon = { AppSymbol(currentIcons[index]) })
-            } else emptyList(),
-            selectedIndex = currentTab.ordinal,
-            onNavigate = { selectTab(Tab.entries[it]) },
-            showHeader = false,
-            contentBehindDock = true,
-            modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() },
-            accessory = {
-                if (current !is RecapRoute) player?.let { p ->
-                    MiniPlayer(
-                        p, expanded = playerOpen, onOpen = { playerOpen = true },
-                        ads = if (!skipAdButton) emptyList() else miniAds,
-                        onSkipAd = playerVm::skipAd,
-                    )
-                }
-            },
-        ) {
-            // The Nothing frame consumes the system insets itself. Pages run behind its dock, so
-            // they only need to scroll clear of that.
-            val dock = LocalDockPadding.current
-            Box(Modifier.fillMaxSize()) {
-                renderNavigation(PaddingValues(bottom = dock))
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) { EarnestSnackbarHost(snackbar) }
+    val icons = listOf(UiSymbol.New, UiSymbol.Shows, UiSymbol.History)
+    val currentIcons = listOf(UiSymbol.NewSelected, UiSymbol.ShowsSelected, UiSymbol.HistorySelected)
+    AppScaffold(
+        title = stringResource(R.string.app_name),
+        destinations = if (showNav) Tab.entries.mapIndexed { index, tab ->
+            NavDestination(stringResource(tab.label), icon = { AppSymbol(icons[index]) },
+                selectedIcon = { AppSymbol(currentIcons[index]) })
+        } else emptyList(),
+        selectedIndex = currentTab.ordinal,
+        onNavigate = { selectTab(Tab.entries[it]) },
+        showHeader = false,
+        edgeToEdge = true,
+        search = if (showNav) LabeledAction(stringResource(R.string.search_hint), ::findShow) else null,
+        modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() },
+        accessory = {
+            // The top of New already offers the episode that's on.
+            if (current !is RecapRoute && !(current is NewRoute && unfinished != null && unfinished == nowPlaying.episodeId)) player?.let { p ->
+                MiniPlayer(
+                    p, expanded = playerOpen, onOpen = { playerOpen = true },
+                    ads = if (!skipAdButton) emptyList() else miniAds,
+                    onSkipAd = playerVm::skipAd,
+                )
             }
+        },
+    ) {
+        // Pages run behind the bar at the bottom, so they need to scroll clear of it.
+        val dock = LocalDockPadding.current
+        Box(Modifier.fillMaxSize()) {
+            renderNavigation(PaddingValues(bottom = dock))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) { EarnestSnackbarHost(snackbar) }
         }
-    } else {
-    // Surface provides the page color and the matching content color for everything below.
-    Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() }) {
-    Row(Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = wide && showNav,
-            enter = expandHorizontally(Motion.surface()),
-            exit = shrinkHorizontally(Motion.surface()),
-        ) {
-            WideNavigationRail(
-                colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.page),
-                arrangement = Arrangement.Center,
-            ) {
-                Tab.entries.forEach { tab ->
-                    val selected = tab == currentTab
-                    WideNavigationRailItem(
-                        selected = selected,
-                        onClick = { selectTab(tab) },
-                        icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
-                        label = { FitText(stringResource(tab.label)) },
-                        railExpanded = false,
-                    )
-                }
-            }
-        }
-        // System bars + display cutouts without IME, so a keyboard doesn't push the bar up.
-        val barInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.page,
-            // Include display cutouts in horizontal padding so pages clear the camera in landscape.
-            contentWindowInsets = barInsets,
-            // The rail already keeps clear of the side the system bars or cutout are on.
-            modifier = if (wide && showNav) Modifier.consumeWindowInsets(barInsets.only(WindowInsetsSides.Start)) else Modifier,
-            snackbarHost = { EarnestSnackbarHost(snackbar) },
-            bottomBar = {
-                Column {
-                    if (current !is RecapRoute) player?.let { p ->
-                        // Without the bar below it, the card keeps clear of the system navigation itself.
-                        MiniPlayer(
-                            p, expanded = playerOpen, onOpen = { playerOpen = true },
-                            modifier = if (showNav && !wide) Modifier else Modifier.navigationBarsPadding(),
-                            ads = if (!skipAdButton) emptyList() else miniAds,
-                            onSkipAd = playerVm::skipAd,
-                        )
-                    }
-                    AnimatedVisibility(
-                        visible = showNav && !wide,
-                        enter = expandVertically(Motion.surface()),
-                        exit = shrinkVertically(Motion.surface()),
-                    ) {
-                        ShortNavigationBar {
-                            Tab.entries.forEach { tab ->
-                                val selected = tab == currentTab
-                                ShortNavigationBarItem(
-                                    selected = selected,
-                                    onClick = { selectTab(tab) },
-                                    icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
-                                    label = { FitText(stringResource(tab.label)) },
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-        ) { padding ->
-            renderNavigation(padding)
-        }
-    }
-    }
     }
     PodcastSearchView(onOpenShow = { pushResult(ShowRoute(it)) }, onOpenEpisode = { pushResult(EpisodeRoute(it)) })
 

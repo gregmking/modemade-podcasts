@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Said in one line here, so there is no second one. -->
+    <string name="no_shows_title">No shows yet.</string>
+    <string name="no_shows_message"></string>
+    <string name="no_shows_action">Add a show</string>
+</resources>

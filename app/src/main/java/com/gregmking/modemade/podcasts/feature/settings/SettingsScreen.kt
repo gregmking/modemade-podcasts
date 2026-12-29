@@ -1,20 +1,22 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.podcasts.core.ui.PlatformPage
+import com.gregmking.modemade.podcasts.core.design.PageSide
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import androidx.compose.foundation.selection.selectableGroup
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.design.api.AppChoice
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppToggle
-import com.gregmking.modemade.design.api.Choice
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
 import com.gregmking.modemade.podcasts.core.design.skinLicenseText
 import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
-import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.selection.toggleable
 import android.net.Uri
 import android.os.Build
@@ -30,22 +32,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -54,9 +49,6 @@ import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -67,7 +59,6 @@ import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -79,7 +70,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -509,53 +499,14 @@ private fun LicenseText(license: License) {
     )
 }
 
-/**
- * A settings page: a large flexible top app bar whose title collapses into the bar as the list
- * scrolls, the way the system Settings pages do.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** A settings page: its name, then its rows. */
 @Composable
 private fun SubScreen(title: String, contentPadding: PaddingValues, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
-    if (!MATERIAL_SCREENS) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
-                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
-                AppText(title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
-                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
-                    modifier = Modifier.fillMaxSize()) { content() }
-            }
-        }
-        return
-    }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val page = MaterialTheme.colorScheme.page
-    Box(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        // Keep rows to a comfortable reading width on landscape phones and tablets.
-        Column(Modifier.widthIn(max = 680.dp).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
-            LargeFlexibleTopAppBar(
-                title = { Text(title, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                    }
-                },
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
-                scrollBehavior = scrollBehavior,
-            )
-            LazyColumn(
-                // Clears the mini player and the system navigation, which rows scroll behind.
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                content()
-            }
-        }
+    val layoutDirection = LocalLayoutDirection.current
+    PlatformPage(title, null, large = true, onBack = onBack,
+        modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)), actions = {}) {
+        // Clears the mini player and the system navigation, which rows scroll behind.
+        LazyColumn(contentPadding = PaddingValues(start = PageSide, end = PageSide, bottom = contentPadding.calculateBottomPadding() + 24.dp), modifier = Modifier.fillMaxSize()) { content() }
     }
 }
 

@@ -27,6 +27,21 @@ Both product flavors still compile one app implementation of the original reposi
 
 A small Material compatibility theme maps the Nothing semantic tokens into composition locals required by retained specialized app UI. The app's Nothing flavor is therefore not Material3-free end to end (the shared design-nothing library itself remains Foundation-only). Deliberately retained compatibility pieces include system volume/Cast controls, rich linked transcript/notes, detailed directory result row content, pull-to-refresh, snackbar and some specialized progress controls, custom charts, magnetic/swipe/reorder/fast-scroll mechanics. Discovery/search loading, recent/category chips and follow/unfollow controls use native Nothing semantic components on the Nothing path; the Material path preserves the original components. Remaining compatibility pieces are retained to protect app behavior and accessibility while the main surfaces are skin-specific. They are candidates for subsequent focused renderer refinement, not duplicate business implementations. Ordinary controls (buttons, dialogs, chips, loading) come from `core/ui/SkinControls.kt` under Material's own names: import those rather than Material's, so each skin draws its own. Icons keep their `ic_` names, which `app/src/nothing/res/values/icons.xml` points at the Nothing set, including in the widget and notifications.
 
+### Pages
+
+Every page runs from the top edge to the bottom one inside one `AppScaffold`. The shared code decides what a page says and does, and hands it to the skin as a small state holder with no playback state of its own:
+
+| Page | What the skin draws |
+| --- | --- |
+| Tabs (`TabScaffold`) | `PlatformTabHead`: the name, the count, the sort or filter menu and the tab's one action, and where the lead goes among them |
+| New | `PlatformResume`: the episode you left off in. While it is on screen and is the one loaded, the mini player stays away |
+| Shows | `PlatformFeaturedShow`, for a skin that leads with one. The wall of covers follows `Modemade.decisions.coverGrid` |
+| A show | `PlatformShowHead` and the round buttons over it (`PlatformShowAction`) |
+| An episode in a list | `PlatformEpisodeRow`, `PlatformSectionHeading`, and how a swipe moves and what is under it (`PlatformSwipe`) |
+| Everything opened from a tab | `PlatformPage`: Back, a name and a few buttons |
+
+Search sits in a bar over the tabs, or beside them in the dock, as `Modemade.decisions.search` says. A skin that keeps it in the dock has Settings in History. A right swipe queues an episode and a left swipe marks it played; holding a row opens everything else.
+
 ### The player
 
 `NowPlayingScreen` works out what there is to show and what each control does, and hands it over as `PodcastPlayerParts`. A phone at ordinary sizes gets the skin's own page: `PlatformPodcastPlayer`, `PlatformPodcastBackdrop`, `PlatformSleepPanel`, `PlatformTranscriptLine` and `PlatformSkipSign`, one file set in `src/material` and one in `src/nothing`. These only place and size the parts; they hold no playback state and call nothing but the parts' own actions. A wide or short window, or large text, gets `PodcastWidePlayer` or `PodcastScrollingPlayer`, which every skin shares. A new skin can start from those two.

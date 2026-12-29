@@ -60,7 +60,6 @@ class EpisodeRowTest {
     private fun show(
         vararg items: EpisodeWithShow,
         showsShow: Boolean = true,
-        showsDate: Boolean = true,
         current: Long? = null,
         upNext: Set<Long> = emptySet(),
     ) = rule.setContent {
@@ -69,7 +68,7 @@ class EpisodeRowTest {
                 val stack = rememberMagneticStackState()
                 Column {
                     items.forEachIndexed { i, e ->
-                        EpisodeRow(e, i, items.size, stack, onClick = { done += "open ${e.episode.id}" }, showsShow = showsShow, showsDate = showsDate)
+                        EpisodeRow(e, i, items.size, stack, onClick = { done += "open ${e.episode.id}" }, showsShow = showsShow)
                     }
                 }
             }
@@ -78,7 +77,7 @@ class EpisodeRowTest {
 
     @Test fun `the menu plays next, goes to the show, and leaves the show out on its own page`() {
         show(episode(1, "Logbooks"))
-        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Logbooks").performTouchInput { longClick() }
         rule.onNodeWithText("Play next").performClick()
         rule.onNodeWithText("Logbooks").performTouchInput { longClick() }
         rule.onNodeWithText("Go to show").performClick()
@@ -87,36 +86,36 @@ class EpisodeRowTest {
 
     @Test fun `a show's own list doesn't offer to go there`() {
         show(episode(1, "Logbooks"), showsShow = false)
-        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Logbooks").performTouchInput { longClick() }
         rule.onNodeWithText("Play next").assertIsDisplayed()
         rule.onAllNodesWithText("Go to show").assertCountEquals(0)
         rule.onAllNodesWithText("Paper Trail", substring = true).assertCountEquals(0)
     }
 
-    @Test fun `a right swipe marks played, a left swipe queues, and the row stays`() {
+    @Test fun `a right swipe queues, a left swipe marks played, and the row stays`() {
         show(episode(1, "Logbooks"))
         rule.onNodeWithText("Logbooks").performTouchInput { swipeRight() }
         rule.waitForIdle()
         rule.onNodeWithText("Logbooks").performTouchInput { swipeLeft() }
         rule.waitForIdle()
-        assertEquals(listOf("played 1 true", "queue 1"), done)
+        assertEquals(listOf("queue 1", "played 1 true"), done)
         rule.onNodeWithText("Logbooks").assertIsDisplayed()
     }
 
     @Test fun `an episode already up next is taken out by the swipe and the menu`() {
         show(episode(1, "Logbooks"), upNext = setOf(1L))
-        rule.onNodeWithText("Logbooks").performTouchInput { swipeLeft() }
+        rule.onNodeWithText("Logbooks").performTouchInput { swipeRight() }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Logbooks").performTouchInput { longClick() }
         rule.onNodeWithText("Remove from Up next").performClick()
         assertEquals(listOf("unqueue 1", "unqueue 1"), done)
     }
 
     @Test fun `the playing episode can't be queued`() {
         show(episode(1, "Logbooks"), current = 1L)
-        rule.onNodeWithText("Logbooks").performTouchInput { swipeLeft() }
+        rule.onNodeWithText("Logbooks").performTouchInput { swipeRight() }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Logbooks").performTouchInput { longClick() }
         rule.onAllNodesWithText("Add to Up next").assertCountEquals(0)
         assertEquals(emptyList<String>(), done)
     }
@@ -124,12 +123,7 @@ class EpisodeRowTest {
     @Test fun `only a started episode shows how far along it is`() {
         show(episode(1, "New one"), episode(2, "Half heard", position = 1_800_000), episode(3, "Finished", played = true))
         rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(0.5f, 0f..1f))).assertCountEquals(1)
-        rule.onNodeWithText("30 min left").assertIsDisplayed()
-        rule.onNodeWithText("Played · 1 hr").assertIsDisplayed()
-    }
-
-    @Test fun `under Today a row names only the show`() {
-        show(episode(1, "Logbooks"), showsDate = false)
-        rule.onNodeWithText("Paper Trail").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Play, 30 min left").assertIsDisplayed()
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Played")).assertIsDisplayed()
     }
 }

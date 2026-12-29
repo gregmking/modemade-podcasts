@@ -1,9 +1,26 @@
 package com.gregmking.modemade.podcasts.feature.show
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import com.gregmking.modemade.design.api.AppPageTop
+import com.gregmking.modemade.design.api.AppPanel
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.design.api.LocalPageTop
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.design.api.TextTone
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.podcasts.core.design.CoverTheme
+import com.gregmking.modemade.podcasts.core.design.PageSide
+import com.gregmking.modemade.podcasts.core.design.ShowSide
+import com.gregmking.modemade.podcasts.core.design.rememberCoverSeed
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Immutable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.res.stringArrayResource
 import androidx.activity.compose.BackHandler
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinToolbarAction
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
@@ -21,51 +38,34 @@ import androidx.compose.animation.core.animateFloatAsState
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.podcasts.core.ui.FilterChip
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import com.gregmking.modemade.podcasts.core.ui.IconToggleButton
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -82,7 +82,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -96,10 +95,6 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.ConnectedButton
-import com.gregmking.modemade.podcasts.core.ui.ConnectedButtons
-import com.gregmking.modemade.podcasts.core.ui.ConnectedToggle
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
@@ -114,11 +109,32 @@ import com.gregmking.modemade.podcasts.feature.home.EmptyState
 import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
 import kotlinx.coroutines.launch
 
+/** What the top of a show's page has to say, for the skin to lay out. */
+@Immutable
+internal class ShowHeadParts(
+    val title: String,
+    /** Who makes it, unless the title says so already, and how often: "June Ashby, new on Mondays". */
+    val author: String?,
+    val byline: String?,
+    val about: AnnotatedString?,
+    val pictureUrl: String?,
+    /** Plays the episode to start with. Null when there are none. */
+    val play: LabeledAction?,
+    val playing: Boolean,
+    val following: Boolean,
+    val followLabel: String,
+    val onFollow: () -> Unit,
+    val onAbout: () -> Unit,
+    /** Under the bar at the top of the page, which then says the title. */
+    val passed: Boolean,
+    /** Goes on the title. */
+    val titleModifier: Modifier,
+)
+
 /**
- * A show's page: artwork, name and who makes it, Follow, what it's about, then its episodes,
- * newest first. Pull down to check the feed again.
+ * A show's page: its cover and name, Latest and Follow, then its episodes, newest first. Pull down to
+ * check the feed again. Everything rarely wanted is behind More.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShowScreen(
     showId: Long,
@@ -128,6 +144,12 @@ fun ShowScreen(
     vm: ShowViewModel = hiltViewModel<ShowViewModel, ShowViewModel.Factory>(key = "show-$showId") { it.create(showId) },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    CoverTheme(rememberCoverSeed(state?.show?.imageUrl)) { ShowPage(showId, state, contentPadding, onBack, onOpenEpisode, vm) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingValues, onBack: () -> Unit, onOpenEpisode: (Long) -> Unit, vm: ShowViewModel) {
     val prompt by vm.prompt.collectAsStateWithLifecycle()
     prompt?.let { request ->
         com.gregmking.modemade.podcasts.feature.search.FeedLoginDialog(request, { vm.prompt.value = null }) {
@@ -139,16 +161,16 @@ fun ShowScreen(
     val refreshFailed by vm.refreshFailed.collectAsStateWithLifecycle()
     val show = state?.show
     val listState = rememberLazyListState()
-    // The title joins the bar once the header's own title has scrolled away.
+    // The title joins the bar once the page's own title has scrolled away.
     val stack = rememberMagneticStackState()
     var titleBottom by remember(showId) { mutableStateOf(Float.POSITIVE_INFINITY) }
     var barBottom by remember { mutableStateOf(0f) }
     val titleInBar by remember(showId) { derivedStateOf { listState.firstVisibleItemIndex > 0 || titleBottom <= barBottom } }
     val titleAlpha by animateFloatAsState(if (titleInBar) 1f else 0f, Motion.fade(), label = "show-title")
     val layoutDirection = LocalLayoutDirection.current
-    val page = MaterialTheme.colorScheme.page
     val playerActions = LocalPlayerActions.current
     var mark by remember { mutableStateOf<Long?>(null) }
+    var aboutOpen by rememberSaveable(showId) { mutableStateOf(false) }
     var searching by rememberSaveable(showId) { mutableStateOf(false) }
     val search by vm.search.collectAsStateWithLifecycle()
     val season by vm.season.collectAsStateWithLifecycle()
@@ -166,17 +188,11 @@ fun ShowScreen(
     BackHandler(enabled = searching) { closeSearch() }
     mark?.let { before ->
         val all = before == Long.MAX_VALUE
-        if (!MATERIAL_SCREENS) AppDialog(
+        AppDialog(
             stringResource(if (all) R.string.mark_show else R.string.mark_older),
             stringResource(if (all) R.string.confirm_show else R.string.confirm_older),
             stringResource(R.string.mark_played), stringResource(R.string.cancel),
             onConfirm = { playerActions.markBefore(showId, before); mark = null }, onDismiss = { mark = null },
-        ) else AlertDialog(
-            onDismissRequest = { mark = null },
-            title = { Text(stringResource(if (all) R.string.mark_show else R.string.mark_older)) },
-            text = { Text(stringResource(if (all) R.string.confirm_show else R.string.confirm_older)) },
-            confirmButton = { TextButton({ playerActions.markBefore(showId, before); mark = null }) { Text(stringResource(R.string.mark_played)) } },
-            dismissButton = { TextButton({ mark = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     var menuOpen by remember { mutableStateOf(false) }
@@ -203,155 +219,128 @@ fun ShowScreen(
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
-    ) {
-        TopAppBar(
-            modifier = Modifier.onGloballyPositioned { barBottom = it.positionInWindow().y + it.size.height },
-            title = {
-                if (searching) {
-                    val onSurface = MaterialTheme.colorScheme.onSurface
-                    BasicTextField(
-                        state = searchField,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = onSurface),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
-                        decorator = { inner ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (searchField.text.isEmpty()) {
-                                    Text(
-                                        stringResource(R.string.show_search),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+    val pictureUrl = show?.imageUrl
+    AppPageTop(
+        Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
+        fade = titleInBar || searching,
+        header = {
+            Row(
+                Modifier.fillMaxWidth().onGloballyPositioned { barBottom = it.positionInWindow().y + it.size.height }.padding(horizontal = PageSide, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlatformShowAction(UiSymbol.Back, stringResource(R.string.back), pictureUrl) { if (searching) closeSearch() else onBack() }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (searching) {
+                        val onSurface = MaterialTheme.colorScheme.onSurface
+                        BasicTextField(
+                            state = searchField,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = onSurface),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
+                            decorator = { inner ->
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (searchField.text.isEmpty()) {
+                                        Text(
+                                            stringResource(R.string.show_search),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    inner()
                                 }
-                                inner()
-                            }
-                        },
-                    )
-                } else {
-                    Text(
+                            },
+                        )
+                    } else Text(
                         show?.title.orEmpty(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.alpha(titleAlpha).then(if (titleInBar) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {}),
                     )
                 }
-            },
-            navigationIcon = {
-                if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.ArrowBack, stringResource(R.string.back), { if (searching) closeSearch() else onBack() })
-                else IconButton(onClick = { if (searching) closeSearch() else onBack() }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                }
-            },
-            actions = {
                 if (searching) {
-                    if (searchField.text.isNotEmpty()) {
-                        if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.Close, stringResource(R.string.clear), { searchField.clearText() })
-                        else IconButton(onClick = { searchField.clearText() }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(AppIcons.Close), contentDescription = stringResource(R.string.clear))
-                        }
-                    }
-                } else if (show != null) {
-                    if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.Search, stringResource(R.string.show_search), { searching = true })
-                    else IconButton(onClick = { searching = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(AppIcons.Search), contentDescription = stringResource(R.string.show_search))
-                    }
-                    val notifyChange: (Boolean) -> Unit = { enable ->
-                        if (!enable) {
-                            haptics.toggle(false)
-                            vm.setNotifyNew(false)
-                            scope.launch {
-                                snackbar.currentSnackbarData?.dismiss()
-                                snackbar.showSnackbar(resources.getString(R.string.notifications_disabled, show.title), duration = SnackbarDuration.Short)
-                            }
-                        } else {
-                            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-                            if (granted) {
-                                haptics.toggle(true)
-                                vm.setNotifyNew(true)
-                                scope.launch {
-                                    snackbar.currentSnackbarData?.dismiss()
-                                    snackbar.showSnackbar(resources.getString(R.string.notifications_enabled, show.title), duration = SnackbarDuration.Short)
-                                }
-                            } else {
-                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        }
-                    }
-                    if (show.followed) {
-                        if (!MATERIAL_SCREENS) SkinToolbarAction(
-                            if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications,
-                            stringResource(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off), {},
-                            checked = show.notifyNew, onCheckedChange = notifyChange,
-                        ) else IconToggleButton(
-                            checked = show.notifyNew,
-                            onCheckedChange = notifyChange,
-                            shapes = IconButtonDefaults.toggleableShapes(),
-                        ) {
-                            Icon(
-                                painterResource(if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications),
-                                contentDescription = stringResource(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off),
-                                tint = if (show.notifyNew) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.Share, stringResource(R.string.share), { context.startActivity(shareIntent(show)) })
-                    else IconButton(onClick = { context.startActivity(shareIntent(show)) }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
-                    }
-                    Box {
-                        if (!MATERIAL_SCREENS) SkinToolbarAction(AppIcons.MoreVert, stringResource(R.string.more_options), { menuOpen = true })
-                        else IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(AppIcons.MoreVert), contentDescription = stringResource(R.string.more_options))
-                        }
-                        val autoOn = state?.autoDownloadEffective == true && !show.autoDownloadPaused
-                        GroupedMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false },
-                            groups = listOf(
-                                listOfNotNull(
-                                    MenuAction(R.string.mark_show, AppIcons.CheckCircle) { mark = Long.MAX_VALUE },
-                                    MenuAction(R.string.refresh, AppIcons.Sync) { vm.refresh() },
-                                    MenuAction(
-                                        if (autoOn) R.string.show_auto_download_off else R.string.show_auto_download_on,
-                                        if (autoOn) AppIcons.DownloadDone else AppIcons.Download,
-                                    ) { haptics.toggle(!autoOn); vm.setAutoDownload(!autoOn) }.takeIf { show.followed },
-                                ),
-                                listOfNotNull(show.link?.let { link -> MenuAction(R.string.open_website, AppIcons.OpenInNew) { uriHandler.openSafely(link) } }),
-                                listOfNotNull(MenuAction(R.string.unfollow, AppIcons.Remove) { playerActions.unfollow(showId) }.takeIf { show.followed }),
-                            ).filter { it.isNotEmpty() },
-                        )
-                    }
+                    if (searchField.text.isNotEmpty()) PlatformShowAction(UiSymbol.Close, stringResource(R.string.clear), pictureUrl) { searchField.clearText() }
+                } else if (state != null && show != null) Box {
+    val notifyChange: (Boolean) -> Unit = { enable ->
+        if (!enable) {
+            haptics.toggle(false)
+            vm.setNotifyNew(false)
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(resources.getString(R.string.notifications_disabled, show.title), duration = SnackbarDuration.Short)
+            }
+        } else {
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                haptics.toggle(true)
+                vm.setNotifyNew(true)
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(resources.getString(R.string.notifications_enabled, show.title), duration = SnackbarDuration.Short)
                 }
-            },
-            windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
-        )
+            } else {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+                    PlatformShowAction(UiSymbol.More, stringResource(R.string.more_options), pictureUrl) { menuOpen = true }
+                    val autoOn = state.autoDownloadEffective && !show.autoDownloadPaused
+                    GroupedMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                        groups = listOf(
+                            listOf(
+                                MenuAction(R.string.show_search, AppIcons.Search) { searching = true },
+                                MenuAction(R.string.sort_oldest, AppIcons.Check.takeIf { state.oldestFirst }) { haptics.tick(); vm.setOldestFirst(!state.oldestFirst) },
+                                MenuAction(R.string.hide_played, AppIcons.Check.takeIf { state.hidePlayed }) { haptics.toggle(!state.hidePlayed); vm.setHidePlayed(!state.hidePlayed) },
+                            ),
+                            if (!show.followed) emptyList() else listOf(
+                                MenuAction(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off,
+                                    if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications) { notifyChange(!show.notifyNew) },
+                                MenuAction(if (autoOn) R.string.show_auto_download_off else R.string.show_auto_download_on,
+                                    if (autoOn) AppIcons.DownloadDone else AppIcons.Download) { haptics.toggle(!autoOn); vm.setAutoDownload(!autoOn) },
+                            ),
+                            listOf(
+                                MenuAction(R.string.mark_show, AppIcons.CheckCircle) { mark = Long.MAX_VALUE },
+                                MenuAction(R.string.refresh, AppIcons.Sync) { vm.refresh() },
+                            ),
+                            listOfNotNull(
+                                MenuAction(R.string.more_about_show, AppIcons.Info) { aboutOpen = true },
+                                MenuAction(R.string.share, AppIcons.Share) { context.startActivity(shareIntent(show)) },
+                                show.link?.let { link -> MenuAction(R.string.open_website, AppIcons.OpenInNew) { uriHandler.openSafely(link) } },
+                                MenuAction(R.string.unfollow, AppIcons.Remove) { playerActions.unfollow(showId) }.takeIf { show.followed },
+                            ),
+                        ),
+                    )
+                }
+            }
+        },
+    ) {
+        val top = LocalPageTop.current
         val current = state
-        if (current != null && current.show == null) {
-            EmptyState(stringResource(R.string.show_missing_title), stringResource(R.string.show_missing_message))
-            return@Column
+        if (current == null || show == null) {
+            Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = if (current == null) Alignment.Center else Alignment.TopCenter) {
+                if (current == null) LoadingIndicator()
+                else EmptyState(stringResource(R.string.show_missing_title), stringResource(R.string.show_missing_message))
+            }
+            return@AppPageTop
         }
-        if (current?.show == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-            return@Column
-        }
-        val hasEpisodeArt = remember(current.episodes, current.show.imageUrl) {
-            current.episodes.any { !it.imageUrl.isNullOrBlank() && it.imageUrl != current.show.imageUrl }
-        }
-        PullToRefreshBox(isRefreshing = refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+        if (aboutOpen) AboutShow(show, current) { aboutOpen = false }
+        val pull = rememberPullToRefreshState()
+        PullToRefreshBox(isRefreshing = refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize(), state = pull,
+            indicator = { Box(Modifier.align(Alignment.TopCenter).padding(top = top)) { PullToRefreshDefaults.LoadingIndicator(pull, refreshing) } }) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+                    contentPadding = PaddingValues(start = ShowSide, end = ShowSide, bottom = contentPadding.calculateBottomPadding() + 24.dp),
                     modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
                 ) {
                     item(key = "header", contentType = "header") {
-                        Header(current.show, current, { if (it) vm.follow() else playerActions.unfollow(showId) }, titleInBar) { titleBottom = it }
+                        PlatformShowHead(showHead(show, current, titleInBar,
+                            onFollow = { if (show.followed) { haptics.toggle(false); playerActions.unfollow(showId) } else { haptics.follow(); vm.follow() } },
+                            onAbout = { aboutOpen = true }) { titleBottom = it })
                     }
                     if (refreshFailed) item(key = "failed") {
                         Text(
@@ -368,9 +357,6 @@ fun ShowScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
-                    }
-                    item(key = "episodes-header", contentType = "episodes-header") {
-                        EpisodesHeader(current.oldestFirst, current.hidePlayed, vm::setOldestFirst, vm::setHidePlayed)
                     }
                     if (current.seasons.isNotEmpty() || season != null) {
                         item("season-chips") {
@@ -402,14 +388,14 @@ fun ShowScreen(
                     }
                     itemsIndexed(current.episodes, key = { _, e -> e.id }, contentType = { _, _ -> "episode" }) { i, episode ->
                         EpisodeRow(
-                            EpisodeWithShow(episode, current.show.title, current.show.imageUrl),
+                            EpisodeWithShow(episode, show.title, show.imageUrl),
                             index = i,
                             count = current.episodes.size,
                             stack = stack,
                             onClick = { onOpenEpisode(episode.id) },
                             showsShow = false,
+                            number = current.numbers[episode.id],
                             onMarkOlder = { mark = episode.publishedAt },
-                            showsArtwork = hasEpisodeArt,
                             modifier = Modifier.animateItem(),
                         )
                     }
@@ -419,102 +405,50 @@ fun ShowScreen(
     }
 }
 
-/** The cover beside the show's name, who makes it and how often; then Latest and Follow, and what it's about. */
 @Composable
-private fun Header(show: ShowEntity, state: ShowState, onFollow: (Boolean) -> Unit, inBar: Boolean, onTitleBottom: (Float) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFollow: () -> Unit, onAbout: () -> Unit, onTitleBottom: (Float) -> Unit): ShowHeadParts {
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Artwork(show.imageUrl, if (!MATERIAL_SCREENS) 108.dp else 128.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    show.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.onGloballyPositioned { onTitleBottom(it.positionInWindow().y + it.size.height) }
-                        .then(if (inBar) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }),
-                )
-                authorIfNotTitle(show.author, show.title)?.let {
-                    Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                val kind = listOfNotNull(show.categoryList.firstOrNull(), state.cadence?.let { stringResource(it.label) }).joinToString(" · ")
-                val episodes = if (state.totalEpisodes > 0) count(R.plurals.episode_count, state.totalEpisodes) else ""
-                for (line in listOf(kind, episodes)) if (line.isNotEmpty()) {
-                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        val follow = ConnectedButton(
-            icon = if (show.followed) AppIcons.Check else AppIcons.Add,
-            label = stringResource(if (show.followed) R.string.following else R.string.follow),
-            feedback = { if (show.followed) it.toggle(false) else it.follow() },
-            onClick = { onFollow(!show.followed) },
-        )
-        val latest = state.latest?.let { episode ->
-            val current = nowPlaying.isCurrent(episode.id)
-            ConnectedButton(
-                icon = if (current && nowPlaying.playing) AppIcons.PauseFilled else AppIcons.PlayArrowFilled,
-                label = stringResource(if (show.serial) R.string.serial_play else R.string.latest),
-                onClick = { if (current) actions.togglePause() else actions.play(episode.id, null) },
-            )
-        }
-        ConnectedButtons(
-            primary = latest ?: follow,
-            secondary = follow.takeIf { latest != null },
-            modifier = Modifier.padding(top = if (!MATERIAL_SCREENS) 12.dp else 20.dp),
-        )
-        show.description?.let { html ->
-            val text = remember(html) { AnnotatedString.fromHtml(html.trim()) }
-            // Only a description that's cut off has more to show.
-            var long by rememberSaveable(html) { mutableStateOf(false) }
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (expanded) Int.MAX_VALUE else if (!MATERIAL_SCREENS) 2 else 3,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (it.hasVisualOverflow) long = true },
-                modifier = Modifier.fillMaxWidth().padding(top = if (!MATERIAL_SCREENS) 12.dp else 20.dp).animateContentSize(),
-            )
-            if (long) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.align(Alignment.Start).offset(x = -ButtonDefaults.TextButtonContentPadding.calculateStartPadding(LocalLayoutDirection.current))) {
-                Text(stringResource(if (expanded) R.string.less_about_show else R.string.more_about_show))
-            }
-        }
-    }
+    val haptics = rememberHaptics()
+    val author = authorIfNotTitle(show.author, show.title)
+    val cadence = state.day?.let { stringArrayResource(R.array.new_on_days)[it.ordinal] } ?: state.cadence?.let { stringResource(it.phrase) }
+    val playing = state.latest?.let { nowPlaying.isCurrent(it.id) && nowPlaying.playing } == true
+    val locale = LocalResources.current.configuration.locales[0]
+    return ShowHeadParts(
+        title = show.title,
+        author = author,
+        byline = if (author != null && cadence != null) stringResource(R.string.author_and_cadence, author, cadence)
+            else author ?: cadence?.replaceFirstChar { it.titlecase(locale) },
+        about = remember(show.description) { show.description?.let { AnnotatedString.fromHtml(it.trim()) }?.takeIf { it.isNotBlank() } },
+        pictureUrl = show.imageUrl,
+        play = state.latest?.let { episode ->
+            LabeledAction(stringResource(if (show.serial) R.string.serial_play else R.string.latest), {
+                haptics.press()
+                if (nowPlaying.isCurrent(episode.id)) actions.togglePause() else actions.play(episode.id, null)
+            })
+        },
+        playing = playing,
+        following = show.followed,
+        followLabel = stringResource(if (show.followed) R.string.following else R.string.follow),
+        onFollow = onFollow,
+        onAbout = onAbout,
+        passed = passed,
+        titleModifier = Modifier.onGloballyPositioned { onTitleBottom(it.positionInWindow().y + it.size.height) }
+            .then(if (passed) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }),
+    )
 }
 
-/** "Episodes", with their order and whether to hide the ones you've played. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** What the show says about itself, and what there is of it. */
 @Composable
-private fun EpisodesHeader(oldestFirst: Boolean, hidePlayed: Boolean, onOldestFirst: (Boolean) -> Unit, onHidePlayed: (Boolean) -> Unit) {
-    val haptics = rememberHaptics()
-    // The buttons drop to a line of their own when large text leaves them no room.
-    FlowRow(
-        Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(R.string.episodes),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(end = 8.dp).semantics { heading() },
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            ConnectedToggle(
-                stringResource(if (oldestFirst) R.string.sort_oldest else R.string.sort_newest),
-                checked = oldestFirst,
-                onCheckedChange = { haptics.tick(); onOldestFirst(it) },
-                index = 0, count = 2, icon = AppIcons.Sort,
-            )
-            ConnectedToggle(
-                stringResource(R.string.hide_played),
-                checked = hidePlayed,
-                onCheckedChange = { haptics.toggle(it); onHidePlayed(it) },
-                index = 1, count = 2, icon = AppIcons.VisibilityOff,
-            )
+private fun AboutShow(show: ShowEntity, state: ShowState, onDismiss: () -> Unit) = AppPanel(onDismiss, stringResource(R.string.close)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AppText(show.title, Modifier.semantics { heading() }, role = TextRole.Headline)
+        val facts = listOfNotNull(show.categoryList.firstOrNull(), state.cadence?.let { stringResource(it.label) },
+            if (state.totalEpisodes > 0) count(R.plurals.episode_count, state.totalEpisodes) else null)
+        if (facts.isNotEmpty()) AppText(facts.joinToString(" · "), tone = TextTone.Secondary)
+        show.description?.let { html ->
+            val text = remember(html) { AnnotatedString.fromHtml(html.trim()) }
+            Text(text, style = Modemade.tokens.typography.body, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

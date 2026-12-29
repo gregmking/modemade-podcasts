@@ -7,7 +7,6 @@ import com.gregmking.modemade.design.api.rememberSoundLevels
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.ui.platform.LocalDensity
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
-import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -37,10 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
@@ -52,6 +49,7 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberSeekBackButtonState
 import androidx.media3.ui.compose.state.rememberSeekForwardButtonState
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.podcasts.core.design.SystemBarIcons
 import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.isDark
 import com.gregmking.modemade.podcasts.core.design.rememberCoverLook
@@ -347,19 +345,6 @@ fun NowPlayingScreen(
             Sheet.UpNext -> UpNextSheet(player, onDismiss = { sheet = null })
             null -> {}
         }
-    }
-}
-
-/** Light or dark status and navigation bar icons while this is shown; the app's own when it leaves. */
-@Composable
-private fun SystemBarIcons(lightIcons: Boolean) {
-    val view = LocalView.current
-    val appDark = MaterialTheme.colorScheme.isDark
-    DisposableEffect(view, lightIcons, appDark) {
-        val controller = (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
-        fun set(light: Boolean) = controller?.run { isAppearanceLightStatusBars = !light; isAppearanceLightNavigationBars = !light }
-        set(lightIcons)
-        onDispose { set(appDark) }
     }
 }
 

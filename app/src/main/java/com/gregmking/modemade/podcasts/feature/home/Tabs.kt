@@ -1,10 +1,27 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.design.api.AppMediaTile
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.design.api.SearchPlacement
+import com.gregmking.modemade.design.api.TextTone
+import com.gregmking.modemade.design.api.decisions
+import com.gregmking.modemade.podcasts.core.design.PageSide
+import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
+import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
+import com.gregmking.modemade.podcasts.core.ui.bleed
+import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
+import com.gregmking.modemade.podcasts.core.ui.runningTime
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.RectangleShape
+import kotlinx.coroutines.delay
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.FlowRow
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.gregmking.modemade.design.api.AppListGroup
 import com.gregmking.modemade.design.api.AppListRow
@@ -13,33 +30,21 @@ import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.design.artCorner
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
@@ -49,41 +54,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.Choice
-import com.gregmking.modemade.podcasts.core.ui.ConnectedChoice
-import com.gregmking.modemade.podcasts.core.ui.ConnectedToggle
 import com.gregmking.modemade.podcasts.core.ui.DateGroup
 import com.gregmking.modemade.podcasts.core.ui.FillArtwork
-import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
-import com.gregmking.modemade.podcasts.core.ui.MagneticStacks
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.dateGroup
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStacks
-import com.gregmking.modemade.podcasts.core.ui.segmentShape
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.data.db.ShowSummary
 import com.gregmking.modemade.podcasts.feature.episodes.EpisodeRow
@@ -92,7 +83,10 @@ import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
 import com.gregmking.modemade.podcasts.feature.stats.ListeningRowViewModel
 import com.gregmking.modemade.podcasts.settings.ShowsSort
 
-/** New: new episodes from the shows you follow, newest first, grouped by day. */
+/**
+ * New: the episode you left off in, then new episodes from the shows you follow, newest first.
+ * [onUnfinished] hears which episode the top of the page offers, while that is in view.
+ */
 @Composable
 fun NewTab(
     padding: PaddingValues,
@@ -100,6 +94,8 @@ fun NewTab(
     onFindShow: () -> Unit,
     onOpenEpisode: (Long) -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    onOpenPlayer: () -> Unit = {},
+    onUnfinished: (Long?) -> Unit = {},
     vm: NewViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -107,51 +103,125 @@ fun NewTab(
     RefreshProblems(vm)
     val s = state
     val actions = LocalPlayerActions.current
-    val stacks = rememberMagneticStacks()
+    val haptics = rememberHaptics()
+    val stack = rememberMagneticStackState()
+    val unfinished = s?.unfinished
+    val nothing = s != null && s.total == 0 && unfinished == null
+    val leadInView by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
+    val offered = unfinished?.item?.episode?.id?.takeIf { leadInView }
+    val report by rememberUpdatedState(onUnfinished)
+    LaunchedEffect(offered) { report(offered) }
+    DisposableEffect(Unit) { onDispose { report(null) } }
+    val left = s?.episodes?.sumOf { (episode) -> if (episode.played) 0L else ((episode.durationMs ?: 0L) - episode.positionMs).coerceAtLeast(0L) } ?: 0L
     TabScaffold(
-        title = stringResource(R.string.tab_new),
-        subtitle = s?.takeIf { it.total > 0 }?.let { count(R.plurals.episode_count, it.total) + " · " + count(R.plurals.show_count, it.showCount) },
+        head = TabHead(
+            title = stringResource(R.string.tab_new),
+            headline = stringResource(R.string.new_for_you),
+            number = s?.episodes?.size,
+            count = s?.let { count(R.plurals.episode_count, it.episodes.size) },
+            total = totalTime(left),
+            menu = s?.takeIf { it.total > 0 }?.let { current ->
+                TabMenu(
+                    stringResource(R.string.filter_episodes),
+                    stringResource(NewFilterLabels.getValue(current.filter)),
+                    listOf(
+                        listOf(MenuAction(R.string.play_all, AppIcons.PlayArrowFilled) { haptics.press(); actions.playNew(current.filter == NewFilter.Started) }),
+                        NewFilterLabels.map { (filter, label) -> MenuAction(label, AppIcons.Check.takeIf { filter == current.filter }) { haptics.tick(); vm.setFilter(filter) } },
+                    ),
+                )
+            },
+        ),
         contentPadding = padding,
         onSettings = onSettings,
         listState = listState,
         loading = s == null,
-        action = HeaderAction(
-            AppIcons.PlayArrowFilled,
-            stringResource(R.string.play_all),
-            enabled = s?.episodes?.any { !it.episode.played } == true,
-            onClick = { actions.playNew(s?.filter == NewFilter.Started) },
-        ),
-        controls = s?.takeIf { it.total > 0 }?.let { current ->
-            {
-                ConnectedChoice(
-                    listOf(R.string.filter_all, R.string.filter_unplayed, R.string.filter_started).map { Choice(stringResource(it)) },
-                    selected = current.filter.ordinal,
-                    onSelect = { vm.setFilter(NewFilter.entries[it]) },
-                )
-            }
-        },
+        lead = unfinished?.let { { Resume(it, onOpenPlayer, onOpenEpisode) } },
         refreshing = refreshing,
         onRefresh = vm::refresh,
         empty = when {
             s == null -> Blank
-            s.total == 0 -> emptyState(R.string.new_empty_title, R.string.new_empty_message, onFindShow)
-            s.episodes.isEmpty() -> FilterEmpty
-            else -> null
+            !nothing -> null
+            s.following -> emptyTab(R.string.tab_new, R.string.new_empty_title, R.string.new_empty_message)
+            else -> emptyTab(R.string.tab_new, R.string.no_shows_title, R.string.no_shows_message, onFindShow)
         },
     ) {
-        if (s != null) groupedEpisodes(s.episodes, stacks, onOpenEpisode)
+        if (s == null) return@TabScaffold
+        if (s.episodes.isEmpty() && s.total > 0) item(key = "filtered") { FilterEmpty() }
+        episodes(s.episodes, stack, onOpenEpisode)
     }
 }
 
-/** Shows: Saved & Downloads shortcuts, then the shows you follow, as a grid of artwork or a list. */
+private val NewFilterLabels = mapOf(NewFilter.All to R.string.filter_all, NewFilter.Unplayed to R.string.filter_unplayed, NewFilter.Started to R.string.filter_started)
+
+/** "9 h 20 min", or null for nothing. */
+@Composable
+private fun totalTime(ms: Long): String? {
+    val minutes = (ms / 60_000).toInt()
+    return when {
+        minutes <= 0 -> null
+        minutes < 60 -> stringResource(R.string.running_time_minutes, minutes)
+        else -> stringResource(R.string.total_hours_minutes, minutes / 60, minutes % 60)
+    }
+}
+
+/** The episode you left off in, as the skin draws it. */
+@Immutable
+internal class ResumeParts(
+    val title: String,
+    val show: String,
+    /** The chapter you're in, or the show when there are none. */
+    val place: String,
+    val pictureUrl: String?,
+    val showPictureUrl: String?,
+    val playing: Boolean,
+    val positionMs: Long,
+    val durationMs: Long,
+    val left: String?,
+    val onPlay: () -> Unit,
+    val onOpen: () -> Unit,
+) {
+    val heard: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+}
+
+@Composable
+private fun Resume(unfinished: Unfinished, onOpenPlayer: () -> Unit, onOpenEpisode: (Long) -> Unit) {
+    val item = unfinished.item
+    val episode = item.episode
+    val actions = LocalPlayerActions.current
+    val nowPlaying = LocalNowPlaying.current
+    val haptics = rememberHaptics()
+    val current = nowPlaying.isCurrent(episode.id)
+    val playing = current && nowPlaying.playing
+    val position by produceState(episode.positionMs, episode.id, episode.positionMs, current, playing) {
+        do {
+            value = actions.positionOf(episode.id)?.takeIf { it > 0 } ?: episode.positionMs
+            if (playing) delay(1_000)
+        } while (playing)
+    }
+    val chapter = unfinished.chapters.lastOrNull { it.startMs <= position }
+    val duration = episode.durationMs ?: 0L
+    PlatformResume(ResumeParts(
+        title = episode.title,
+        show = item.showTitle,
+        place = chapter?.title ?: item.showTitle,
+        pictureUrl = chapter?.imageUrl ?: item.imageUrl,
+        showPictureUrl = item.showImageUrl,
+        playing = playing,
+        positionMs = position,
+        durationMs = duration,
+        left = if (duration > 0) stringResource(R.string.time_left, runningTime((duration - position).coerceAtLeast(0))) else null,
+        onPlay = { haptics.press(); if (current) actions.togglePause() else actions.play(episode.id, null) },
+        onOpen = { if (current) onOpenPlayer() else onOpenEpisode(episode.id) },
+    ))
+}
+
+/** Shows: the ones you follow, as a wall of covers or a list. */
 @Composable
 fun ShowsTab(
     padding: PaddingValues,
     onSettings: () -> Unit,
     onFindShow: () -> Unit,
     onOpenShow: (Long) -> Unit,
-    onOpenSaved: () -> Unit = {},
-    onOpenDownloads: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     vm: ShowsViewModel = hiltViewModel(),
 ) {
@@ -159,145 +229,80 @@ fun ShowsTab(
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     RefreshProblems(vm)
     val s = state
-    val hasLibraryItems = s != null && (s.savedCount > 0 || s.downloadedCount > 0 || s.downloadingCount + s.failedCount + s.queuedCount > 0)
+    val haptics = rememberHaptics()
     BoxWithConstraints {
-        val stackCards = maxWidth < 380.dp || LocalDensity.current.fontScale > 1.2f
-        // Artwork about 150 dp wide, at least two across.
-        val columns = if (!MATERIAL_SCREENS && (maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f)) 1 else ((maxWidth - 24.dp) / 150.dp).toInt().coerceAtLeast(2)
+        val covers = Modemade.decisions.coverGrid
+        val columns = covers.columnsIn(maxWidth, LocalDensity.current.fontScale)
+        // The show with the newest episode leads the page, in a skin that leads with something.
+        val featured = s?.shows?.takeIf { it.size > 1 && Modemade.decisions.recentStrip }?.maxByOrNull { it.latestAt ?: 0L }
         TabScaffold(
-            title = stringResource(R.string.tab_shows),
-            subtitle = s?.shows?.takeIf { it.isNotEmpty() }?.let { shows ->
-                val newCount = shows.sumOf { it.newCount }
-                count(R.plurals.show_count, shows.size) + if (newCount > 0) " · " + count(R.plurals.new_episode_count, newCount) else ""
-            },
+            head = TabHead(
+                title = stringResource(R.string.tab_shows),
+                number = s?.shows?.size,
+                count = s?.let { count(R.plurals.show_count, it.shows.size) },
+                action = HeaderAction(AppIcons.Add, stringResource(R.string.find_a_show), line = stringResource(R.string.add_show), onClick = onFindShow),
+                menu = s?.let { current ->
+                    TabMenu(
+                        stringResource(R.string.sort_and_view),
+                        stringResource(SortLines.getValue(current.sort)),
+                        listOf(
+                            SortLabels.map { (sort, label) -> MenuAction(label, AppIcons.Check.takeIf { sort == current.sort }) { haptics.tick(); vm.setSort(sort) } },
+                            listOf(
+                                MenuAction(R.string.view_grid, AppIcons.Check.takeIf { current.grid }) { haptics.tick(); vm.setGrid(true) },
+                                MenuAction(R.string.view_list, AppIcons.Check.takeIf { !current.grid }) { haptics.tick(); vm.setGrid(false) },
+                            ),
+                        ),
+                    )
+                },
+            ),
             contentPadding = padding,
             onSettings = onSettings,
             listState = listState,
             loading = s == null,
-            action = HeaderAction(AppIcons.Add, stringResource(R.string.add_show), onClick = onFindShow),
-            controls = s?.takeIf { it.shows.isNotEmpty() }?.let { current -> { ShowsControls(current.sort, current.grid, vm::setSort, vm::setGrid) } },
+            lead = featured?.let { { PlatformFeaturedShow(it.show, latestStatus(it)) { onOpenShow(it.show.id) } } },
             refreshing = refreshing,
             onRefresh = vm::refresh,
             empty = when {
                 s == null -> Blank
-                s.shows.isEmpty() && !hasLibraryItems -> emptyState(R.string.shows_empty_title, R.string.shows_empty_message)
+                s.shows.isEmpty() -> emptyTab(R.string.tab_shows, R.string.no_shows_title, R.string.no_shows_message, onFindShow)
                 else -> null
             },
         ) {
             if (s == null) return@TabScaffold
-            item(key = "library-cards", contentType = "library-cards") {
-                if (!MATERIAL_SCREENS) {
-                    AppListGroup(Modifier.padding(bottom = 12.dp)) {
-                        AppListRow(stringResource(R.string.saved),
-                            subtitle = if (s.savedCount > 0) count(R.plurals.episode_count, s.savedCount) else null,
-                            leading = { AppSymbol(UiSymbol.Bookmark) }, trailing = { AppSymbol(UiSymbol.ChevronRight) },
-                            groupPosition = GroupPosition(0, 2), onClick = onOpenSaved)
-                        AppListRow(stringResource(R.string.downloads), subtitle = when {
-                            s.failedCount > 0 -> stringResource(R.string.failed_count, formatNumber(s.failedCount))
-                            s.downloadingCount > 0 -> stringResource(R.string.downloading_count, formatNumber(s.downloadingCount))
-                            s.queuedCount > 0 -> stringResource(R.string.queued_count, formatNumber(s.queuedCount))
-                            s.downloadedCount > 0 -> count(R.plurals.episode_count, s.downloadedCount)
-                            else -> null
-                        }, leading = { AppSymbol(UiSymbol.Downloaded) }, trailing = { AppSymbol(UiSymbol.ChevronRight) },
-                            groupPosition = GroupPosition(1, 2), onClick = onOpenDownloads)
-                    }
-                    if (s.shows.isNotEmpty()) AppText(stringResource(R.string.following), Modifier.padding(bottom = 8.dp), role = TextRole.Section)
-                } else FlowRow(
-                    Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    maxItemsInEachRow = if (stackCards) 1 else 2,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    LibraryCard(
-                        icon = AppIcons.BookmarkFilled,
-                        title = stringResource(R.string.saved),
-                        subtitle = if (s.savedCount > 0) count(R.plurals.episode_count, s.savedCount) else null,
-                        onClick = onOpenSaved,
-                        modifier = Modifier.weight(1f),
-                    )
-                    LibraryCard(
-                        icon = AppIcons.DownloadDone,
-                        title = stringResource(R.string.downloads),
-                        subtitle = when {
-                            s.failedCount > 0 -> stringResource(R.string.failed_count, formatNumber(s.failedCount))
-                            s.downloadingCount > 0 -> stringResource(R.string.downloading_count, formatNumber(s.downloadingCount))
-                            s.queuedCount > 0 -> stringResource(R.string.queued_count, formatNumber(s.queuedCount))
-                            s.downloadedCount > 0 -> count(R.plurals.episode_count, s.downloadedCount)
-                            else -> null
-                        },
-                        highlightSubtitle = s.downloadingCount + s.failedCount + s.queuedCount > 0,
-                        onClick = onOpenDownloads,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            val shows = if (featured == null) s.shows else s.shows - featured
             if (s.grid) {
-                val rows = s.shows.chunked(columns)
-                itemsIndexed(rows, key = { _, row -> "row:" + row.first().show.id }, contentType = { _, _ -> "grid-row" }) { _, row ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { show -> ShowTile(show, Modifier.weight(1f)) { onOpenShow(show.show.id) } }
+                itemsIndexed(shows.chunked(columns), key = { _, row -> "row:" + row.first().show.id }, contentType = { _, _ -> "grid-row" }) { _, row ->
+                    Row(Modifier.bleed(PageSide - covers.edge).fillMaxWidth().padding(bottom = covers.rowGap), horizontalArrangement = Arrangement.spacedBy(covers.gap)) {
+                        row.forEach { show ->
+                            AppMediaTile(show.show.title, { FillArtwork(show.show.imageUrl, RectangleShape, Modifier.fillMaxSize(), title = show.show.title) },
+                                { onOpenShow(show.show.id) }, Modifier.weight(1f), showStatus(show), titles = covers.titles)
+                        }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             } else {
-                itemsIndexed(s.shows, key = { _, show -> show.show.id }, contentType = { _, _ -> "show-row" }) { i, show ->
-                    ShowRow(show, i, s.shows.size, Modifier.animateItem()) { onOpenShow(show.show.id) }
+                itemsIndexed(shows, key = { _, show -> show.show.id }, contentType = { _, _ -> "show-row" }) { i, show ->
+                    AppListRow(show.show.title, Modifier.animateItem().padding(bottom = SegmentGap), showStatus(show), groupPosition = GroupPosition(i, shows.size),
+                        artwork = { FillArtwork(show.show.imageUrl, RectangleShape, Modifier.fillMaxSize(), title = show.show.title) },
+                        onClick = { onOpenShow(show.show.id) })
                 }
             }
         }
     }
 }
 
-/** Compact library entry card (Saved, Downloads) at the top of Shows. */
-@Composable
-private fun LibraryCard(
-    @DrawableRes icon: Int,
-    title: String,
-    subtitle: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    highlightSubtitle: Boolean = false,
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.listItem,
-        modifier = modifier,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (highlightSubtitle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
+private val SortLabels = mapOf(ShowsSort.Recent to R.string.sort_recent, ShowsSort.Title to R.string.sort_title, ShowsSort.Followed to R.string.sort_followed)
+private val SortLines = mapOf(ShowsSort.Recent to R.string.sorted_recent, ShowsSort.Title to R.string.sorted_title, ShowsSort.Followed to R.string.sort_followed)
 
-/** History: Your listening stats & yearly recap entry, then episodes in progress and played. */
+/** History: how much you've listened, what you've kept, then episodes in progress and played. */
 @Composable
 fun HistoryTab(
     padding: PaddingValues,
     onSettings: () -> Unit,
     onOpenEpisode: (Long) -> Unit,
     onOpenStats: () -> Unit = {},
+    onOpenSaved: () -> Unit = {},
+    onOpenDownloads: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     vm: HistoryViewModel = hiltViewModel(),
     statsVm: ListeningRowViewModel = hiltViewModel(),
@@ -307,65 +312,51 @@ fun HistoryTab(
     val s = state
     val stacks = rememberMagneticStacks()
     var confirmClear by rememberSaveable { mutableStateOf(false) }
-    val hasStats = statsLine != null && statsLine !is ListeningRowViewModel.Line.Nothing
     val emptyHistory = s != null && s.inProgress.isEmpty() && s.played.isEmpty()
-    val empty = emptyHistory && !hasStats
+    // Settings sit beside the search. A skin that keeps search with its tabs has them here.
+    val settingsHere = Modemade.decisions.search == SearchPlacement.Dock
     TabScaffold(
-        title = stringResource(R.string.tab_history),
-        subtitle = null,
+        head = TabHead(
+            title = stringResource(R.string.tab_history),
+            action = if (s == null || emptyHistory) null else HeaderAction(AppIcons.DeleteSweep, stringResource(R.string.clear_history),
+                line = stringResource(R.string.clear_history_line), tonal = true) { confirmClear = true },
+        ),
         contentPadding = padding,
         onSettings = onSettings,
         listState = listState,
         loading = s == null,
-        action = if (s == null || emptyHistory) null else HeaderAction(AppIcons.DeleteSweep, stringResource(R.string.clear_history), tonal = true) { confirmClear = true },
-        empty = when {
-            s == null -> Blank
-            empty -> emptyState(R.string.history_empty_title, R.string.history_empty_message)
-            else -> null
-        },
+        empty = if (s == null) Blank else null,
     ) {
         if (s == null) return@TabScaffold
-        item(key = "your-listening", contentType = "listening-card") {
-            val subtitle = when (val line = statsLine) {
-                is ListeningRowViewModel.Line.RecapReady -> stringResource(R.string.recap_ready, line.year)
-                is ListeningRowViewModel.Line.Minutes -> pluralStringResource(R.plurals.minutes_this_week, line.minutes.toInt(), formatNumber(line.minutes.toInt()))
-                else -> stringResource(R.string.stats_summary_empty)
-            }
-            val recap = statsLine is ListeningRowViewModel.Line.RecapReady
-            Surface(
-                onClick = onOpenStats,
-                shape = RoundedCornerShape(24.dp),
-                color = if (recap) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.listItem,
-                contentColor = if (recap) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Icon(
-                        painterResource(if (recap) AppIcons.Recap else AppIcons.Insights),
-                        contentDescription = null,
-                        tint = if (recap) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.listening), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (recap) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(
-                        painterResource(AppIcons.ChevronRight),
-                        contentDescription = null,
-                        tint = if (recap) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        item(key = "yours", contentType = "yours") {
+            val recap = statsLine as? ListeningRowViewModel.Line.RecapReady
+            val rows = listOfNotNull(
+                Yours(if (recap != null) AppIcons.Recap else AppIcons.Insights, stringResource(R.string.listening), when (val line = statsLine) {
+                    is ListeningRowViewModel.Line.RecapReady -> stringResource(R.string.recap_ready, line.year)
+                    is ListeningRowViewModel.Line.Minutes -> pluralStringResource(R.plurals.minutes_this_week, line.minutes.toInt(), formatNumber(line.minutes.toInt()))
+                    else -> stringResource(R.string.stats_summary_empty)
+                }, onOpenStats),
+                Yours(AppIcons.Bookmark, stringResource(R.string.saved), if (s.saved > 0) count(R.plurals.episode_count, s.saved) else null, onOpenSaved),
+                Yours(AppIcons.Download, stringResource(R.string.downloads), when {
+                    s.failed > 0 -> stringResource(R.string.failed_count, formatNumber(s.failed))
+                    s.downloading > 0 -> stringResource(R.string.downloading_count, formatNumber(s.downloading))
+                    s.queued > 0 -> stringResource(R.string.queued_count, formatNumber(s.queued))
+                    s.downloaded > 0 -> count(R.plurals.episode_count, s.downloaded)
+                    else -> null
+                }, onOpenDownloads),
+                if (settingsHere) Yours(AppIcons.Settings, stringResource(R.string.settings), null, onSettings) else null,
+            )
+            AppListGroup {
+                rows.forEachIndexed { i, row ->
+                    AppListRow(row.label, Modifier.padding(bottom = if (i < rows.lastIndex) SegmentGap else 0.dp), row.detail, leading = { SkinGlyph(row.icon) },
+                        trailing = { AppSymbol(UiSymbol.ChevronRight) }, groupPosition = GroupPosition(i, rows.size), onClick = row.onClick)
                 }
+            }
+        }
+        if (emptyHistory) item(key = "none") {
+            Column(Modifier.padding(horizontal = 8.dp, vertical = 32.dp), Arrangement.spacedBy(4.dp)) {
+                AppText(stringResource(R.string.history_empty_title), role = TextRole.Title)
+                AppText(stringResource(R.string.history_empty_message), tone = TextTone.Secondary)
             }
         }
         if (s.inProgress.isNotEmpty()) {
@@ -386,36 +377,27 @@ fun HistoryTab(
     )
 }
 
-/** Episodes under Today, Yesterday, Earlier this week and Earlier. */
-private fun LazyListScope.groupedEpisodes(all: List<EpisodeWithShow>, stacks: MagneticStacks, onOpenEpisode: (Long) -> Unit) {
-    val now = System.currentTimeMillis()
-    all.groupBy { dateGroup(it.episode.publishedAt, now) }.toSortedMap().forEach { (group, items) ->
-        sectionHeader("group:" + group.name) { group.label() }
-        // "Today" and "Yesterday" already say the date.
-        episodes(items, stacks.of(group), onOpenEpisode, showsDate = group != DateGroup.Today && group != DateGroup.Yesterday)
-    }
-}
+private class Yours(val icon: Int, val label: String, val detail: String?, val onClick: () -> Unit)
 
-private fun LazyListScope.episodes(items: List<EpisodeWithShow>, stack: MagneticStackState, onOpenEpisode: (Long) -> Unit, showsDate: Boolean = true) {
+private fun LazyListScope.episodes(items: List<EpisodeWithShow>, stack: MagneticStackState, onOpenEpisode: (Long) -> Unit) {
     itemsIndexed(items, key = { _, e -> e.episode.id }, contentType = { _, _ -> "episode" }) { i, e ->
-        EpisodeRow(e, i, items.size, stack, onClick = { onOpenEpisode(e.episode.id) }, showsDate = showsDate, modifier = Modifier.animateItem())
+        EpisodeRow(e, i, items.size, stack, onClick = { onOpenEpisode(e.episode.id) }, modifier = Modifier.animateItem())
     }
 }
 
 /** Nothing yet: blank while the list loads. */
 private val Blank: @Composable () -> Unit = {}
 
-/** A tab's empty state, with a way to fill it when there is one. */
-private fun emptyState(@StringRes title: Int, @StringRes message: Int, onAction: (() -> Unit)? = null): @Composable () -> Unit = {
-    EmptyState(
-        title = stringResource(title),
-        message = stringResource(message),
-        action = onAction?.let { HeaderAction(AppIcons.Search, stringResource(R.string.find_a_show), onClick = it) },
-    )
+/** A tab with nothing in it, with a way to fill it when there is one. */
+private fun emptyTab(@StringRes tab: Int, @StringRes title: Int, @StringRes message: Int, onAction: (() -> Unit)? = null): @Composable () -> Unit = {
+    val haptics = rememberHaptics()
+    PlatformTabEmpty(stringResource(tab), stringResource(title), stringResource(message),
+        onAction?.let { LabeledAction(stringResource(R.string.no_shows_action), { haptics.press(); it() }) })
 }
 
 /** A filter that leaves nothing to show. */
-private val FilterEmpty: @Composable () -> Unit = {
+@Composable
+private fun FilterEmpty() {
     Text(
         stringResource(R.string.nothing_matches),
         style = MaterialTheme.typography.bodyLarge,
@@ -425,118 +407,21 @@ private val FilterEmpty: @Composable () -> Unit = {
     )
 }
 
-/** Sort, then grid or list, beside the count of shows. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ShowsControls(sort: ShowsSort, grid: Boolean, onSort: (ShowsSort) -> Unit, onGrid: (Boolean) -> Unit) {
-    val haptics = rememberHaptics()
-    var menuOpen by remember { mutableStateOf(false) }
-    val sortLabel = stringResource(
-        when (sort) {
-            ShowsSort.Recent -> R.string.sort_recent
-            ShowsSort.Title -> R.string.sort_title
-            ShowsSort.Followed -> R.string.sort_followed
-        },
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        Box {
-            ConnectedToggle(
-                stringResource(R.string.sorted_by, sortLabel),
-                checked = menuOpen,
-                onCheckedChange = { menuOpen = true },
-                index = 0,
-                count = 3,
-                icon = AppIcons.Sort,
-                iconOnly = true,
-                modifier = Modifier.semantics { role = Role.DropdownList },
-            )
-            GroupedMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                groups = listOf(
-                    listOf(
-                        ShowsSort.Recent to R.string.sort_recent,
-                        ShowsSort.Title to R.string.sort_title,
-                        ShowsSort.Followed to R.string.sort_followed,
-                    ).map { (option, label) ->
-                        MenuAction(label, AppIcons.Check.takeIf { option == sort }) { haptics.tick(); onSort(option) }
-                    },
-                ),
-            )
-        }
-        ConnectedToggle(
-            stringResource(R.string.view_grid), checked = grid, onCheckedChange = { if (!grid) { haptics.tick(); onGrid(true) } },
-            index = 1, count = 3, icon = AppIcons.GridView, iconOnly = true, modifier = Modifier.semantics { role = Role.RadioButton },
-        )
-        ConnectedToggle(
-            stringResource(R.string.view_list), checked = !grid, onCheckedChange = { if (grid) { haptics.tick(); onGrid(false) } },
-            index = 2, count = 3, icon = AppIcons.ViewList, iconOnly = true, modifier = Modifier.semantics { role = Role.RadioButton },
-        )
-    }
-}
-
-/** A followed show in the grid: artwork with a count of new episodes, and its name. */
-@Composable
-private fun ShowTile(summary: ShowSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.clip(if (MATERIAL_SCREENS) RoundedCornerShape(20.dp) else Modemade.tokens.shapes.artwork).clickable(onClick = onClick).padding(bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box {
-            FillArtwork(summary.show.imageUrl, RoundedCornerShape(artCorner(110.dp)), Modifier.fillMaxWidth().aspectRatio(1f), title = summary.show.title)
-            if (summary.newCount > 0) Badge(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-            ) {
-                Text(formatNumber(summary.newCount), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 2.dp))
-            }
-        }
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            Text(summary.show.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(showStatus(summary), style = MaterialTheme.typography.bodyMedium, color = statusColor(summary), maxLines = 1)
-        }
-    }
-}
-
-/** A followed show in the list: artwork, name, and what's waiting in it. */
-@Composable
-private fun ShowRow(summary: ShowSummary, index: Int, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    if (!MATERIAL_SCREENS) {
-        AppListRow(summary.show.title, modifier = modifier, subtitle = showStatus(summary),
-            artwork = { Artwork(summary.show.imageUrl, 48.dp) }, artworkSize = 48.dp,
-            groupPosition = GroupPosition(index, count), trailing = { AppSymbol(UiSymbol.ChevronRight) },
-            onClick = onClick)
-        return
-    }
-
-    Surface(shape = segmentShape(index, count), color = MaterialTheme.colorScheme.listItem, modifier = modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Artwork(summary.show.imageUrl, 56.dp)
-            Column(Modifier.weight(1f)) {
-                Text(summary.show.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(showStatus(summary), style = MaterialTheme.typography.bodyMedium, color = statusColor(summary), maxLines = 1)
-            }
-        }
-    }
-}
-
-/** "3 new", "1 in progress" or "Up to date". */
+/** "3 new episodes", "1 in progress" or "All caught up". */
 @Composable
 private fun showStatus(summary: ShowSummary): String = when {
-    summary.newCount > 0 -> count(R.plurals.new_count, summary.newCount)
+    summary.newCount > 0 -> count(R.plurals.new_episode_count, summary.newCount)
     summary.inProgressCount > 0 -> count(R.plurals.in_progress_count, summary.inProgressCount)
     else -> stringResource(R.string.up_to_date)
 }
 
-/** New episodes stand out in the accent color. */
+/** The same, saying when for an episode that has only just come out. */
 @Composable
-private fun statusColor(summary: ShowSummary) =
-    if (summary.newCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+private fun latestStatus(summary: ShowSummary): String = when (summary.latestAt?.takeIf { summary.newCount > 0 }?.let { dateGroup(it) }) {
+    DateGroup.Today -> stringResource(R.string.new_episode_today)
+    DateGroup.Yesterday -> stringResource(R.string.new_episode_yesterday)
+    else -> showStatus(summary)
+}
 
 /** Shows a pull to refresh's problem once, in the app's snackbar. */
 @Composable

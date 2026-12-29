@@ -1,11 +1,13 @@
 package com.gregmking.modemade.podcasts.feature.episode
 
+import com.gregmking.modemade.podcasts.core.ui.PlatformPage
+import com.gregmking.modemade.podcasts.core.design.SegmentInnerCorner
+import com.gregmking.modemade.podcasts.core.design.ShowSide
 import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,16 +15,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,8 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -191,7 +186,6 @@ fun EpisodeScreen(
     val haptics = rememberHaptics()
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
-    val page = MaterialTheme.colorScheme.page
     val uriHandler = LocalUriHandler.current
     var menuOpen by remember { mutableStateOf(false) }
     var confirmRemoveDownload by remember { mutableStateOf(false) }
@@ -314,34 +308,16 @@ fun EpisodeScreen(
                 }
             }
 
-    Column(
-        Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
-    ) {
-        if (!MATERIAL_SCREENS) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
-                Spacer(Modifier.weight(1f))
-                toolbarActions()
-            }
-        } else TopAppBar(
-            title = {},
-            navigationIcon = {
-                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                    Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                }
-            },
-            actions = toolbarActions,
-            windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
-        )
+    PlatformPage("", null, large = false, onBack = onBack, modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
+        actions = toolbarActions) {
         val e = item
         if (e == null && missing) {
             EmptyState(stringResource(R.string.episode_missing_title), stringResource(R.string.episode_missing_message))
-            return@Column
+            return@PlatformPage
         }
         if (e == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-            return@Column
+            return@PlatformPage
         }
         val episode = e.episode
         val current = nowPlaying.isCurrent(episode.id)
@@ -355,13 +331,13 @@ fun EpisodeScreen(
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+                contentPadding = PaddingValues(start = ShowSide, end = ShowSide, bottom = contentPadding.calculateBottomPadding() + 24.dp),
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
             ) {
                 item(key = "header") {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Row(
-                            Modifier.clip(RoundedCornerShape(16.dp)).clickable { onOpenShow(episode.showId) },
+                            Modifier.clip(RoundedCornerShape(SegmentInnerCorner)).clickable { onOpenShow(episode.showId) },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {

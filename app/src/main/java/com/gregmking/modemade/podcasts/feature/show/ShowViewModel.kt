@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOf
 import com.gregmking.modemade.podcasts.data.serialOrder
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.util.concurrent.TimeUnit
 
 data class ShowState(
@@ -37,6 +38,10 @@ data class ShowState(
     val latest: EpisodeEntity?,
     val cadence: Cadence?,
     val seasons: List<Int> = emptyList(),
+    /** The day new episodes usually come, for a weekly show that keeps to one. */
+    val day: DayOfWeek? = null,
+    /** Each episode's place in the show. */
+    val numbers: Map<Long, Int> = emptyMap(),
     /** Effective auto-download state for this show (per-show override or global default). */
     val autoDownloadEffective: Boolean = false,
     val globalAutoDownload: Boolean = false,
@@ -49,6 +54,16 @@ data class ShowState(
 internal fun seasonFilters(seasons: List<Int?>): List<Int> {
     val numbered = seasons.filterNotNull().distinct().sorted()
     return if (numbered.size > 1 || (numbered.size == 1 && seasons.any { it == null })) numbered else emptyList()
+}
+
+/**
+ * Episode numbers by id: the show's own if every full episode has one, else counted from the first.
+ * Trailers have none. [oldestFirst] is the whole show, in the order it came out.
+ */
+internal fun episodeNumbers(oldestFirst: List<EpisodeEntity>): Map<Long, Int> {
+    val counted = oldestFirst.filter { it.type != "trailer" }
+    val own = counted.all { it.number != null }
+    return counted.withIndex().associate { (i, e) -> e.id to if (own) e.number!! else i + 1 }
 }
 
 @HiltViewModel(assistedFactory = ShowViewModel.Factory::class)
@@ -86,12 +101,16 @@ class ShowViewModel @AssistedInject constructor(
             (!hide || !it.played) && (seasonNumber == null || it.season == seasonNumber) &&
                 (it.title.contains(query, true) || it.id in notes)
         }
+        val released = episodes.filter { it.type == null || it.type == "full" }.map { it.publishedAt }
+        val cadence = cadence(released)
         ShowState(
             show, if (oldest) shown.asReversed() else shown, oldest, hide, episodes.size,
             seasons = seasonFilters(episodes.map { it.season }),
             latest = if (show?.serial == true) archive.lastOrNull { !it.played && it.type != "trailer" }
                 ?: archive.lastOrNull { it.type != "trailer" } ?: archive.lastOrNull() else episodes.firstOrNull { it.type != "trailer" } ?: episodes.firstOrNull(),
-            cadence = cadence(episodes.filter { it.type == null || it.type == "full" }.map { it.publishedAt }),
+            cadence = cadence,
+            day = if (cadence == Cadence.Weekly) usualDay(released) else null,
+            numbers = episodeNumbers(archive.asReversed()),
             autoDownloadEffective = show?.autoDownload ?: globalAuto,
             globalAutoDownload = globalAuto,
         )
