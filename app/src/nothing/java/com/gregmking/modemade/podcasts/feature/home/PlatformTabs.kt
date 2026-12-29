@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gregmking.modemade.design.api.AppEmptyPage
+import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppPlayButton
 import com.gregmking.modemade.design.api.AppStyledText
 import com.gregmking.modemade.design.api.AppSymbol
@@ -123,6 +124,7 @@ internal fun PlatformFeaturedShow(show: ShowEntity, status: String, onClick: () 
 
 @Composable
 internal fun PlatformTabEmpty(tab: String, title: String, message: String, action: LabeledAction?) = Column {
+    val scene = if (tab.equals(stringResource(R.string.tab_history), ignoreCase = true)) EmptyScene.Queue else EmptyScene.Shows
     PlatformTabHead(TabHead(tab, number = 0), null)
-    AppEmptyPage(title, message, action, Modifier.bleed(PageSide))
+    AppEmptyPage(title, message, action, Modifier.bleed(PageSide), scene = scene)
 }

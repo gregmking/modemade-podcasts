@@ -9,8 +9,21 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
+import com.gregmking.modemade.design.api.AppAboutCard
+import com.gregmking.modemade.design.api.AppContentRow
 import com.gregmking.modemade.design.api.AppDialog
+import com.gregmking.modemade.design.api.AppSection
+import com.gregmking.modemade.design.api.AppSettingBadge
+import com.gregmking.modemade.design.api.AppSettingIcon
+import com.gregmking.modemade.design.api.AppThemePreview
 import com.gregmking.modemade.design.api.AppToggle
+import com.gregmking.modemade.design.api.GroupPosition
+import com.gregmking.modemade.design.api.SettingTone
+import com.gregmking.modemade.design.api.ThemeMode as UiThemeMode
+import com.gregmking.modemade.design.api.UiSymbol
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
 import com.gregmking.modemade.podcasts.core.design.skinLicenseText
 import android.net.Uri
@@ -36,13 +49,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -66,15 +75,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
-import com.gregmking.modemade.podcasts.core.design.listItem
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.SkipIcon
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.openSafely
-import com.gregmking.modemade.podcasts.core.ui.segmentShape
 import com.gregmking.modemade.podcasts.data.backup.Transfer
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -122,6 +128,16 @@ fun SettingsScreen(
         // Only if the screen opens before the app's first read of the store: rather than defaults, nothing, for a frame.
         val s = saved ?: return@SubScreen
         val keepPlaying = s.keepPlaying
+        item("brand") {
+            AppAboutCard(
+                name = stringResource(R.string.app_name),
+                version = BuildConfig.VERSION_NAME,
+                mark = { Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize()) },
+                modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
+                summary = if (kept > 0) Formatter.formatShortFileSize(context, kept) else null,
+                tag = stringResource(R.string.about_tag),
+            )
+        }
         group(R.string.settings_playback)
         item {
             SkipRow(s.skipBackSeconds, forward = false, onChange = vm::setSkipBackSeconds, index = 0, count = 4)
@@ -135,6 +151,7 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.keep_playing_summary), index = 2, count = 4, onClick = null,
                 checked = keepPlaying,
                 onCheckedChange = { on -> haptics.toggle(on); vm.setKeepPlaying(on) },
+                tone = SettingTone.Green,
             )
         }
         item {
@@ -144,6 +161,7 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.skip_ad_summary), index = 3, count = 4, onClick = null,
                 checked = s.skipAdButton,
                 onCheckedChange = { on -> haptics.toggle(on); vm.setSkipAdButton(on) },
+                tone = SettingTone.Green,
             )
         }
 
@@ -152,27 +170,28 @@ fun SettingsScreen(
             SettingRow(
                 icon = AppIcons.Save, title = stringResource(R.string.back_up),
                 subtitle = stringResource(if (files.running == Transfer.BackUp) R.string.backing_up else R.string.back_up_summary),
-                index = 0, count = 4, onClick = files.backUp.takeIf { idle },
+                index = 0, count = 4, onClick = files.backUp.takeIf { idle }, tone = SettingTone.Accent,
             )
         }
         item {
             SettingRow(
                 icon = AppIcons.Restore, title = stringResource(R.string.restore),
                 subtitle = stringResource(if (files.running == Transfer.Restore) R.string.restoring else R.string.restore_summary),
-                index = 1, count = 4, onClick = files.restore.takeIf { idle },
+                index = 1, count = 4, onClick = files.restore.takeIf { idle }, tone = SettingTone.Accent,
             )
         }
         item {
             SettingRow(
                 icon = AppIcons.UploadFile, title = stringResource(R.string.import_opml),
                 subtitle = stringResource(if (files.running == Transfer.ImportOpml) R.string.opml_importing else R.string.import_opml_summary),
-                index = 2, count = 4, onClick = files.importOpml.takeIf { idle },
+                index = 2, count = 4, onClick = files.importOpml.takeIf { idle }, tone = SettingTone.Accent,
             )
         }
         item {
             SettingRow(
                 icon = AppIcons.Download, title = stringResource(R.string.export_opml),
                 subtitle = stringResource(R.string.export_opml_summary), index = 3, count = 4, onClick = files.exportOpml.takeIf { idle },
+                tone = SettingTone.Accent,
             )
         }
 
@@ -183,6 +202,7 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.auto_download_summary), index = 0, count = 3, onClick = null,
                 checked = s.autoDownload,
                 onCheckedChange = { on -> haptics.toggle(on); vm.setAutoDownload(on) },
+                tone = SettingTone.Cool,
             )
         }
         item {
@@ -191,6 +211,7 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.download_wifi_only_summary), index = 1, count = 3, onClick = null,
                 checked = s.downloadOnWifiOnly,
                 onCheckedChange = { on -> haptics.toggle(on); vm.setDownloadOnWifiOnly(on) },
+                tone = SettingTone.Cool,
             )
         }
         item {
@@ -199,6 +220,7 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.remove_played_downloads_summary), index = 2, count = 3, onClick = null,
                 checked = s.removePlayedDownloads,
                 onCheckedChange = { on -> haptics.toggle(on); vm.setRemovePlayedDownloads(on) },
+                tone = SettingTone.Cool,
             )
         }
 
@@ -209,44 +231,59 @@ fun SettingsScreen(
                 SettingRow(
                     icon = AppIcons.Download, title = stringResource(R.string.remove_all_downloads),
                     subtitle = if (kept > 0) Formatter.formatShortFileSize(context, kept) else stringResource(R.string.kept_audio_none),
-                    index = 0, count = rows, onClick = { confirmClearAudio = true }.takeIf { kept > 0 },
+                    index = 0, count = rows, onClick = { confirmClearAudio = true }.takeIf { kept > 0 }, tone = SettingTone.Warm,
                 )
                 if (installed.isNotEmpty()) SettingRow(
                     icon = AppIcons.Delete, title = stringResource(R.string.remove_speech_models),
                     subtitle = speechSize.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-                    index = 1, count = rows, onClick = vm::removeSpeechModels,
+                    index = 1, count = rows, onClick = vm::removeSpeechModels, tone = SettingTone.Warm,
                 )
             }
         }
 
         group(R.string.settings_appearance)
         item {
-            val modes = listOf(ThemeMode.Light to R.string.theme_light, ThemeMode.Dark to R.string.theme_dark, ThemeMode.System to R.string.theme_system)
-            OptionsRow(
-                icon = { Icon(painterResource(AppIcons.Contrast), contentDescription = null) },
-                title = stringResource(R.string.theme),
-                options = modes.map { (_, label) -> stringResource(label) },
-                selected = modes.indexOfFirst { it.first == s.themeMode },
-                onSelect = { vm.setThemeMode(modes[it].first) },
-                index = 0, count = 1,
-            )
-        }
-
-        if (OFFERS_WALLPAPER_COLORS) item {
-            Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem) {
-                AppToggle(stringResource(R.string.wallpaper_accent), s.nothingWallpaperColors, vm::setNothingWallpaperColors,
-                    detail = stringResource(R.string.wallpaper_accent_summary))
+            val rowCount = if (OFFERS_WALLPAPER_COLORS) 2 else 1
+            AppContentRow(GroupPosition(0, rowCount)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LeadingGap)) {
+                        AppSettingBadge(SettingTone.Accent) { Icon(painterResource(AppIcons.Contrast), contentDescription = null) }
+                        Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium)
+                    }
+                    AppThemePreview(
+                        mode = UiThemeMode.valueOf(s.themeMode.name),
+                        onMode = { vm.setThemeMode(ThemeMode.valueOf(it.name)) },
+                        labels = listOf(
+                            stringResource(R.string.theme_system),
+                            stringResource(R.string.theme_light),
+                            stringResource(R.string.theme_dark),
+                        ),
+                    )
+                }
             }
         }
 
+        if (OFFERS_WALLPAPER_COLORS) item {
+            Spacer(Modifier.height(SegmentGap))
+            AppToggle(
+                label = stringResource(R.string.wallpaper_accent),
+                checked = s.nothingWallpaperColors,
+                onCheckedChange = vm::setNothingWallpaperColors,
+                detail = stringResource(R.string.wallpaper_accent_summary),
+                groupPosition = GroupPosition(1, 2),
+                leading = { AppSettingIcon(UiSymbol.Settings, SettingTone.Accent) },
+            )
+        }
+
         group(R.string.settings_about)
-        item { SettingRow(icon = AppIcons.Info, title = stringResource(R.string.version), subtitle = BuildConfig.VERSION_NAME, index = 0, count = 4, onClick = null) }
+        item { SettingRow(icon = AppIcons.Info, title = stringResource(R.string.version), subtitle = BuildConfig.VERSION_NAME, index = 0, count = 4, onClick = null, tone = SettingTone.Neutral) }
         item {
             val uriHandler = LocalUriHandler.current
             SettingRow(
                 icon = AppIcons.Feedback, title = stringResource(R.string.send_feedback), subtitle = stringResource(R.string.send_feedback_summary),
                 index = 1, count = 4, onClick = { uriHandler.openSafely(feedbackUrl()) },
                 trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                tone = SettingTone.Neutral,
             )
         }
         item {
@@ -255,6 +292,7 @@ fun SettingsScreen(
                 icon = AppIcons.Privacy, title = stringResource(R.string.privacy_policy), subtitle = null,
                 index = 2, count = 4, onClick = { uriHandler.openSafely(PRIVACY_POLICY_URL) },
                 trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                tone = SettingTone.Neutral,
             )
         }
         item {
@@ -262,6 +300,7 @@ fun SettingsScreen(
                 icon = AppIcons.Description, title = stringResource(R.string.licenses), subtitle = null,
                 index = 3, count = 4, onClick = onLicenses,
                 trailing = { Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                tone = SettingTone.Neutral,
             )
         }
     }
@@ -306,10 +345,10 @@ private fun OptionsRow(
     /** What TalkBack reads for each option, where its label alone isn't enough ("10"). */
     descriptions: List<String>? = null,
 ) {
-    Surface(shape = segmentShape(index, count), color = MaterialTheme.colorScheme.listItem, modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
+    AppContentRow(GroupPosition(index, count), modifier = Modifier.padding(bottom = SegmentGap)) {
+        Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LeadingGap)) {
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { icon() }
+                AppSettingBadge(SettingTone.Green) { icon() }
                 Column {
                     Text(title, style = MaterialTheme.typography.titleMedium)
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -412,10 +451,5 @@ private fun SubScreen(title: String, contentPadding: PaddingValues, onBack: () -
 }
 
 private fun LazyListScope.group(@StringRes label: Int) = item {
-    Text(
-        stringResource(label),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
-    )
+    AppSection(stringResource(label), Modifier.padding(top = 18.dp, bottom = 6.dp))
 }

@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same mark in one color, which the launcher picks. -->
+<!-- Single-color broadcast emitter silhouette for Nothing Icon Pack and OS 5 Lucent tinting. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="0.84" android:scaleY="0.84" android:pivotX="54" android:pivotY="54">
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M41,38a13,13 0,0 1,26 0v14a13,13 0,0 1,-26 0zM49,38a5,5 0,1 0,10 0a5,5 0,1 0,-10 0z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M31,51h6.5a16.5,16.5 0,0 0,33 0H77a23,23 0,0 1,-19.7 22.7V82h-6.6v-8.3A23,23 0,0 1,31 51z" />
-    </group>
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M36,61 A20,20 0,1 1,72 61" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,42a5.5,5.5 0,0 1,5.5 5.5v8a5.5,5.5 0,0 1,-11 0v-8A5.5,5.5 0,0 1,54 42z M52,59h4v8h-4z M45.5,67h17a2.5,2.5 0,0 1,0 5h-17a2.5,2.5 0,0 1,0 -5z" />
 </vector>

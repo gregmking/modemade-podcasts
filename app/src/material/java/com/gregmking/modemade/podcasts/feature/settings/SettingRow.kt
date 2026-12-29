@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.design.api.AppSettingBadge
+import com.gregmking.modemade.design.api.SettingTone
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,12 +39,12 @@ internal fun SettingRow(
     trailing: (@Composable () -> Unit)? = null,
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
+    tone: SettingTone = SettingTone.Accent,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     val colors = segmentedColors()
     val modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)
-    // No tint: the list item's leading slot gives icons Material's default, onSurfaceVariant.
-    val leading: (@Composable () -> Unit)? = icon?.let { { Icon(painterResource(it), contentDescription = null) } }
+    val leading: (@Composable () -> Unit)? = icon?.let { { AppSettingBadge(tone) { Icon(painterResource(it), contentDescription = null) } } }
     val supporting: (@Composable () -> Unit)? = subtitle?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } }
     val headline: @Composable () -> Unit = { Text(title, style = MaterialTheme.typography.titleMedium) }
     when {
