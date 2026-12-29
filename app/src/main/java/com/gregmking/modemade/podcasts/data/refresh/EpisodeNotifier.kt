@@ -112,7 +112,7 @@ class EpisodeNotifier @Inject constructor(
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                 .setGroup(GROUP_KEY)
                 .addAction(R.drawable.ic_play_arrow_fill, context.getString(R.string.play), playIntent)
-                .addAction(R.drawable.ic_playlist_add, context.getString(R.string.up_next), queueIntent)
+                .addAction(R.drawable.ic_playlist_add, context.getString(R.string.add_to_queue), queueIntent)
                 .build()
             manager.notify(id, notification)
         }
