@@ -107,7 +107,7 @@ fun MiniPlayer(
                         extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad), { onSkipAd(detected) }, icon = { SkinGlyph(AppIcons.AdOff) }) },
                         next = if (next.isEnabled) LabeledAction(stringResource(R.string.next_episode), next::onClick) else null,
                         interactionKey = item.mediaItem?.mediaId, toggleEnabled = playPause.isEnabled, levels = levels,
-                        time = { clockTime(player.currentPosition) },
+                        time = { clockTime((duration() - player.currentPosition).coerceAtLeast(0L)) },
                     )
                 }
             }

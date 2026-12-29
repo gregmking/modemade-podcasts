@@ -57,6 +57,7 @@ import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.rememberWavePhase
 import com.gregmking.modemade.design.material.LobedShape
+import androidx.compose.ui.res.colorResource
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.rememberCoverShades
@@ -196,4 +197,4 @@ internal fun PlatformFeaturedShow(show: ShowEntity, status: String, onClick: () 
 @Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun PlatformTabEmpty(tab: String, title: String, message: String, action: LabeledAction?) =
-    AppEmptyPage(title, message, action, Modifier.bleed(PageSide).padding(top = 72.dp))
+    AppEmptyPage(title, message, action, Modifier.bleed(PageSide).padding(top = 72.dp), colorResource(R.color.app_mark))

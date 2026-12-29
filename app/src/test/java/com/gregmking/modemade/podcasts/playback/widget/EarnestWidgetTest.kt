@@ -86,7 +86,7 @@ class EarnestWidgetTest {
             val view = draw(size, WidgetState(null, null, null, playing = false), null)
             val said = view.texts() + view.findViewById<View>(android.R.id.background).contentDescription?.toString().orEmpty()
             assertTrue("${size.name} $said", said.any { "Play new episodes" in it })
-            assertTrue("${size.name} $said", said.any { context.getString(R.string.app_name) in it })
+            assertTrue("${size.name} $said", said.any { context.getString(R.string.launcher_name) in it })
             view.findViewById<View>(R.id.widget_forward)?.let { assertFalse(it.isEnabled) }
         }
     }

@@ -30,8 +30,6 @@
     <item name="ic_view_list" type="drawable">@drawable/modemade_n_list</item>
     <item name="ic_podcasts" type="drawable">@drawable/modemade_n_mic</item>
     <item name="ic_grid_view_fill" type="drawable">@drawable/modemade_n_mic</item>
-    <item name="ic_play_arrow_fill" type="drawable">@drawable/modemade_n_play</item>
-    <item name="ic_pause_fill" type="drawable">@drawable/modemade_n_pause</item>
     <item name="ic_skip_next_fill" type="drawable">@drawable/modemade_n_skip_forward</item>
     <item name="ic_download" type="drawable">@drawable/modemade_n_download</item>
     <item name="ic_download_done" type="drawable">@drawable/modemade_n_circle_check</item>
