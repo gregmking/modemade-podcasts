@@ -87,7 +87,7 @@ class PageScrollTest {
             PodcastsTheme(ThemeMode.Dark) { StatsContent(StatsPeriod.AllTime, summary, emptyList(), PaddingValues(), {}, {}, {}, {}) }
         }
         fun capture(edge: String) {
-            val path = File("build/podcast-renders", "${BuildConfig.FLAVOR}-stats-$edge.png")
+            val path = File("build/podcast-renders/${BuildConfig.FLAVOR}", "stats-$edge.png")
             path.parentFile!!.mkdirs()
             val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
             path.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }

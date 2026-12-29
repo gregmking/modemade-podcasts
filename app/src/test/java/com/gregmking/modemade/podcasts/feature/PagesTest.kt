@@ -224,7 +224,7 @@ class PagesTest {
                 if (!present) Thread.sleep(80)
                 present
             }
-            val output = File("build/podcast-renders", "${BuildConfig.FLAVOR}-show-${mode.name.lowercase()}.png")
+            val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "show-${mode.name.lowercase()}.png")
             output.parentFile!!.mkdirs()
             rule.waitForIdle()
             val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
@@ -269,7 +269,7 @@ class PagesTest {
         episodePage(mode = ThemeMode.Dark)
         rule.waitUntil(5_000) { rule.onAllNodesWithText("June Ashby", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Today · 52 min · 32 min left").assertIsDisplayed()
-        val path = File("build/podcast-renders", "${BuildConfig.FLAVOR}-episode-dark.png")
+        val path = File("build/podcast-renders/${BuildConfig.FLAVOR}", "episode-dark.png")
         path.parentFile!!.mkdirs()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         path.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
