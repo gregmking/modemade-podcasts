@@ -1,48 +1,34 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.ui.PlatformPage
+import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
-import com.gregmking.modemade.podcasts.core.ui.collapsesTopBar
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import com.gregmking.modemade.podcasts.data.downloads.DownloadTask
 import android.text.format.Formatter
-import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.design.api.TextTone
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,8 +40,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -64,7 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.listItem
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.count
@@ -105,51 +88,24 @@ fun SavedScreen(
 ) {
     val episodes by vm.episodes.collectAsStateWithLifecycle()
     val stack = rememberMagneticStackState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
-    val page = MaterialTheme.colorScheme.page
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
-            if (!MATERIAL_SCREENS) {
-                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
-                AppText(stringResource(R.string.saved), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
-                episodes?.takeIf { it.isNotEmpty() }?.let { AppText(count(R.plurals.episode_count, it.size),
-                    Modifier.padding(horizontal = 16.dp), role = TextRole.Caption, tone = TextTone.Secondary) }
-            } else LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.saved), modifier = Modifier.semantics { heading() }) },
-                subtitle = episodes?.takeIf { it.isNotEmpty() }?.let { list ->
-                    { Text(count(R.plurals.episode_count, list.size)) }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                    }
-                },
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
-                scrollBehavior = scrollBehavior,
+    PlatformPage(stringResource(R.string.saved), episodes?.takeIf { it.isNotEmpty() }?.let { count(R.plurals.episode_count, it.size) }, large = true, onBack = onBack,
+        modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)), actions = {}) {
+        val list = episodes
+        when {
+            list == null -> {}
+            list.isEmpty() -> EmptyState(
+                title = stringResource(R.string.saved_empty_title),
+                message = stringResource(R.string.saved_empty_message),
+                action = null,
             )
-            val list = episodes
-            when {
-                list == null -> {}
-                list.isEmpty() -> EmptyState(
-                    title = stringResource(R.string.saved_empty_title),
-                    message = stringResource(R.string.saved_empty_message),
-                    action = null,
-                )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    itemsIndexed(list, key = { _, e -> e.episode.id }, contentType = { _, _ -> "episode" }) { i, e ->
-                        EpisodeRow(e, i, list.size, stack, onClick = { onOpenEpisode(e.episode.id) }, modifier = Modifier.animateItem())
-                    }
+            else -> LazyColumn(
+                contentPadding = PaddingValues(start = PageSide, end = PageSide, top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                itemsIndexed(list, key = { _, e -> e.episode.id }, contentType = { _, _ -> "episode" }) { i, e ->
+                    EpisodeRow(e, i, list.size, stack, onClick = { onOpenEpisode(e.episode.id) }, modifier = Modifier.animateItem())
                 }
             }
         }
@@ -209,108 +165,62 @@ fun DownloadsScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val stack = rememberMagneticStackState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     val context = LocalContext.current
-    val page = MaterialTheme.colorScheme.page
     var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     val s = state
     val empty = s != null && s.active.isEmpty() && s.downloaded.isEmpty()
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().collapsesTopBar(scrollBehavior)) {
-            if (!MATERIAL_SCREENS) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), onBack)
-                    Spacer(Modifier.weight(1f))
-                    if (s != null && !empty) SkinIconAction(AppIcons.DeleteSweep, stringResource(R.string.clear_downloads), { confirmClear = true })
-                }
-                AppText(stringResource(R.string.downloads), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }, role = TextRole.Display)
-                s?.takeIf { it.downloaded.isNotEmpty() }?.let { current ->
-                    val label = count(R.plurals.episode_count, current.downloaded.size)
-                    val detail = if (current.totalBytes > 0) "$label · ${Formatter.formatShortFileSize(context, current.totalBytes)}" else label
-                    AppText(detail, Modifier.padding(horizontal = 16.dp), role = TextRole.Caption, tone = TextTone.Secondary)
-                }
-            } else LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.downloads), modifier = Modifier.semantics { heading() }) },
-                subtitle = s?.takeIf { it.downloaded.isNotEmpty() }?.let { current ->
-                    {
-                        val episodesLabel = count(R.plurals.episode_count, current.downloaded.size)
-                        val text = if (current.totalBytes > 0) {
-                            "$episodesLabel · ${Formatter.formatShortFileSize(context, current.totalBytes)}"
-                        } else {
-                            episodesLabel
-                        }
-                        Text(text)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    if (s != null && !empty) {
-                        IconButton(onClick = { confirmClear = true }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(AppIcons.DeleteSweep), contentDescription = stringResource(R.string.clear_downloads))
-                        }
-                    }
-                },
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
-                scrollBehavior = scrollBehavior,
+    val kept = s?.takeIf { it.downloaded.isNotEmpty() }?.let { current ->
+        val label = count(R.plurals.episode_count, current.downloaded.size)
+        if (current.totalBytes > 0) "$label · ${Formatter.formatShortFileSize(context, current.totalBytes)}" else label
+    }
+    PlatformPage(stringResource(R.string.downloads), kept, large = true, onBack = onBack,
+        modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
+        actions = {
+            if (s != null && !empty) IconButton(onClick = { confirmClear = true }, shapes = IconButtonDefaults.shapes()) {
+                Icon(painterResource(AppIcons.DeleteSweep), contentDescription = stringResource(R.string.clear_downloads))
+            }
+        }) {
+        when {
+            s == null -> {}
+            empty -> EmptyState(
+                title = stringResource(R.string.downloads_empty_title),
+                message = stringResource(R.string.downloads_empty_message),
+                action = null,
             )
-            when {
-                s == null -> {}
-                empty -> EmptyState(
-                    title = stringResource(R.string.downloads_empty_title),
-                    message = stringResource(R.string.downloads_empty_message),
-                    action = null,
-                )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    if (s.active.isNotEmpty()) {
-                        sectionHeader("downloading") { stringResource(R.string.download_tasks) }
-                        itemsIndexed(s.active, key = { _, a -> "active:" + a.item.episode.id }, contentType = { _, _ -> "downloading" }) { i, active ->
-                            DownloadingRow(
-                                active = active,
-                                index = i,
-                                count = s.active.size,
-                                onRetry = { vm.retry(active.item.episode.id) },
-                                onCancel = { vm.cancel(active.item.episode.id) },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
+            else -> LazyColumn(
+                contentPadding = PaddingValues(start = PageSide, end = PageSide, top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if (s.active.isNotEmpty()) {
+                    sectionHeader("downloading") { stringResource(R.string.download_tasks) }
+                    itemsIndexed(s.active, key = { _, a -> "active:" + a.item.episode.id }, contentType = { _, _ -> "downloading" }) { i, active ->
+                        DownloadingRow(
+                            active = active,
+                            index = i,
+                            count = s.active.size,
+                            onRetry = { vm.retry(active.item.episode.id) },
+                            onCancel = { vm.cancel(active.item.episode.id) },
+                            modifier = Modifier.animateItem(),
+                        )
                     }
-                    if (s.downloaded.isNotEmpty()) {
-                        if (s.active.isNotEmpty()) sectionHeader("downloaded") { stringResource(R.string.downloaded) }
-                        itemsIndexed(s.downloaded, key = { _, e -> e.episode.id }, contentType = { _, _ -> "episode" }) { i, e ->
-                            EpisodeRow(e, i, s.downloaded.size, stack, onClick = { onOpenEpisode(e.episode.id) }, modifier = Modifier.animateItem())
-                        }
+                }
+                if (s.downloaded.isNotEmpty()) {
+                    if (s.active.isNotEmpty()) sectionHeader("downloaded") { stringResource(R.string.downloaded) }
+                    itemsIndexed(s.downloaded, key = { _, e -> e.episode.id }, contentType = { _, _ -> "episode" }) { i, e ->
+                        EpisodeRow(e, i, s.downloaded.size, stack, onClick = { onOpenEpisode(e.episode.id) }, modifier = Modifier.animateItem())
                     }
                 }
             }
         }
     }
 
-    if (confirmClear && !MATERIAL_SCREENS) AppDialog(
+    if (confirmClear) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
         stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
         onConfirm = { confirmClear = false; vm.clearAll() }, onDismiss = { confirmClear = false },
-    ) else if (confirmClear) AlertDialog(
-        onDismissRequest = { confirmClear = false },
-        title = { Text(stringResource(R.string.clear_downloads_title)) },
-        text = { Text(stringResource(R.string.clear_downloads_message)) },
-        confirmButton = { TextButton(onClick = { confirmClear = false; vm.clearAll() }) { Text(stringResource(R.string.clear_downloads)) } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

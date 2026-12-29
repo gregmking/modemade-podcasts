@@ -162,7 +162,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                     val moveUp = stringResource(R.string.move_up)
                     val moveDown = stringResource(R.string.move_down)
                     val removeLabel = stringResource(R.string.remove_from_up_next)
-                    val remove = SwipeActions.remove(AppIcons.RemoveFromQueue) { player.removeUpNext(id) }
+                    val remove = SwipeActions.remove(AppIcons.RemoveFromQueue, stringResource(R.string.swipe_remove)) { player.removeUpNext(id) }
                     MagneticSwipeRow(
                         stack = stack,
                         index = i,

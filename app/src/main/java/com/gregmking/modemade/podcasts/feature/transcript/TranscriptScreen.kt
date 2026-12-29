@@ -1,16 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import androidx.activity.compose.BackHandler
-import com.gregmking.modemade.design.api.AppText
-import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.design.api.TextTone
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -18,13 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import com.gregmking.modemade.podcasts.core.ui.IconToggleButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,10 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
@@ -80,48 +62,19 @@ fun TranscriptScreen(
     BackHandler(enabled = searchOpen) { searchOpen = false }
     MeteredTranscribeDialog(vm)
     val layoutDirection = LocalLayoutDirection.current
-    Column(
-        Modifier.fillMaxSize().padding(
+    PlatformPage(
+        stringResource(R.string.transcript), title, large = false, onBack = { if (searchOpen) searchOpen = false else onBack() },
+        modifier = Modifier.padding(
             start = contentPadding.calculateStartPadding(layoutDirection),
             end = contentPadding.calculateEndPadding(layoutDirection),
             bottom = contentPadding.calculateBottomPadding(),
         ),
-    ) {
-        if (!MATERIAL_SCREENS) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SkinIconAction(AppIcons.ArrowBack, stringResource(R.string.back), { if (searchOpen) searchOpen = false else onBack() })
-                Column(Modifier.weight(1f)) {
-                    AppText(stringResource(R.string.transcript), Modifier.semantics { heading() }, role = TextRole.Display)
-                    AppText(title, role = TextRole.Supporting, tone = TextTone.Secondary, maxLines = 2)
-                }
-                if (state is TranscriptState.Ready) SkinIconAction(AppIcons.Search, stringResource(R.string.transcript_search), { searchOpen = !searchOpen })
+        actions = {
+            if (state is TranscriptState.Ready) IconToggleButton(checked = searchOpen, onCheckedChange = { searchOpen = it }, shapes = IconButtonDefaults.toggleableShapes()) {
+                Icon(painterResource(AppIcons.Search), contentDescription = stringResource(R.string.transcript_search))
             }
-        } else TopAppBar(
-            title = {
-                Column {
-                    Text(stringResource(R.string.transcript), modifier = Modifier.semantics { heading() })
-                    Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = { if (searchOpen) searchOpen = false else onBack() }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back))
-                }
-            },
-            actions = {
-                if (state is TranscriptState.Ready) {
-                    IconToggleButton(
-                        checked = searchOpen,
-                        onCheckedChange = { searchOpen = it },
-                        shapes = IconButtonDefaults.toggleableShapes(),
-                    ) {
-                        Icon(painterResource(AppIcons.Search), contentDescription = stringResource(R.string.transcript_search))
-                    }
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
-        )
+        },
+    ) {
         val item by androidx.compose.runtime.remember(episodeId) { vm.episode(episodeId) }.collectAsStateWithLifecycle(null)
         TranscriptView(
             episode = item,

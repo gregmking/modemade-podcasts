@@ -11,12 +11,28 @@
     <string name="tab_shows">Shows</string>
     <string name="tab_history">History</string>
     <string name="play_all">Play all</string>
-    <string name="add_show">Add show</string>
+    <string name="add_show">Add a show</string>
     <string name="find_a_show">Find a show</string>
     <string name="new_empty_title">No new episodes yet</string>
     <string name="new_empty_message">Follow a few shows, and their new episodes land here.</string>
-    <string name="shows_empty_title">Follow your first show</string>
-    <string name="shows_empty_message">Search for a show by name, then follow it to get its new episodes.</string>
+    <string name="new_for_you">New for you</string>
+    <!-- Nothing followed yet. -->
+    <string name="no_shows_title">What do you want to hear?</string>
+    <string name="no_shows_message">Follow a show and new episodes will wait for you here.</string>
+    <string name="no_shows_action">Find a show</string>
+    <string name="filter_episodes">Filter episodes</string>
+    <string name="sort_and_view">Sort and view</string>
+    <string name="sorted_recent">Newest first</string>
+    <string name="sorted_title">By name</string>
+    <string name="new_episode_today">A new episode today</string>
+    <string name="new_episode_yesterday">A new episode yesterday</string>
+    <!-- How long all of New would take to hear. -->
+    <string name="total_hours_minutes"><xliff:g id="hours" example="9">%1$d</xliff:g> h <xliff:g id="minutes" example="20">%2$d</xliff:g> min</string>
+    <!-- One word behind an episode that is being swiped aside. -->
+    <string name="swipe_queue">Queue</string>
+    <string name="swipe_unqueue">Unqueue</string>
+    <string name="swipe_unplayed">Unplayed</string>
+    <string name="swipe_remove">Remove</string>
     <string name="history_empty_title">Nothing played yet</string>
     <string name="history_empty_message">Episodes you start show up here, so you can pick up where you left off.</string>
 
@@ -44,7 +60,6 @@
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
-    <string name="playing">Playing</string>
     <string name="next_episode">Next episode</string>
     <string name="seek">Position</string>
     <string name="speed_value"><xliff:g id="speed" example="1.2">%1$s</xliff:g>×</string>
@@ -169,9 +184,7 @@
     <string name="mark_played">Mark played</string>
     <string name="mark_unplayed">Mark unplayed</string>
     <string name="played">Played</string>
-    <string name="played_length">Played · <xliff:g id="length" example="49 min">%1$s</xliff:g></string>
     <string name="time_left"><xliff:g id="time" example="12 min">%1$s</xliff:g> left</string>
-    <string name="show_and_date"><xliff:g id="show" example="Paper Trail">%1$s</xliff:g> · <xliff:g id="date" example="Dec 10">%2$s</xliff:g></string>
     <string name="trailer">Trailer</string>
     <string name="bonus">Bonus</string>
     <string name="filter_all">All</string>
@@ -188,6 +201,7 @@
     <string name="nothing_matches">No matching episodes.</string>
     <string name="continue_listening">Continue listening</string>
     <string name="clear_history">Clear</string>
+    <string name="clear_history_line">Clear history</string>
     <string name="clear_history_title">Clear your history?</string>
     <string name="clear_history_message">Episodes you\'ve played stay marked played. Only this list is cleared.</string>
     <string name="cancel">Cancel</string>
@@ -199,25 +213,38 @@
     <string name="share">Share</string>
     <string name="more_options">More options</string>
     <string name="open_website">Open website</string>
-    <string name="more_about_show">More about this show</string>
-    <string name="less_about_show">Less</string>
-    <string name="episodes">Episodes</string>
+    <string name="more_about_show">About this show</string>
     <string name="latest">Latest</string>
+    <!-- After who makes the show: "June Ashby, new on Mondays". -->
+    <string name="author_and_cadence"><xliff:g id="author" example="June Ashby">%1$s</xliff:g>, <xliff:g id="cadence" example="new on Mondays">%2$s</xliff:g></string>
+    <string name="new_every_day">new every day</string>
+    <string name="new_several_a_week">new several times a week</string>
+    <string name="new_every_week">new every week</string>
+    <string name="new_every_two_weeks">new every two weeks</string>
+    <string name="new_every_month">new every month</string>
+    <!-- Monday first. -->
+    <string-array name="new_on_days">
+        <item>new on Mondays</item>
+        <item>new on Tuesdays</item>
+        <item>new on Wednesdays</item>
+        <item>new on Thursdays</item>
+        <item>new on Fridays</item>
+        <item>new on Saturdays</item>
+        <item>new on Sundays</item>
+    </string-array>
     <string name="cadence_daily">Daily</string>
     <string name="cadence_several_a_week">Several a week</string>
     <string name="cadence_weekly">Weekly</string>
     <string name="cadence_every_two_weeks">Every two weeks</string>
     <string name="cadence_monthly">Monthly</string>
-    <string name="sorted_by">Sort: <xliff:g id="order" example="Recently updated">%1$s</xliff:g></string>
-    <string name="sort_newest">Newest</string>
-    <string name="sort_oldest">Oldest</string>
+    <string name="sort_oldest">Oldest first</string>
     <string name="hide_played">Hide played</string>
     <string name="sort_recent">Recently updated</string>
     <string name="sort_title">Title</string>
     <string name="sort_followed">Recently followed</string>
     <string name="view_grid">Grid</string>
     <string name="view_list">List</string>
-    <string name="up_to_date">Up to date</string>
+    <string name="up_to_date">All caught up</string>
     <string name="show_load_failed">Couldn\'t load this show. Check your connection and try again.</string>
     <string name="not_a_feed">Not a valid podcast feed.</string>
 
@@ -310,10 +337,6 @@
     <plurals name="show_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> show</item>
         <item quantity="other"><xliff:g id="count" example="8">%1$s</xliff:g> shows</item>
-    </plurals>
-    <plurals name="new_count">
-        <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> new</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$s</xliff:g> new</item>
     </plurals>
     <plurals name="new_episode_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> new episode</item>

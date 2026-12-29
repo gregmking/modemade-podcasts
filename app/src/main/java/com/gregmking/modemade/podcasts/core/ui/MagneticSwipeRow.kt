@@ -2,13 +2,13 @@ package com.gregmking.modemade.podcasts.core.ui
 
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.podcasts.core.design.SegmentInnerCorner
+import com.gregmking.modemade.podcasts.core.design.SegmentLooseCorner
+import androidx.compose.ui.unit.Dp
 import com.gregmking.modemade.podcasts.core.design.SegmentOuterCorner
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,16 +31,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
@@ -52,16 +48,17 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 /**
- * Pure physics helpers for Material 3 Expressive "Magnetic Detach" swipe-to-dismiss,
- * matching Pixel SystemUI's notification stack:
- * - Attached: damped resistance (`PULL_RESISTANCE`) + adjacent neighbours tug sideways (`NEIGHBOR_COUPLING`).
- * - Detached: once past `DETACH_THRESHOLD_DP`, the card snaps free to 1:1 tracking, neighbours recoil to 0,
- *   and exposed corners round to full card radii.
- * - Hysteresis: pulling back inside `REATTACH_THRESHOLD_DP` magnetically re-attaches without boundary flicker.
+ * How a skin's rows follow a finger. [resists] holds a row back until it snaps free, [givesWay] moves the rows
+ * around it aside, and [stop] is as far as a row goes before it locks.
  */
+internal class SwipeFeel(val resists: Boolean, val givesWay: Boolean, val stop: Dp?)
+
+/** The sums behind a swipe: where a row is for how far it was pulled, and how far its neighbors give way. */
 internal object MagneticSwipePhysics {
     const val PULL_RESISTANCE = 0.50f
-    const val NEIGHBOR_COUPLING = 0.16f
+    const val GIVE = 0.16f
+    val NEAREST = 16.dp
+    val NEXT = 5.dp
     val DETACH_THRESHOLD = 64.dp
     val REATTACH_THRESHOLD = 32.dp
     val FLING_VELOCITY = 800.dp
@@ -79,12 +76,12 @@ internal object MagneticSwipePhysics {
         return raw to detached
     }
 
-    fun neighborOffset(activeIndex: Int, activeTranslationPx: Float, detached: Boolean, rowIndex: Int): Float =
-        if (!detached && activeIndex >= 0 && abs(rowIndex - activeIndex) == 1) {
-            activeTranslationPx * NEIGHBOR_COUPLING
-        } else {
-            0f
-        }
+    /** The rows either side make room, and the ones after them a little. The rest stay. */
+    fun neighborOffset(activeIndex: Int, activeTranslationPx: Float, rowIndex: Int, nearestPx: Float, nextPx: Float): Float {
+        if (activeIndex < 0) return 0f
+        val most = when (abs(rowIndex - activeIndex)) { 1 -> nearestPx; 2 -> nextPx; else -> return 0f }
+        return (activeTranslationPx * GIVE).coerceIn(-nearestPx, nearestPx) / nearestPx * most
+    }
 }
 
 /**
@@ -111,13 +108,12 @@ class MagneticStackState {
     fun isBottomExposed(index: Int, lastIndex: Int): Boolean =
         index >= lastIndex || isDetached(index) || isDetached(index + 1)
 
-    fun neighborTranslationFor(index: Int): Float {
-        if (swipingDetached) return 0f
+    fun neighborTranslationFor(index: Int, nearestPx: Float, nextPx: Float): Float {
         val active = swipingIndex
-        // Short-circuit before reading swipingTranslationPx so non-adjacent rows do not
+        // Short-circuit before reading swipingTranslationPx so rows further away do not
         // invalidate during a swipe.
-        if (active < 0 || abs(index - active) != 1) return 0f
-        return MagneticSwipePhysics.neighborOffset(active, swipingTranslationPx, detached = false, rowIndex = index)
+        if (active < 0 || abs(index - active) !in 1..2) return 0f
+        return MagneticSwipePhysics.neighborOffset(active, swipingTranslationPx, index, nearestPx, nextPx)
     }
 
     internal fun clearSwipe(index: Int) {
@@ -153,12 +149,12 @@ fun rememberMagneticStacks(): MagneticStacks = remember { MagneticStacks() }
 @Composable
 fun rememberStackRowShape(stack: MagneticStackState, index: Int, count: Int): Shape {
     val top by animateDpAsState(
-        if (if (!MATERIAL_SCREENS) index == 0 else stack.isTopExposed(index)) SegmentOuterCorner else SegmentInnerCorner,
+        if (stack.isDetached(index)) SegmentLooseCorner else if (stack.isTopExposed(index)) SegmentOuterCorner else SegmentInnerCorner,
         Motion.component(),
         label = "stack-top-$index",
     )
     val bottom by animateDpAsState(
-        if (if (!MATERIAL_SCREENS) index >= count - 1 else stack.isBottomExposed(index, count - 1)) SegmentOuterCorner else SegmentInnerCorner,
+        if (stack.isDetached(index)) SegmentLooseCorner else if (stack.isBottomExposed(index, count - 1)) SegmentOuterCorner else SegmentInnerCorner,
         Motion.component(),
         label = "stack-bottom-$index",
     )
@@ -174,6 +170,8 @@ fun rememberStackRowShape(stack: MagneticStackState, index: Int, count: Int): Sh
 @Immutable
 class SwipeAction(
     @DrawableRes val icon: Int,
+    /** One word for what it does, such as "Queue". */
+    val label: String,
     val containerColor: Color,
     val contentColor: Color,
     val removes: Boolean,
@@ -183,8 +181,9 @@ class SwipeAction(
 object SwipeActions {
     /** Takes the row out of its list: error colors, as Material keeps them for removals. */
     @Composable
-    fun remove(@DrawableRes icon: Int, onRemove: () -> Unit) = SwipeAction(
+    fun remove(@DrawableRes icon: Int, label: String, onRemove: () -> Unit) = SwipeAction(
         icon,
+        label,
         MaterialTheme.colorScheme.errorContainer,
         MaterialTheme.colorScheme.onErrorContainer,
         removes = true,
@@ -193,11 +192,10 @@ object SwipeActions {
 }
 
 /**
- * Magnetic Detach swipe wrapper for a segmented list row. Replaces standard `SwipeToDismissBox`
- * with Pixel-style magnetic pull resistance, adjacent-row coupling & recoil, break-free haptic
- * snap, and hysteresis re-attach. Swiping toward the end side (right, left-to-right) does
- * [startAction], the one revealed at the start edge; toward the start side does [endAction]. A
- * side without an action doesn't move.
+ * A row of a list that does something when swiped aside. Swiping toward the end side (right,
+ * left-to-right) does [startAction], the one revealed at the start edge; toward the start side does
+ * [endAction]. A side without an action doesn't move. How the row follows the finger, what gives way
+ * around it and what shows behind it are the skin's: see [SwipeFeel] and [PlatformSwipeReveal].
  */
 @Composable
 fun MagneticSwipeRow(
@@ -232,8 +230,8 @@ fun MagneticSwipeRow(
         else -> currentEnd
     }
 
-    /** Pixel's rows resist, then snap free; Nothing's stay under the finger throughout. */
-    fun follow(raw: Float, free: Boolean) = MagneticSwipePhysics.targetTranslation(raw, free || !MATERIAL_SCREENS)
+    val stopPx = PlatformSwipeFeel.stop?.let { with(density) { it.toPx() } } ?: Float.MAX_VALUE
+    fun follow(raw: Float, free: Boolean) = MagneticSwipePhysics.targetTranslation(raw, free || !PlatformSwipeFeel.resists).coerceIn(-stopPx, stopPx)
 
     var widthPx by remember { mutableFloatStateOf(1f) }
     var rawPx by remember { mutableFloatStateOf(0f) }
@@ -245,9 +243,10 @@ fun MagneticSwipeRow(
     val snapSpring = remember { Animatable(0f) }
     val settleOffset = remember { Animatable(0f) }
 
-    // Neighbour coupling: when an adjacent row is being pulled while attached, tug along slightly,
-    // then spring back with subtle overshoot the instant the neighbour detaches or releases.
-    val neighborTarget by remember(stack, index) { derivedStateOf { if (!MATERIAL_SCREENS) 0f else stack.neighborTranslationFor(index) } }
+    // The rows around the one being pulled make room for it, and spring back when it's let go.
+    val nearestPx = with(density) { MagneticSwipePhysics.NEAREST.toPx() }
+    val nextPx = with(density) { MagneticSwipePhysics.NEXT.toPx() }
+    val neighborTarget by remember(stack, index) { derivedStateOf { if (PlatformSwipeFeel.givesWay) stack.neighborTranslationFor(index, nearestPx, nextPx) else 0f } }
     val neighborOffset = animateFloatAsState(
         targetValue = neighborTarget,
         animationSpec = springSpec,
@@ -287,11 +286,6 @@ fun MagneticSwipeRow(
         stack.swipingDetached = nowDetached
     }
 
-    val iconScale = animateFloatAsState(
-        targetValue = if (detached || dismissing) 1.15f else 0.78f,
-        animationSpec = springSpec,
-        label = "magnetic-icon",
-    )
     val showBackground by remember { derivedStateOf { abs(currentLiveTranslation()) > 1f } }
     val swipingLeft by remember { derivedStateOf { currentLiveTranslation() < 0f } }
     val shown = actionFor(if (swipingLeft) -1f else 1f)
@@ -306,7 +300,7 @@ fun MagneticSwipeRow(
                 enabled = enabled && (startAction != null || endAction != null) && !dismissing && stack.reorderingIndex < 0,
                 onDragStarted = {
                     val startOffset = settleOffset.value
-                    val (initialRaw, initiallyDetached) = if (!MATERIAL_SCREENS) startOffset to (abs(startOffset) >= detachPx) else MagneticSwipePhysics.resumeSwipe(startOffset, detachPx)
+                    val (initialRaw, initiallyDetached) = if (PlatformSwipeFeel.resists) MagneticSwipePhysics.resumeSwipe(startOffset, detachPx) else startOffset to (abs(startOffset) >= detachPx)
                     rawPx = initialRaw
                     detached = initiallyDetached
                     active = true
@@ -367,29 +361,9 @@ fun MagneticSwipeRow(
                 },
             ),
     ) {
-        if (showBackground && shown != null) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .padding(bottom = SegmentGap)
-                    .graphicsLayer { alpha = (abs(currentLiveTranslation()) / (detachPx * 0.45f)).coerceIn(0f, 1f) }
-                    .clip(shape)
-                    .background(shown.containerColor)
-                    .padding(horizontal = 24.dp),
-                // translationX moves in physical screen coordinates, so match the physical exposed side in both LTR and RTL.
-                contentAlignment = if (swipingLeft) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft,
-            ) {
-                Icon(
-                    painterResource(shown.icon),
-                    contentDescription = null,
-                    tint = shown.contentColor,
-                    modifier = Modifier.graphicsLayer {
-                        val s = iconScale.value
-                        scaleX = s
-                        scaleY = s
-                    },
-                )
-            }
+        if (showBackground && shown != null) Box(Modifier.matchParentSize().padding(bottom = SegmentGap)) {
+            // Rows move across the screen itself, so this side is the same in either reading direction.
+            PlatformSwipeReveal(shown, { abs(currentLiveTranslation()) }, armed = detached || dismissing, left = !swipingLeft)
         }
         Box(
             Modifier

@@ -96,7 +96,7 @@ class TabsTest {
             EarnestTheme {
                 CompositionLocalProvider(LocalPodcastSearch provides search) {
                     if (shown) TabScaffold(
-                        title = "Shows", subtitle = null, contentPadding = PaddingValues(), onSettings = {},
+                        head = TabHead("Shows"), contentPadding = PaddingValues(), onSettings = {},
                         listState = list, loading = loading, empty = if (loading) ({}) else null,
                     ) { items(100) { Text("Show $it") } }
                 }

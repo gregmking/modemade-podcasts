@@ -11,19 +11,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SurfaceTone
 import com.gregmking.modemade.design.api.TextTone
-import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
@@ -66,7 +63,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -139,38 +135,18 @@ class PodcastSearch(val state: SearchBarState, val field: TextFieldState,
 
 val LocalPodcastSearch = staticCompositionLocalOf<PodcastSearch> { error("No PodcastSearch provided") }
 
-/** The top of every tab: the search bar, and Settings beside it. */
+/** The top of every tab in a skin that keeps search there: the search bar, with Settings in it. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PodcastSearchBar(onSettings: () -> Unit) {
     val search = LocalPodcastSearch.current
-    if (!MATERIAL_SCREENS) {
-        val scope = rememberCoroutineScope()
-        val c = Modemade.tokens.colors
-        val hint = stringResource(R.string.search_hint)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape).background(c.raised)
-                .clickable(role = Role.Button) { search.requestKeyboard = true; scope.launch { search.expand() } }
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppSymbol(UiSymbol.Search)
-                AppText(search.field.text.toString().ifBlank { hint }, Modifier.weight(1f), tone = TextTone.Secondary, maxLines = 1)
-            }
-            SkinIconAction(AppIcons.Settings, stringResource(R.string.settings), onSettings)
-        }
-        return
-    }
     AppBarWithSearch(
         state = search.state,
-        inputField = { SearchField(search) },
-        actions = {
-            IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(AppIcons.Settings), contentDescription = stringResource(R.string.settings))
-            }
-        },
-        colors = SearchBarDefaults.appBarWithSearchColors(appBarContainerColor = Color.Transparent),
-        // The tab already keeps clear of the status bar.
+        inputField = { SearchField(search, onSettings = onSettings) },
+        colors = SearchBarDefaults.appBarWithSearchColors(
+            searchBarColors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            appBarContainerColor = Color.Transparent),
+        // The page's top already keeps clear of the status bar.
         windowInsets = WindowInsets(0),
     )
 }
@@ -433,7 +409,7 @@ private fun Notice(text: String, modifier: Modifier = Modifier) {
 /** The query field, in both the bar and the view: back arrow and clear button while expanded. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SearchField(search: PodcastSearch, record: () -> Unit = {}) {
+private fun SearchField(search: PodcastSearch, record: () -> Unit = {}, onSettings: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val expanded = search.state.currentValue == SearchBarValue.Expanded
@@ -452,6 +428,9 @@ private fun SearchField(search: PodcastSearch, record: () -> Unit = {}) {
             }
         },
         trailingIcon = {
+            if (!expanded && onSettings != null) IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) {
+                Icon(painterResource(AppIcons.Settings), contentDescription = stringResource(R.string.settings))
+            }
             AnimatedVisibility(
                 visible = expanded && search.field.text.isNotEmpty(),
                 enter = scaleIn(Motion.component(), initialScale = 0.7f) + fadeIn(Motion.fade()),

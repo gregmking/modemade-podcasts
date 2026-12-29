@@ -220,7 +220,7 @@ class PagesTest {
             rule.onNodeWithText("Paper Trail").assertIsDisplayed()
             rule.onNodeWithText("Latest").assertIsDisplayed()
             rule.waitUntil(10_000) {
-                val present = rule.onRoot().captureToImage().asAndroidBitmap().containsRenderCover(.04f, .06f, .42f, .27f)
+                val present = rule.onRoot().captureToImage().asAndroidBitmap().containsRenderCover(.45f, .04f, 1f, .3f)
                 if (!present) Thread.sleep(80)
                 present
             }
@@ -237,11 +237,12 @@ class PagesTest {
 
     @Test fun `a show says how often it comes out, and plays its latest`() {
         showPage()
-        rule.onNodeWithText("History · Weekly").assertIsDisplayed()
-        rule.onNodeWithText("5 episodes").assertIsDisplayed()
         rule.onNodeWithText("Following").assertIsDisplayed()
         rule.onNodeWithText("Latest").performClick()
         assertEquals(listOf("play 0 null"), done)
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("About this show").performScrollTo().performClick()
+        rule.onNodeWithText("History · Weekly · 5 episodes").assertIsDisplayed()
     }
 
     @Test fun `Following goes through the unfollow that can be undone`() {
@@ -257,6 +258,7 @@ class PagesTest {
     @Test fun `hiding played episodes takes them out of the list`() {
         showPage()
         rule.onNodeWithText("A census taker's diary").assertIsDisplayed()
+        rule.onNodeWithContentDescription("More options").performClick()
         rule.onNodeWithText("Hide played").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("A census taker's diary").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText("The ferry ledger").performScrollTo().assertIsDisplayed()
