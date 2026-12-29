@@ -787,6 +787,18 @@ class PlaybackServiceTest {
         assertFalse(runBlocking { repository.episodeNow(ids[0])!!.played })
     }
 
+    @Test fun `moving your place while paused survives the app being closed`() {
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
+        until("the queue saved") { runBlocking { settings.lastEpisodeId.first() == ids[1] } }
+        browser.pause()
+        until("paused") { !browser.playWhenReady }
+        // By index: a plain seek is ignored until the stream has loaded.
+        browser.seekTo(browser.currentMediaItemIndex, 900_000)
+        until("the place saved") { runBlocking { repository.episodeNow(ids[1])?.positionMs == 900_000L } }
+        browser.seekTo(browser.currentMediaItemIndex, 0)
+        until("the start saved") { runBlocking { repository.episodeNow(ids[1])?.positionMs == 0L } }
+    }
+
     @Test fun `playing something else keeps a paused episode's place`() {
         send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
         until("in History") { runBlocking { repository.episodeNow(ids[1])!!.lastPlayedAt != 600_000L } }
