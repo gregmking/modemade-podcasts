@@ -1,46 +1,60 @@
 # Modemade Podcasts
 
-**The shows you love, without the noise.**
+**A podcast player for the shows you follow.**
 
-A free and open-source podcast player for Android. Follow your favorite shows, listen on your terms, and enjoy a design that feels at home on your phone.
+Modemade Podcasts plays podcasts from any public or private feed. It is free and open source.
 
-[![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?style=flat-square)](#get-the-app) [![Development preview](https://img.shields.io/badge/status-in%20development-777777?style=flat-square)](#get-the-app) [![MIT license](https://img.shields.io/badge/license-MIT-222222?style=flat-square)](LICENSE) [![Build status](https://github.com/gregmking/modemade-podcasts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gregmking/modemade-podcasts/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/gregmking/modemade-podcasts?style=flat-square&label=release&color=3DDC84)](https://github.com/gregmking/modemade-podcasts/releases/latest) [![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?style=flat-square)](#get-the-app) [![MIT license](https://img.shields.io/badge/license-MIT-222222?style=flat-square)](LICENSE) [![Build status](https://github.com/gregmking/modemade-podcasts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gregmking/modemade-podcasts/actions/workflows/ci.yml)
 
-## One app. Two looks.
+## Two looks
 
-Choose the build that suits your phone. Both use the same podcast library and playback features.
+Every release comes in two versions with the same features. One follows Google's Material 3 Expressive design for Pixel phones. The other is made for Nothing phones. Either one runs on any phone with Android 13 or newer.
 
-| Pixel | Nothing |
-| :---: | :---: |
-| <img src="docs/readme/pixel-player.png" width="260" alt="Pixel podcast player with episode artwork and expressive controls"> | <img src="docs/readme/nothing-player.png" width="260" alt="Nothing podcast player with episode artwork and dot-matrix playback time"> |
+### Pixel
 
-*Development previews using example shows and artwork.*
+<img src="docs/readme/pixel-player.png" width="240" alt="Player in the Pixel look, with the episode cover and chapters"> <img src="docs/readme/pixel-show.png" width="240" alt="Show page in the Pixel look, with its episodes"> <img src="docs/readme/pixel-recap.png" width="240" alt="First page of the yearly recap in the Pixel look">
 
-## What you can do
+### Nothing
 
-- Follow shows from public or private RSS feeds, and import subscriptions with OPML.
-- Save episodes, build your queue and download them for offline listening.
-- Adjust playback speed, trim silence, enhance dialogue and set a sleep timer.
-- Navigate chapters, read transcripts or generate them right on your phone.
-- Listen to audio and video podcasts, with Android Auto and Google Cast support.
-- Explore listening statistics and your yearly recap, and back up your library.
+<img src="docs/readme/nothing-player.png" width="240" alt="Player in the Nothing look, with the time left in large dots"> <img src="docs/readme/nothing-show.png" width="240" alt="Show page in the Nothing look, with its episodes"> <img src="docs/readme/nothing-recap.png" width="240" alt="First page of the yearly recap in the Nothing look, with a dot for each day">
 
-| Pixel show view | Nothing show view |
-| :---: | :---: |
-| <img src="docs/readme/pixel-show.png" width="220" alt="Pixel show page with artwork, follow action and episodes"> | <img src="docs/readme/nothing-show.png" width="220" alt="Nothing show page with artwork, follow action and episodes"> |
+*The shows and covers shown are examples.*
+
+## Features
+
+- Find shows by name, add a feed address or import an OPML file
+- Queue episodes and download them for offline listening
+- Change the speed, trim silence, make voices clearer and set a sleep timer
+- Chapters and transcripts, including transcripts made on your phone with a speech model you download
+- Audio and video episodes, with Android Auto and Google Cast
+- Listening statistics, a yearly recap and library backups
 
 ## Get the app
 
-**The first release is still in development.** Modemade Podcasts requires Android 13 or newer. There is no public release APK yet; follow [Releases](https://github.com/gregmking/modemade-podcasts/releases) for availability.
+1. Open the [latest release](https://github.com/gregmking/modemade-podcasts/releases/latest).
+2. Download the file ending in `Pixel.apk` or `Nothing.apk`.
+3. Open it on your phone and allow the install if Android asks.
 
-Want to try a development build or contribute? See the [build and testing guide](CONTRIBUTING.md). Podcast Index discovery requires optional build credentials; direct RSS feeds and OPML remain available without them.
+Modemade Podcasts needs Android 13 or newer.
 
-## Listening without tracking
+You can switch looks at any time by installing the other file over the one you have. Your shows, progress and settings stay.
 
-No accounts, ads or analytics. The app connects to podcast publishers for feeds and media; optional directory search uses Podcast Index. On-device transcription runs locally after downloading a speech model. Read the [privacy details](PRIVACY.md).
+## Privacy
+
+There are no accounts, ads or analytics. The app connects to publishers for feeds and episodes, and to Podcast Index when you search for shows. Transcripts made on your phone stay there. See the [privacy notes](PRIVACY.md).
+
+## Build it yourself
+
+```sh
+git clone --recurse-submodules https://github.com/gregmking/modemade-podcasts.git
+cd modemade-podcasts
+./gradlew :app:installMaterialDebug :app:installNothingDebug
+```
+
+This needs JDK 21 and Android SDK 37.2. `material` is the Pixel look. Searching for shows by name needs your own Podcast Index key; feed addresses and OPML work without one. The [contributing guide](CONTRIBUTING.md) covers setup, tests and pull requests.
 
 ## More from Modemade
 
 [Music](https://github.com/gregmking/modemade-music) · [Podcasts](https://github.com/gregmking/modemade-podcasts) · [Voice](https://github.com/gregmking/modemade-voice) · [Shared design system](https://github.com/gregmking/modemade-ui)
 
-Open source under the [MIT license](LICENSE). [Third-party notices](NOTICE.md). Independently developed; not affiliated with Google or Nothing.
+[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · Not affiliated with Google or Nothing.
