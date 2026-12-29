@@ -1,79 +1,41 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import com.gregmking.modemade.podcasts.core.design.artCorner
+import com.gregmking.modemade.design.api.AppMadeUpCover
 import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 
-/** The corner radius artwork uses at [size]: rounder for bigger art, as in Refrain. */
-fun artCorner(size: Dp): Dp = when {
-    !MATERIAL_SCREENS -> 10.dp
-    size < 52.dp -> 10.dp
-    size < 96.dp -> 12.dp
-    size < 160.dp -> 20.dp
-    else -> 28.dp
-}
-
 /**
- * A show's or episode's square artwork, loaded from the web and cached. While it loads, or when
- * there's none, [fallbackUrl] (such as the episode's cover while chapter art loads) or a tonal
- * tile with the podcasts symbol stands in.
+ * A show's or episode's square artwork, loaded from the web and cached. While it loads, [fallbackUrl] (such as
+ * the show's cover while a chapter's picture loads) or a plain tile stands in. With none at all, or one that
+ * can't be loaded, a cover is made up from [title]: the show's name, so all its episodes get the same one.
  */
 @Composable
-fun Artwork(
-    url: String?,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(artCorner(size)),
-    fallbackUrl: String? = null,
-) {
-    Box(modifier.size(size).clip(shape)) {
-        if (url == null) {
-            ArtPlaceholder(size)
-        } else {
-            ArtImage(url) { FallbackArtwork(fallbackUrl, url, size) }
-        }
-    }
-}
+fun Artwork(url: String?, size: Dp, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(artCorner(size)),
+    fallbackUrl: String? = null, title: String? = null) = FillArtwork(url, shape, modifier.size(size), fallbackUrl, title)
 
+/** Artwork that fills the space it's given, for grids. */
 @Composable
-private fun FallbackArtwork(fallbackUrl: String?, primaryUrl: String, size: Dp) {
-    if (fallbackUrl != null && fallbackUrl != primaryUrl) {
-        ArtImage(fallbackUrl) { ArtPlaceholder(size) }
-    } else {
-        ArtPlaceholder(size)
-    }
-}
-
-/** Artwork that fills its width, for grids. */
-@Composable
-fun FillArtwork(url: String?, shape: Shape, modifier: Modifier = Modifier) {
-    Box(modifier.clip(if (!MATERIAL_SCREENS) Modemade.tokens.shapes.artwork else shape)) {
-        if (url == null) {
-            ArtPlaceholder(48.dp)
-        } else {
-            ArtImage(url) { ArtPlaceholder(48.dp) }
-        }
+fun FillArtwork(url: String?, shape: Shape, modifier: Modifier = Modifier, fallbackUrl: String? = null, title: String? = null) = Box(modifier.clip(shape)) {
+    ArtImage(url) { failed ->
+        if (fallbackUrl != null && fallbackUrl != url) ArtImage(fallbackUrl) { ArtPlaceholder(it, title) }
+        else ArtPlaceholder(failed, title)
     }
 }
 
@@ -83,29 +45,22 @@ fun FillArtwork(url: String?, shape: Shape, modifier: Modifier = Modifier) {
  * picture costs a lot in scrolling lists, which is where most artwork is.
  */
 @Composable
-private fun ArtImage(url: String, standIn: @Composable () -> Unit) {
+private fun ArtImage(url: String?, standIn: @Composable (failed: Boolean) -> Unit) {
     var loaded by remember(url) { mutableStateOf(false) }
-    if (!loaded) standIn()
-    AsyncImage(
+    var failed by remember(url) { mutableStateOf(url == null) }
+    if (!loaded) standIn(failed)
+    if (url != null) AsyncImage(
         model = url,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        onState = { loaded = it is AsyncImagePainter.State.Success },
+        onState = { loaded = it is AsyncImagePainter.State.Success; failed = it is AsyncImagePainter.State.Error },
         modifier = Modifier.fillMaxSize(),
     )
 }
 
+/** A plain tile while there may still be a picture, then a made-up cover. */
 @Composable
-private fun ArtPlaceholder(size: Dp) {
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painterResource(AppIcons.Podcasts),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size((size * 0.4f).coerceIn(18.dp, 48.dp)),
-        )
-    }
+private fun ArtPlaceholder(failed: Boolean, title: String?) {
+    if (failed && !title.isNullOrBlank()) AppMadeUpCover(title, Modifier.fillMaxSize())
+    else Box(Modifier.fillMaxSize().background(Modemade.tokens.colors.raised))
 }

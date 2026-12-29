@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.core.design
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.UiSkin
 import com.gregmking.modemade.design.nothing.NothingSkin
@@ -16,3 +17,7 @@ internal const val MATERIAL_SCREENS = false
 internal val SegmentOuterCorner = 12.dp
 internal val SegmentInnerCorner = 0.dp
 internal val SegmentGap = 1.dp
+
+/** Covers are cut square, with only the sharpness taken off. */
+@Suppress("UNUSED_PARAMETER")
+internal fun artCorner(size: Dp): Dp = 2.dp

@@ -8,23 +8,27 @@ data class SleepTimer(
     val endsAt: Long = 0,
     val endOfEpisode: Boolean = false,
     val endOfChapter: Boolean = false,
+    /** How long it was set for in all, or 0. */
+    val lengthMs: Long = 0,
 ) {
     val on: Boolean get() = endsAt > 0 || endOfEpisode || endOfChapter
 
     /** For the session's extras, which is how the app hears about it. */
     fun toBundle() = Bundle().apply {
         putBoolean("chapter", endOfChapter)
+        putLong(SLEEP_LENGTH, lengthMs)
         putLong(SLEEP_AT, endsAt)
         putBoolean(SLEEP_END_OF_EPISODE, endOfEpisode)
     }
 
     companion object {
         private const val SLEEP_AT = "sleep_at"
+        private const val SLEEP_LENGTH = "sleep_length"
         private const val SLEEP_END_OF_EPISODE = "sleep_end_of_episode"
 
         val OFF = SleepTimer()
 
-        fun from(extras: Bundle) = SleepTimer(extras.getLong(SLEEP_AT), extras.getBoolean(SLEEP_END_OF_EPISODE), extras.getBoolean("chapter"))
+        fun from(extras: Bundle) = SleepTimer(extras.getLong(SLEEP_AT), extras.getBoolean(SLEEP_END_OF_EPISODE), extras.getBoolean("chapter"), extras.getLong(SLEEP_LENGTH))
     }
 }
 

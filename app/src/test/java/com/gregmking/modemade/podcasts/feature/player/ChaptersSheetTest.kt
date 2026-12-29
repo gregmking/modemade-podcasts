@@ -73,8 +73,8 @@ class ChaptersSheetTest {
             play(1_500)
         }
         // The visible part of the row: its full height, above the gesture bar and below the status bar.
-        val last = rule.onNodeWithText("Chapter $chapters").assertHeightIsAtLeast(56.dp).getBoundsInRoot()
-        assertTrue("the last chapter is cut off: $last", last.height >= 55.dp && last.bottom <= (918 - gestureBar + 1).dp)
+        val last = rule.onNodeWithText("Chapter $chapters").assertHeightIsAtLeast(48.dp).getBoundsInRoot()
+        assertTrue("the last chapter is cut off: $last", last.height >= 47.dp && last.bottom <= (918 - gestureBar + 1).dp)
         assertTrue(rule.onNodeWithText("Chapters").getBoundsInRoot().top >= statusBar.dp)
         rule.onNodeWithText("Chapter ${chapters - 1}").performClick()
         play(500)

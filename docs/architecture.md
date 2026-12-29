@@ -19,13 +19,19 @@ The wrapper, SDK and Kotlin/Compose toolchain are aligned with the Earnest v1.4.
 
 ## Shared library dependency
 
-The app includes the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to the reviewed commit ee7ee4d1c46aa82ba7ae6f548d3f6f46cbcefc99, with Gradle includeBuild and explicit dependency substitution. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
+The app includes the public https://github.com/gregmking/modemade-ui Git repository as a submodule pinned to a reviewed commit, with Gradle includeBuild and explicit dependency substitution. CI and local builds will initialize the same recorded submodule commit with no private credentials. A stable versioned Maven artifact is a future decision, not a current dependency. Do not follow moving branches or publish incomplete dependency artifacts.
 
 ## Renderer boundary
 
 Both product flavors still compile one app implementation of the original repository, ViewModels, workers, playback service and data model. The Material flavor preserves the original expressive design, motion and artwork coloration. The Nothing flavor uses the shared independently implemented Nothing skin for primary navigation/header, text, grouped rows, choice/transport, mini-player, seek controls, dialogs/panels and page composition. Its default palette is monochrome/red; wallpaper color is explicit, opt-in, and stored in the typed app settings, including portable backup/restore; Material ignores the preference.
 
 A small Material compatibility theme maps the Nothing semantic tokens into composition locals required by retained specialized app UI. The app's Nothing flavor is therefore not Material3-free end to end (the shared design-nothing library itself remains Foundation-only). Deliberately retained compatibility pieces include system volume/Cast controls, rich linked transcript/notes, detailed directory result row content, pull-to-refresh, snackbar and some specialized progress controls, custom charts, magnetic/swipe/reorder/fast-scroll mechanics. Discovery/search loading, recent/category chips and follow/unfollow controls use native Nothing semantic components on the Nothing path; the Material path preserves the original components. Remaining compatibility pieces are retained to protect app behavior and accessibility while the main surfaces are skin-specific. They are candidates for subsequent focused renderer refinement, not duplicate business implementations. Ordinary controls (buttons, dialogs, chips, loading) come from `core/ui/SkinControls.kt` under Material's own names: import those rather than Material's, so each skin draws its own. Icons keep their `ic_` names, which `app/src/nothing/res/values/icons.xml` points at the Nothing set, including in the widget and notifications.
+
+### The player
+
+`NowPlayingScreen` works out what there is to show and what each control does, and hands it over as `PodcastPlayerParts`. A phone at ordinary sizes gets the skin's own page: `PlatformPodcastPlayer`, `PlatformPodcastBackdrop`, `PlatformSleepPanel`, `PlatformTranscriptLine` and `PlatformSkipSign`, one file set in `src/material` and one in `src/nothing`. These only place and size the parts; they hold no playback state and call nothing but the parts' own actions. A wide or short window, or large text, gets `PodcastWidePlayer` or `PodcastScrollingPlayer`, which every skin shares. A new skin can start from those two.
+
+The progress bar's loudness comes from `LevelProcessor`, which reads the audio the player has already decoded and passes it on unchanged. The readings stay in memory for the last few episodes, are never saved or sent, and need no permission.
 
 ## Porting and behavior
 

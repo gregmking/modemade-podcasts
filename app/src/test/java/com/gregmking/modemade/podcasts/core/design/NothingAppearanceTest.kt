@@ -51,7 +51,8 @@ class NothingAppearanceTest {
             }
         }
         rule.runOnIdle {
-            assertEquals(Color(0xFFBC1029), base)
+            // Ink. Red is only for the place in time.
+            assertEquals(Color(0xFF171717), base)
             assertEquals(base, artwork)
         }
     }

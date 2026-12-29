@@ -109,16 +109,38 @@
     <string name="clear_up_next">Clear</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
-    <string name="playing_from_new">Playing from New</string>
+    <string name="close_transcript">Close transcript</string>
+    <string name="close_sleep_timer">Close sleep timer</string>
+    <string name="speed">Speed</string>
+    <string name="output">Output</string>
+    <string name="output_on">Output, <xliff:g id="device" example="Pixel Buds Pro 2">%1$s</xliff:g></string>
+    <string name="sleep_short">Sleep</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_on">On</string>
+    <string name="sleep_chapter">Chapter</string>
+    <string name="sleep_episode">Episode</string>
+    <string name="sleep_after_this_chapter">Stops after this chapter</string>
+    <string name="chapter_now">Chapter <xliff:g id="number" example="3">%1$d</xliff:g> of <xliff:g id="count" example="4">%2$d</xliff:g>: <xliff:g id="title" example="Low tide">%3$s</xliff:g></string>
+    <string name="sleep_not_set">Fall asleep to it</string>
+    <plurals name="sleep_minutes_left">
+        <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> minute left</item>
+        <item quantity="other"><xliff:g id="minutes" example="18">%1$d</xliff:g> minutes left</item>
+    </plurals>
+    <string name="sleep_moon">The moon wanes until the sound fades out.</string>
+    <string name="sleep_moon_off">Choose when the sound fades out.</string>
+    <string name="sleep_add_five">Add 5 minutes</string>
+    <string name="sleep_add_five_short">+5 min</string>
+    <string name="min_left">min left</string>
+    <string name="min_left_of">min left of <xliff:g id="minutes" example="30">%1$d</xliff:g></string>
+    <string name="time_left_of"><xliff:g id="time" example="25:46">%1$s</xliff:g> left of <xliff:g id="duration" example="52:00">%2$s</xliff:g></string>
+    <string name="left_of">left of <xliff:g id="duration" example="52:00">%1$s</xliff:g></string>
     <string name="go_to_show">Go to show</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_timer_summary">Pause playback after a while</string>
     <!-- Sleep timer: time left before playback stops, as minutes:seconds. -->
-    <string name="sleep_stops_in">Stops in <xliff:g id="time" example="14:59">%1$s</xliff:g></string>
     <string name="sleep_after_this_episode">Stops after this episode</string>
-    <string name="one_hour">1 hour</string>
     <string name="end_of_episode">End of episode</string>
-    <string name="turn_off_timer">Turn off timer</string>
+    <string name="turn_off_timer">Turn off</string>
     <string name="position_of_duration"><xliff:g id="position" example="12:08">%1$s</xliff:g> of <xliff:g id="duration" example="52:16">%2$s</xliff:g></string>
     <string name="playback_failed">Couldn\'t play this episode. Check your connection and try again.</string>
     <string name="chapters">Chapters</string>
@@ -260,7 +282,6 @@
     <string name="running_time_hours"><xliff:g id="hours" example="2">%1$d</xliff:g> hr</string>
     <string name="running_time_hours_minutes"><xliff:g id="hours" example="1">%1$d</xliff:g> hr <xliff:g id="minutes" example="32">%2$d</xliff:g> min</string>
 
-    <string name="volume">Volume</string>
     <string name="output_this_phone">This phone</string>
     <string name="output_headphones">Headphones</string>
     <string name="output_bluetooth">Bluetooth</string>
@@ -374,7 +395,6 @@
     <string name="serial_play">Play next episode</string>
     <string name="no_matches">No matches</string>
     <string name="chapter_end">End of chapter</string>
-    <string name="extend_timer">+%1$d min</string>
     <string name="share_time">Share at current time</string>
     <string name="transcript_search">Search transcript</string>
     <string name="share_quote">Share quote</string>

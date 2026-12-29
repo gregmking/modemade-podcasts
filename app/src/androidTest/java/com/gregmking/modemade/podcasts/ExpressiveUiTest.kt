@@ -1,7 +1,10 @@
 package com.gregmking.modemade.podcasts
 
-import com.gregmking.modemade.podcasts.feature.player.SleepTimerSheet
+import com.gregmking.modemade.podcasts.feature.player.SleepState
+import com.gregmking.modemade.podcasts.feature.player.sleepAnnouncement
 import com.gregmking.modemade.podcasts.playback.SleepTimer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.AccessibilityManager
@@ -150,7 +153,7 @@ class ExpressiveUiTest {
 
     @Test fun timerAnnouncementChangesOnlyWhenDeadlineMoves() {
         var deadline by mutableLongStateOf(System.currentTimeMillis() + 600000L)
-        rule.setContent { EarnestTheme { SleepTimerSheet(SleepTimer(endsAt = deadline), true, {}, {}) } }
+        rule.setContent { EarnestTheme { Box(Modifier.size(48.dp).sleepAnnouncement(SleepState(SleepTimer(endsAt = deadline), null, null, true))) } }
         fun announcement() = rule.onNode(hasContentDescription("Stops at", substring = true))
             .fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
         val initial = announcement()
