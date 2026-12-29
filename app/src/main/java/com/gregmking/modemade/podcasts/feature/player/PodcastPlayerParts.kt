@@ -128,6 +128,7 @@ internal class PodcastPlayerParts(
     val chapterIndex get() = chapterNow.value
     val chapterTitle get() = chapters.getOrNull(chapterIndex)?.title ?: chapters.firstOrNull()?.title.orEmpty()
     val ad get() = adNow.value
+    val hasAds get() = ads.isNotEmpty()
     val hasVideoChoice get() = hasVideo && view == PlayerView.Cover
 
     @Composable
@@ -178,7 +179,10 @@ internal class PodcastPlayerParts(
     }
 
     @Composable
-    fun outputAction() = PlayerAction(stringResource(R.string.output_on, output.name ?: stringResource(output.fallback)),
+    fun outputName() = output.name ?: stringResource(output.fallback)
+
+    @Composable
+    fun outputAction() = PlayerAction(stringResource(R.string.output_on, outputName()),
         if (output.casting) UiSymbol.Cast else if (output.headphones) UiSymbol.Headphones else UiSymbol.Output, output.open,
         name = stringResource(R.string.output))
 
@@ -245,9 +249,9 @@ internal class PodcastPlayerParts(
         chapters.getOrNull(to.coerceAtLeast(0))?.let { player.seekTo(it.startMs) }
     }
 
-    /** The seek bar. [compact] is for a page where the transcript or the timer has the room. */
+    /** The seek bar. */
     @Composable
-    fun Seek(modifier: Modifier = Modifier, compact: Boolean = false) {
+    fun Seek(modifier: Modifier = Modifier) {
         val duration = durationMs
         val pieces = remember(chapters, duration) {
             if (duration <= 0 || chapters.size < 2) listOf(SeekChapter(0f, ""))
@@ -263,7 +267,6 @@ internal class PodcastPlayerParts(
             onCommit = onSeek, modifier = modifier, enabled = canSeek,
             positionLabel = { clockTime((it * duration).toLong()) }, highlights = stretches, interactionKey = seekKey,
             onPreviewChange = onPreview, playing = moving, onTouchChange = onScrubbing, levels = levels, chapters = pieces,
-            durationMs = duration, compact = compact,
         )
     }
 

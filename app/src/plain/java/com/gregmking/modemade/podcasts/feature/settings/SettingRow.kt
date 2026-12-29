@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import androidx.compose.runtime.Composable
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.AppSettingBadge
@@ -24,9 +28,11 @@ internal fun SettingRow(
 ) {
     val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { AppSettingBadge(tone) { SkinGlyph(drawable) } } }
     val pos = GroupPosition(index, count)
+    val gap = Modifier.padding(bottom = if (index < count - 1) SegmentGap else 0.dp)
     if (checked == null) {
         AppListRow(
             title = title,
+            modifier = gap,
             subtitle = subtitle,
             leading = leading,
             trailing = trailing,
@@ -38,6 +44,7 @@ internal fun SettingRow(
             label = title,
             checked = checked,
             onCheckedChange = onCheckedChange,
+            modifier = gap,
             detail = subtitle,
             groupPosition = pos,
             leading = leading,

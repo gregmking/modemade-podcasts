@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.podcasts.core.design.SelectedSkin
+import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.podcasts.core.design.OFFERS_WALLPAPER_COLORS
 import com.gregmking.modemade.podcasts.core.design.SkinLibraries
 import com.gregmking.modemade.podcasts.core.ui.OptionButtons
@@ -121,13 +123,13 @@ fun SettingsScreen(
         // Only if the screen opens before the app's first read of the store: rather than defaults, nothing, for a frame.
         val s = saved ?: return@SubScreen
         val keepPlaying = s.keepPlaying
-        item("brand") {
+        val aboutCard = SelectedSkin.decisions.aboutCard
+        if (aboutCard) item("brand") {
             AppAboutCard(
                 name = stringResource(R.string.app_name),
                 version = BuildConfig.VERSION_NAME,
                 mark = { AppIconMark(painterResource(R.drawable.ic_launcher_foreground), colorResource(R.color.icon_background)) },
                 modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
-                tag = stringResource(R.string.about_tag),
             )
         }
         group(R.string.settings_playback)
@@ -268,11 +270,15 @@ fun SettingsScreen(
         }
 
         group(R.string.settings_about)
+        val first = if (aboutCard) 0 else 1
+        if (!aboutCard) item {
+            AppListRow(stringResource(R.string.app_name), Modifier.padding(bottom = SegmentGap), trailingText = BuildConfig.VERSION_NAME, groupPosition = GroupPosition(0, 4))
+        }
         item {
             val uriHandler = LocalUriHandler.current
             SettingRow(
                 icon = AppIcons.Feedback, title = stringResource(R.string.send_feedback), subtitle = stringResource(R.string.send_feedback_summary),
-                index = 0, count = 3, onClick = { uriHandler.openSafely(feedbackUrl()) },
+                index = first, count = first + 3, onClick = { uriHandler.openSafely(feedbackUrl()) },
                 trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 tone = SettingTone.Neutral,
             )
@@ -281,7 +287,7 @@ fun SettingsScreen(
             val uriHandler = LocalUriHandler.current
             SettingRow(
                 icon = AppIcons.Privacy, title = stringResource(R.string.privacy_policy), subtitle = null,
-                index = 1, count = 3, onClick = { uriHandler.openSafely(PRIVACY_POLICY_URL) },
+                index = first + 1, count = first + 3, onClick = { uriHandler.openSafely(PRIVACY_POLICY_URL) },
                 trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 tone = SettingTone.Neutral,
             )
@@ -289,7 +295,7 @@ fun SettingsScreen(
         item {
             SettingRow(
                 icon = AppIcons.Description, title = stringResource(R.string.licenses), subtitle = null,
-                index = 2, count = 3, onClick = onLicenses,
+                index = first + 2, count = first + 3, onClick = onLicenses,
                 trailing = { Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 tone = SettingTone.Neutral,
             )

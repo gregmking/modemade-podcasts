@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
+import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppText
@@ -71,7 +72,7 @@ fun ChapterRow(
                 gapSize = 0.dp, drawStopIndicator = {})
         }
     }
-    AppListRow(chapter.title, modifier = modifier, groupPosition = GroupPosition(index, count),
+    AppListRow(chapter.title, modifier = modifier.padding(bottom = if (index < count - 1) SegmentGap else 0.dp), groupPosition = GroupPosition(index, count),
         leading = leading, artwork = art, artworkSize = 44.dp, selected = current,
         current = current, playing = playing, onClick = onClick,
         trailing = {

@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.GroupPosition
+import com.gregmking.modemade.design.api.AppListGroup
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppSeekBar
 import com.gregmking.modemade.design.api.AppText
@@ -55,9 +58,9 @@ internal fun SpeedControls(
         onSpeed(shown)
     }
     val resources = LocalResources.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            AppText(stringResource(R.string.playback_speed), Modifier.weight(1f).semantics { heading() }, role = TextRole.Title)
+            AppText(stringResource(R.string.playback_speed), Modifier.weight(1f).padding(start = Modemade.tokens.spacing.textInset).semantics { heading() }, role = TextRole.Title)
             AppButton(stringResource(R.string.reset), { haptics.press(); set(1f) }, kind = ButtonKind.Text, enabled = shown != 1f)
         }
         AppText(stringResource(R.string.speed_value, formatSpeed(shown)), Modifier.align(Alignment.CenterHorizontally)
@@ -83,9 +86,11 @@ internal fun SpeedControls(
                 SkinToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics.tick(); set(preset) }, choice = true)
             }
         }
-        AppToggle(stringResource(R.string.trim_silence), trimSilence, onTrimSilence,
-            detail = stringResource(R.string.trim_silence_summary))
-        AppToggle(stringResource(R.string.enhance_dialogue), enhanceDialogue, onEnhanceDialogue,
-            detail = stringResource(R.string.enhance_dialogue_summary))
+        AppListGroup {
+            AppToggle(stringResource(R.string.trim_silence), trimSilence, onTrimSilence,
+                detail = stringResource(R.string.trim_silence_summary), groupPosition = GroupPosition(0, 2))
+            AppToggle(stringResource(R.string.enhance_dialogue), enhanceDialogue, onEnhanceDialogue,
+                detail = stringResource(R.string.enhance_dialogue_summary), groupPosition = GroupPosition(1, 2))
+        }
     }
 }
