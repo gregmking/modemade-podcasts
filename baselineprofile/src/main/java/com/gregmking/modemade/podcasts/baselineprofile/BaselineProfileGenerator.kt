@@ -62,7 +62,7 @@ class BaselineProfileGenerator {
     /** Adds a show by its feed address, follows it, and plays its newest episode. */
     private fun MacrobenchmarkScope.followAndPlay() {
         if (!tap(By.text("Search podcasts"))) return
-        device.wait(Until.findObject(By.focused(true)), 5_000)?.text = FEED
+        expect(type(FEED)) { "The search field didn't take the address" }
         if (!tap(By.text("Add this feed"), timeout = 10_000)) return backToTabs()
         // The show's page, once its feed is read.
         device.wait(Until.hasObject(By.text(Pattern.compile("Follow|Following"))), 30_000)
@@ -72,6 +72,21 @@ class BaselineProfileGenerator {
         tap(By.descStartsWith("Play"))
         device.wait(Until.hasObject(By.desc("Pause")), 15_000)
         backToTabs()
+    }
+
+    /** Fills the focused field, which is redrawn while search opens: find it again if so. */
+    private fun MacrobenchmarkScope.type(text: String): Boolean {
+        repeat(3) {
+            try {
+                device.wait(Until.findObject(By.focused(true).clazz("android.widget.EditText")), 5_000)?.let {
+                    it.text = text
+                    return true
+                }
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
+        return false
     }
 
     private fun MacrobenchmarkScope.browseTabs() {
