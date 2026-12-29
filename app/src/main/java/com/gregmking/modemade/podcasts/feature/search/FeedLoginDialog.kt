@@ -33,9 +33,11 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
     val name = user.text.toString()
     val password = remember(request) { TextFieldState() }
     val passwordFocus = remember { FocusRequester() }
-    val valid = name.isNotBlank() && ':' !in name
-    fun signIn() {
-        if (valid) submit(FeedLogin(request.space, name, password.text.toString()))
+    fun valid(name: String) = name.isNotBlank() && ':' !in name
+    // Reads the fields when it runs. Compose may keep an earlier copy of this callback, so nothing typed may be captured.
+    val signIn = {
+        val typed = user.text.toString()
+        if (valid(typed)) submit(FeedLogin(request.space, typed, password.text.toString()))
     }
     // Nothing's dialog already scrolls what it holds.
     val scroll = if (IS_NOTHING_SKIN) Modifier else Modifier.verticalScroll(rememberScrollState())
@@ -50,7 +52,7 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
                 AppTextField(password, stringResource(R.string.password),
                     Modifier.focusRequester(passwordFocus).semantics { contentType = ContentType.Password }, secret = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
-                    onKeyboardAction = ::signIn)
+                    onKeyboardAction = signIn)
             }
     }
     AlertDialog(
@@ -61,7 +63,7 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
         title = { Text(stringResource(R.string.private_feed)) },
         text = form,
         confirmButton = {
-            TextButton(::signIn, enabled = valid) {
+            TextButton(signIn, enabled = valid(name)) {
                 Text(stringResource(R.string.sign_in))
             }
         },
