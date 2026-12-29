@@ -57,7 +57,8 @@ internal fun nothingGlyph(@DrawableRes icon: Int): UiSymbol? = when (icon) {
     AppIcons.VolumeDown, AppIcons.VolumeUp -> UiSymbol.Volume
     AppIcons.VolumeOff -> UiSymbol.Muted
     AppIcons.GridView -> UiSymbol.Grid
-    AppIcons.GridViewFilled, AppIcons.Podcasts -> UiSymbol.Shows
+    AppIcons.GridViewFilled -> UiSymbol.Shows
+    AppIcons.Podcasts -> UiSymbol.Podcast
     AppIcons.ViewList -> UiSymbol.List
     AppIcons.PlayArrowFilled -> UiSymbol.Play
     AppIcons.PauseFilled -> UiSymbol.Pause

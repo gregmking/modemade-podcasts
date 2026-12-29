@@ -1,12 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
-import com.gregmking.modemade.design.api.AppButton
-import com.gregmking.modemade.design.api.ButtonKind
-import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -29,7 +23,6 @@ import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
 import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.combinedClickable
 import com.gregmking.modemade.podcasts.feature.episodes.shareIntent
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -53,7 +46,6 @@ import com.gregmking.modemade.podcasts.core.ui.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -96,8 +88,6 @@ import com.gregmking.modemade.podcasts.data.ads.AdBreak
 import com.gregmking.modemade.podcasts.data.db.TranscriptEntity
 import com.gregmking.modemade.podcasts.data.db.TranscriptLineEntity
 import com.gregmking.modemade.podcasts.transcription.TranscriptionStatus
-import com.gregmking.modemade.podcasts.transcription.TranscriptionWorker
-import java.text.NumberFormat
 
 /**
  * An episode's transcript, shown the way Refrain shows lyrics. Timed transcripts follow the
@@ -133,11 +123,11 @@ fun TranscriptView(
         is TranscriptState.None -> Centered(modifier) {
             Message(R.string.transcript_none, R.string.transcribe_detail) { TranscribeButton(state.modelDownloadBytes, state.lastRun, onTranscribe) }
         }
-        is TranscriptState.Transcribing -> Centered(modifier) { Progress(state.status, onStop, Modifier.padding(horizontal = 32.dp)) }
+        is TranscriptState.Transcribing -> Centered(modifier) { TranscribingProgress(state.status, onStop, Modifier.padding(horizontal = 32.dp)) }
         is TranscriptState.Ready -> Column(modifier) {
             val t = state.transcript
             // Still being transcribed: how far along, above the lines so far rather than over them.
-            state.running?.let { Progress(it, onStop, Modifier.padding(top = clearTop + 4.dp, start = 24.dp, end = 24.dp)) }
+            state.running?.let { TranscribingProgress(it, onStop, Modifier.padding(top = clearTop + 4.dp, start = 24.dp, end = 24.dp)) }
             val context = LocalContext.current
             val focus = LocalFocusManager.current
             val searchField = rememberTextFieldState()
@@ -282,32 +272,6 @@ private fun TranscribeButton(modelDownloadBytes: Long?, lastRun: TranscriptionSt
             color = if (lastRun != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-/** How transcribing is going: what it's doing, a wavy bar, and Stop. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun Progress(status: TranscriptionStatus.Running, onStop: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Unpacking has no measure of how far along it is.
-        val measured = status.stage != TranscriptionWorker.Stage.Unpack
-        val label = stringResource(status.stage.label)
-        Text(
-            if (measured) stringResource(R.string.transcribing_progress, label, NumberFormat.getPercentInstance().format(status.fraction)) else label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        val shown by animateFloatAsState(status.fraction, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "transcribe-progress")
-        if (!MATERIAL_SCREENS) {
-            if (measured) LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth(), color = Modemade.tokens.colors.accent)
-            else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Modemade.tokens.colors.accent)
-            AppButton(stringResource(R.string.stop), onStop, kind = ButtonKind.Text)
-        } else {
-            if (measured) LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
-            else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-            TextButton(onClick = onStop) { Text(stringResource(R.string.stop)) }
-        }
     }
 }
 
@@ -461,7 +425,7 @@ private fun Message(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (loading) {
-            if (!MATERIAL_SCREENS) CircularProgressIndicator() else LoadingIndicator()
+            LoadingIndicator()
             return@Column
         }
         Icon(

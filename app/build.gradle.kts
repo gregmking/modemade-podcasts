@@ -36,6 +36,10 @@ android {
         buildConfigField("String", "PODCAST_INDEX_SECRET", "\"${credential("podcastindex.secret", "PODCASTINDEX_SECRET")}\"")
     }
 
+    // Skins other than Material share the screens' parts built from the shared Modemade controls.
+    // A new skin joins them here and adds only what it draws its own way.
+    sourceSets.configureEach { if (name == "nothing") kotlin.directories.add("src/plain/java") }
+
     buildTypes {
         release {
             proguardFiles("proguard-rules.pro")

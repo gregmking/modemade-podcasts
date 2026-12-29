@@ -2,27 +2,20 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
-import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.CardCorner
+import com.gregmking.modemade.design.api.appPortraitShape
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,11 +41,9 @@ import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -61,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,7 +72,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -134,7 +123,7 @@ fun RecapScreen(
     CoverTheme(seed = seed) {
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             when {
-                s == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (!MATERIAL_SCREENS) CircularProgressIndicator() else LoadingIndicator() }
+                s == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
                 s.isEmpty -> Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     CloseButton(onClose, Modifier.align(Alignment.TopEnd))
                     Text(
@@ -260,25 +249,6 @@ private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BoxScope.TurningShape(shape: Shape, size: Dp) {
-    if (!MATERIAL_SCREENS) {
-        Box(Modifier.align(Alignment.Center).size(size).clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer))
-        return
-    }
-    val turn = rememberInfiniteTransition(label = "recap-turn")
-    val angle by turn.animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "recap-angle")
-    Box(
-        Modifier
-            .align(Alignment.Center)
-            .size(size)
-            .graphicsLayer { rotationZ = angle }
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
-    )
-}
-
-@Composable
 private fun Eyebrow(text: String) {
     Text(
         text,
@@ -292,7 +262,7 @@ private fun Eyebrow(text: String) {
 @Composable
 private fun IntroCard(year: Int) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        TurningShape(MaterialShapes.Cookie12Sided.toShape(), 320.dp)
+        RecapShape(0, 320.dp)
         Column(Modifier.padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 year.toString(),
@@ -316,7 +286,7 @@ private fun MinutesCard(s: ListeningSummary) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Eyebrow(stringResource(R.string.recap_you_listened_for))
         Box(Modifier.size(300.dp), contentAlignment = Alignment.Center) {
-            TurningShape(MaterialShapes.Flower.toShape(), 300.dp)
+            RecapShape(1, 300.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     formatNumber(mins),
@@ -350,7 +320,7 @@ private fun TopShowCard(s: ListeningSummary, onOpenShow: (Long) -> Unit) {
         Eyebrow(stringResource(R.string.recap_top_show))
         FillArtwork(
             url = top.imageUrl,
-            shape = if (!MATERIAL_SCREENS) Modemade.tokens.shapes.surface else MaterialShapes.Cookie9Sided.toShape(),
+            shape = appPortraitShape(0),
             modifier = Modifier
                 .padding(vertical = 12.dp)
                 .size(240.dp)
@@ -374,7 +344,7 @@ private fun TimeSavedRecapCard(s: ListeningSummary) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Eyebrow(stringResource(R.string.recap_time_saved))
         Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
-            TurningShape(MaterialShapes.Sunny.toShape(), 280.dp)
+            RecapShape(2, 280.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     formatNumber(savedMins),
@@ -431,7 +401,7 @@ private fun ClockCard(s: ListeningSummary) {
     }
     Column(Modifier.fillMaxWidth().widthIn(max = 480.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) {
-            TurningShape(MaterialShapes.Sunny.toShape(), 160.dp)
+            RecapShape(3, 160.dp)
             Icon(painterResource(AppIcons.Headphones), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(56.dp))
         }
         BigName(stringResource(persona))
@@ -490,7 +460,7 @@ private fun SummaryCard(year: Int, s: ListeningSummary) {
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            shape = if (MATERIAL_SCREENS) RoundedCornerShape(32.dp) else Modemade.tokens.shapes.surface,
+            shape = RoundedCornerShape(CardCorner),
             modifier = Modifier
                 .widthIn(max = 400.dp)
                 .fillMaxWidth()

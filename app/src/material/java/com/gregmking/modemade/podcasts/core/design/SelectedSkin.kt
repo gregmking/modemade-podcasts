@@ -7,11 +7,11 @@ import com.gregmking.modemade.design.material.MaterialSkin
 
 internal val SelectedSkin: UiSkin = MaterialSkin
 
-/**
- * Whether this skin keeps the Material 3 screens this app came with. A skin that doesn't gets the ones made of
- * modemade-ui's components, so that is the choice for any new skin.
- */
-internal const val MATERIAL_SCREENS = true
+/** Whether Settings offers wallpaper colors, for a skin that has its own otherwise. */
+internal const val OFFERS_WALLPAPER_COLORS = false
+
+/** The corners of a card that isn't a row. */
+internal val CardCorner = 28.dp
 
 /** Corners and gaps of this app's own grouped rows. A row that has come loose is rounded all the way round. */
 internal val SegmentOuterCorner = 28.dp

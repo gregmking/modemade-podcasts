@@ -1,14 +1,9 @@
 package com.gregmking.modemade.podcasts.core.ui
 
-import com.gregmking.modemade.design.api.AppActionPair
-import com.gregmking.modemade.design.api.LabeledAction
-import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalDensity
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -33,17 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gregmking.modemade.podcasts.core.haptics.Haptics
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
-
-/** One half of a [ConnectedButtons] pair. */
-class ConnectedButton(
-    @param:DrawableRes val icon: Int,
-    val label: String,
-    val feedback: (Haptics) -> Unit = { it.press() },
-    val onClick: () -> Unit,
-)
 
 /**
  * A connected button pair: the main action filled, the other tonal ("Latest" and "Following" on a
@@ -54,19 +40,6 @@ class ConnectedButton(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectedButtons(primary: ConnectedButton, secondary: ConnectedButton?, modifier: Modifier = Modifier) {
-    if (!MATERIAL_SCREENS) {
-        // The shared pair gives each tap its one vibration.
-        val c = Modemade.tokens.colors
-        AppActionPair(
-            LabeledAction(primary.label, primary.onClick,
-                icon = { SkinGlyph(primary.icon, fallbackInk = c.onSelected) }),
-            secondary?.let { button -> LabeledAction(button.label, button.onClick,
-                icon = { SkinGlyph(button.icon, fallbackInk = c.onRaised) }) },
-            modifier,
-        )
-        return
-    }
-
     if (LocalDensity.current.fontScale >= 1.3f) {
         val feedback = rememberHaptics()
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

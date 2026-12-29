@@ -8,7 +8,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
+import com.gregmking.modemade.podcasts.feature.search.rememberSearchDoor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,7 +91,7 @@ class TabsTest {
         var shown by mutableStateOf(true)
         var loading by mutableStateOf(false)
         rule.setContent {
-            val searchState = rememberSearchBarState()
+            val searchState = rememberSearchDoor()
             val search = remember { PodcastSearch(searchState, TextFieldState()) }
             EarnestTheme {
                 CompositionLocalProvider(LocalPodcastSearch provides search) {

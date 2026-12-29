@@ -1,6 +1,5 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isSelectable
 import android.app.Application
@@ -15,6 +14,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.core.design.EarnestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,10 +35,11 @@ class SkipRowTest {
         }
         rule.onNodeWithText("30 seconds").assertIsDisplayed()
         // One of several lengths: a radio choice in Nothing, a connected toggle on Pixel.
-        val option = rule.onNode((if (!MATERIAL_SCREENS) isSelectable() else isToggleable()) and hasContentDescription("60 seconds"))
+        val plain = BuildConfig.FLAVOR != "material"
+        val option = rule.onNode((if (plain) isSelectable() else isToggleable()) and hasContentDescription("60 seconds"))
         option.performClick()
         rule.runOnIdle { assertEquals(60, seconds) }
-        if (!MATERIAL_SCREENS) option.assertIsSelected() else option.assertIsOn()
+        if (plain) option.assertIsSelected() else option.assertIsOn()
         rule.onNodeWithText("60 seconds").assertIsDisplayed()
     }
 }

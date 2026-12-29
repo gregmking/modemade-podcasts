@@ -1,23 +1,18 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.podcasts.core.design.OFFERS_WALLPAPER_COLORS
+import com.gregmking.modemade.podcasts.core.design.SkinLibraries
+import com.gregmking.modemade.podcasts.core.ui.OptionButtons
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
-import androidx.compose.foundation.selection.selectableGroup
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.design.api.AppListRow
-import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppToggle
-import com.gregmking.modemade.design.api.GroupPosition
-import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
 import com.gregmking.modemade.podcasts.core.design.skinLicenseText
-import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
-import androidx.compose.foundation.selection.toggleable
 import android.net.Uri
 import android.os.Build
 import android.text.format.Formatter
@@ -29,36 +24,23 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.TextAutoSize
-import com.gregmking.modemade.podcasts.core.ui.AlertDialog
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.gregmking.modemade.podcasts.core.ui.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -76,15 +58,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.BuildConfig
@@ -95,12 +72,10 @@ import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.CheckSwitch
 import com.gregmking.modemade.podcasts.core.ui.SkipIcon
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.openSafely
 import com.gregmking.modemade.podcasts.core.ui.segmentShape
-import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 import com.gregmking.modemade.podcasts.data.backup.Transfer
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -260,7 +235,7 @@ fun SettingsScreen(
             )
         }
 
-        if (!MATERIAL_SCREENS) item {
+        if (OFFERS_WALLPAPER_COLORS) item {
             Surface(shape = segmentShape(0, 1), color = MaterialTheme.colorScheme.listItem) {
                 AppToggle(stringResource(R.string.wallpaper_accent), s.nothingWallpaperColors, vm::setNothingWallpaperColors,
                     detail = stringResource(R.string.wallpaper_accent_summary))
@@ -293,16 +268,10 @@ fun SettingsScreen(
             )
         }
     }
-    if (confirmClearAudio && !MATERIAL_SCREENS) AppDialog(
+    if (confirmClearAudio) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
         stringResource(R.string.clear_downloads), stringResource(R.string.cancel),
         onConfirm = { confirmClearAudio = false; vm.clearKeptAudio() }, onDismiss = { confirmClearAudio = false },
-    ) else if (confirmClearAudio) AlertDialog(
-        onDismissRequest = { confirmClearAudio = false },
-        title = { Text(stringResource(R.string.clear_downloads_title)) },
-        text = { Text(stringResource(R.string.clear_downloads_message)) },
-        confirmButton = { TextButton(onClick = { confirmClearAudio = false; vm.clearKeptAudio() }) { Text(stringResource(R.string.clear_downloads)) } },
-        dismissButton = { TextButton(onClick = { confirmClearAudio = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -350,50 +319,7 @@ private fun OptionsRow(
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (!MATERIAL_SCREENS) {
-                FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    options.forEachIndexed { i, label ->
-                        SkinToggleAction(label, i == selected, { if (i != selected) { haptics.tick(); onSelect(i) } },
-                            modifier = descriptions?.get(i)?.let { description ->
-                                Modifier.semantics { contentDescription = description }
-                            } ?: Modifier, choice = true)
-                    }
-                }
-            } else Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                val sources = remember { List(options.size) { MutableInteractionSource() } }
-                val pressed = sources.map { it.collectIsPressedAsState().value }
-                val anyPressed = pressed.any { it }
-                options.forEachIndexed { i, label ->
-                    val weight by animateFloatAsState(
-                        1f + when { pressed[i] -> 0.08f; anyPressed -> -0.04f; else -> 0f },
-                        Motion.component(),
-                        label = "option-weight",
-                    )
-                    ToggleButton(
-                        checked = i == selected,
-                        onCheckedChange = { if (i != selected) { haptics.tick(); onSelect(i) } },
-                        shapes = when (i) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        interactionSource = sources[i],
-                        // Unselected options sit on a tonal track so the group reads as one control.
-                        colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier.weight(weight).heightIn(min = 48.dp),
-                    ) {
-                        // Shrinks just enough to stay on one line at large text sizes.
-                        Text(
-                            label,
-                            maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize),
-                            modifier = descriptions?.get(i)?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier,
-                        )
-                    }
-                }
-            }
+            OptionButtons(options, selected, onSelect, Modifier.padding(top = 12.dp), descriptions)
         }
     }
 }
@@ -432,7 +358,7 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     var openSkin by rememberSaveable { mutableStateOf<Int?>(null) }
     val skinTitles = remember { skinLicenseTitles() }
     SubScreen(stringResource(R.string.licenses), contentPadding, onBack) {
-        val libraries = if (!MATERIAL_SCREENS) Libraries + listOf("Geist" to "SIL Open Font License 1.1", "Lucide" to "ISC / MIT") else Libraries
+        val libraries = Libraries + SkinLibraries
         itemsIndexed(libraries) { i, (name, license) ->
             SettingRow(icon = null, title = name, subtitle = license, index = i, count = libraries.size, onClick = null)
         }
@@ -517,87 +443,4 @@ private fun LazyListScope.group(@StringRes label: Int) = item {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
     )
-}
-
-/**
- * Settings row: icon, title, subtitle, optional trailing control. With [checked]
- * the whole row is one switch (TalkBack reads it once, as a switch) and [onCheckedChange] runs.
- */
-@Composable
-private fun SettingRow(
-    icon: Int?,
-    title: String,
-    subtitle: String?,
-    index: Int,
-    count: Int,
-    onClick: (() -> Unit)?,
-    trailing: (@Composable () -> Unit)? = null,
-    checked: Boolean? = null,
-    onCheckedChange: (Boolean) -> Unit = {},
-) {
-    if (!MATERIAL_SCREENS) {
-        if (checked == null) {
-            val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { SkinGlyph(drawable) } }
-            AppListRow(title, subtitle = subtitle, leading = leading, trailing = trailing,
-                groupPosition = GroupPosition(index, count), onClick = onClick)
-        } else {
-            Surface(shape = segmentShape(index, count), color = MaterialTheme.colorScheme.listItem,
-                modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (icon != null) SkinGlyph(icon)
-                    Column(Modifier.weight(1f)) {
-                        AppText(title, role = TextRole.Body)
-                        if (subtitle != null) AppText(subtitle, role = TextRole.Supporting,
-                            tone = com.gregmking.modemade.design.api.TextTone.Secondary)
-                    }
-                    CheckSwitch(checked, null)
-                }
-            }
-        }
-        return
-    }
-    val shapes = ListItemDefaults.segmentedShapes(index, count)
-    val colors = segmentedColors()
-    val modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)
-    // No tint: the list item's leading slot gives icons Material's default, onSurfaceVariant.
-    val leading: (@Composable () -> Unit)? = icon?.let { { Icon(painterResource(it), contentDescription = null) } }
-    val supporting: (@Composable () -> Unit)? = subtitle?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } }
-    val headline: @Composable () -> Unit = { Text(title, style = MaterialTheme.typography.titleMedium) }
-    when {
-        checked != null -> SegmentedListItem(
-            onClick = { onCheckedChange(!checked) },
-            shapes = shapes,
-            colors = colors,
-            modifier = modifier.semantics {
-                role = Role.Switch
-                toggleableState = ToggleableState(checked)
-            },
-            leadingContent = leading,
-            supportingContent = supporting,
-            trailingContent = { CheckSwitch(checked, null) },
-            content = headline,
-        )
-        onClick != null -> SegmentedListItem(
-            onClick = onClick,
-            shapes = shapes,
-            colors = colors,
-            modifier = modifier,
-            leadingContent = leading,
-            supportingContent = supporting,
-            trailingContent = trailing,
-            content = headline,
-        )
-        else -> SegmentedListItem(
-            shapes = shapes,
-            colors = colors,
-            modifier = modifier,
-            leadingContent = leading,
-            supportingContent = supporting,
-            trailingContent = trailing,
-            content = headline,
-        )
-    }
 }

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.navigation
 
+import com.gregmking.modemade.podcasts.feature.search.rememberSearchDoor
 import com.gregmking.modemade.design.api.AppPlayerSheet
 import androidx.compose.foundation.layout.padding
 import com.gregmking.modemade.podcasts.core.ui.TextButton
@@ -41,7 +42,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -160,10 +160,9 @@ fun AppShell(
         ?: Tab.New
     // The bar stays on tabs and their pages; full-screen pages (Settings, Recap) hide it.
     val showNav = current !is SettingsRoute && current !is LicensesRoute && current !is RecapRoute
-    val searchState = rememberSearchBarState()
+    val searchDoor = rememberSearchDoor()
     val searchField = rememberTextFieldState()
-    val nothingExpanded = rememberSaveable { mutableStateOf(false) }
-    val search = remember(searchState, searchField, nothingExpanded) { PodcastSearch(searchState, searchField, nothingExpanded) }
+    val search = remember(searchDoor, searchField) { PodcastSearch(searchDoor, searchField) }
     // How many pages were open when a search result was: back down to that many, the results return.
     var resultsUnder by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -172,7 +171,7 @@ fun AppShell(
     // Now Playing covers the app's snackbars, so it has its own.
     val playerSnackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
-    val playerActions = remember(playerVm, resources, backStack, searchState) {
+    val playerActions = remember(playerVm, resources, backStack, searchDoor) {
         PlayerActions(
             play = { id, start -> playerVm.play(id, start) },
             togglePause = { playerVm.player.value?.togglePlay() },
@@ -363,11 +362,11 @@ fun AppShell(
     }
 
     // Leaving search starts the next one afresh, unless it was to look at a result.
-    LaunchedEffect(searchState) {
+    LaunchedEffect(searchDoor) {
         snapshotFlow { search.expanded }.drop(1).collect { if (!it && resultsUnder == 0) searchField.clearText() }
     }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(searchState) {
+    LaunchedEffect(searchDoor) {
         snapshotFlow { resultsUnder > 0 && backStack.size <= resultsUnder }.filter { it }.collect {
             resultsUnder = 0
             search.expand()

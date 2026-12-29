@@ -7,7 +7,6 @@ import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -37,7 +35,6 @@ import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -264,19 +261,11 @@ fun EpisodeScreen(
                     IconButton(onClick = { context.startActivity(shareIntent(e)) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
                     }
-                    if (confirmRemoveDownload && !MATERIAL_SCREENS) AppDialog(
+                    if (confirmRemoveDownload) AppDialog(
                         stringResource(R.string.remove_download_title), stringResource(R.string.remove_download_message),
                         stringResource(R.string.remove), stringResource(R.string.cancel),
                         onConfirm = { confirmRemoveDownload = false; actions.removeDownload(ep.id) },
                         onDismiss = { confirmRemoveDownload = false },
-                    ) else if (confirmRemoveDownload) AlertDialog(
-                        onDismissRequest = { confirmRemoveDownload = false },
-                        title = { Text(stringResource(R.string.remove_download_title)) },
-                        text = { Text(stringResource(R.string.remove_download_message)) },
-                        confirmButton = {
-                            TextButton(onClick = { confirmRemoveDownload = false; actions.removeDownload(ep.id) }) { Text(stringResource(R.string.remove)) }
-                        },
-                        dismissButton = { TextButton(onClick = { confirmRemoveDownload = false }) { Text(stringResource(R.string.cancel)) } },
                     )
                 }
                 if (e != null) Box {

@@ -63,7 +63,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.material3.AlertDialog as M3AlertDialog
 import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.FilledIconButton as M3FilledIconButton
@@ -76,9 +75,9 @@ import androidx.compose.material3.LoadingIndicator as M3LoadingIndicator
 import androidx.compose.material3.TextButton as M3TextButton
 
 /*
- * The app's ordinary controls, under Material's names so that a screen reads the same in either
- * skin. Pixel draws the Material control. Nothing draws a flat, quiet one: round, no shape
- * morphing, and red kept for what is current rather than for every action.
+ * The app's ordinary controls, under Material's names so that a screen reads the same in any skin.
+ * Flat and quiet, in the skin's own colors: round, no shape morphing, and the accent kept for what
+ * is current rather than for every action.
  */
 
 /** Content on a control: its ink, for icons and text that name no color. */
@@ -98,9 +97,8 @@ private fun SkinRound(modifier: Modifier, enabled: Boolean, container: Color, in
 fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     shapes: IconButtonShapes = IconButtonDefaults.shapes(), colors: IconButtonColors = IconButtonDefaults.iconButtonColors(),
     content: @Composable () -> Unit) {
-    if (!MATERIAL_SCREENS) SkinRound(modifier, enabled, colors.containerColor, colors.contentColor,
+    SkinRound(modifier, enabled, colors.containerColor, colors.contentColor,
         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
-    else M3IconButton(onClick, shapes, modifier, enabled, colors, content = content)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -108,11 +106,10 @@ fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
 fun IconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     shapes: IconToggleButtonShapes = IconButtonDefaults.toggleableShapes(),
     colors: IconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors(), content: @Composable () -> Unit) {
-    if (!MATERIAL_SCREENS) SkinRound(modifier, enabled, if (checked) colors.checkedContainerColor else colors.containerColor,
+    SkinRound(modifier, enabled, if (checked) colors.checkedContainerColor else colors.containerColor,
         // Its icon already changes; the default checked color here would be red.
         if (checked && colors.checkedContentColor != MaterialTheme.colorScheme.primary) colors.checkedContentColor else MaterialTheme.colorScheme.onSurface,
         Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)) { content() }
-    else M3IconToggleButton(checked, onCheckedChange, shapes, modifier, enabled, colors, content = content)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -120,21 +117,18 @@ fun IconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modif
 fun FilledTonalIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     shapes: IconButtonShapes = IconButtonDefaults.shapes(), colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
     content: @Composable () -> Unit) {
-    if (!MATERIAL_SCREENS) SkinRound(modifier, enabled, colors.containerColor, colors.contentColor,
+    SkinRound(modifier, enabled, colors.containerColor, colors.contentColor,
         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
-    else M3FilledTonalIconButton(onClick, shapes, modifier, enabled, colors, content = content)
 }
 
 @Composable
 fun FilledIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = IconButtonDefaults.filledShape,
     colors: IconButtonColors = IconButtonDefaults.filledIconButtonColors(), interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit) {
-    if (!MATERIAL_SCREENS) {
-        val c = Modemade.tokens.colors
-        val red = colors.containerColor == c.accent
-        SkinRound(modifier, enabled, if (red) c.onPage else colors.containerColor, if (red) c.page else colors.contentColor,
-            Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
-    } else M3FilledIconButton(onClick, modifier, enabled, shape, colors, interactionSource, content)
+    val c = Modemade.tokens.colors
+    val red = colors.containerColor == c.accent
+    SkinRound(modifier, enabled, if (red) c.onPage else colors.containerColor, if (red) c.page else colors.contentColor,
+        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
 }
 
 @Composable
@@ -150,8 +144,7 @@ private fun SkinWords(onClick: () -> Unit, modifier: Modifier, enabled: Boolean,
 @Composable
 fun TextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shapes: ButtonShapes = ButtonDefaults.shapes(),
     content: @Composable RowScope.() -> Unit) {
-    if (!MATERIAL_SCREENS) SkinWords(onClick, modifier, enabled, Color.Transparent, LocalContentColor.current, PaddingValues(horizontal = 12.dp, vertical = 8.dp), content)
-    else M3TextButton(onClick, shapes, modifier, enabled, content = content)
+    SkinWords(onClick, modifier, enabled, Color.Transparent, LocalContentColor.current, PaddingValues(horizontal = 12.dp, vertical = 8.dp), content)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -159,11 +152,8 @@ fun TextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
 fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shapes: ButtonShapes = ButtonDefaults.shapes(),
     colors: ButtonColors? = null, contentPadding: PaddingValues = ButtonDefaults.ContentPadding, interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit) {
-    if (!MATERIAL_SCREENS) {
-        val c = Modemade.tokens.colors
-        SkinWords(onClick, modifier, enabled, colors?.containerColor ?: c.selected, colors?.contentColor ?: c.onSelected, contentPadding, content)
-    } else M3Button(onClick, shapes, modifier, enabled, colors ?: ButtonDefaults.buttonColors(), contentPadding = contentPadding,
-        interactionSource = interactionSource, content = content)
+    val c = Modemade.tokens.colors
+    SkinWords(onClick, modifier, enabled, colors?.containerColor ?: c.selected, colors?.contentColor ?: c.onSelected, contentPadding, content)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -171,17 +161,14 @@ fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean 
 fun FilledTonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shapes: ButtonShapes = ButtonDefaults.shapes(),
     colors: ButtonColors? = null, contentPadding: PaddingValues = ButtonDefaults.ContentPadding, interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit) {
-    if (!MATERIAL_SCREENS) {
-        val c = Modemade.tokens.colors
-        SkinWords(onClick, modifier, enabled, colors?.containerColor ?: c.raised, colors?.contentColor ?: c.onRaised, contentPadding, content)
-    } else M3FilledTonalButton(onClick, shapes, modifier, enabled, colors ?: ButtonDefaults.filledTonalButtonColors(), contentPadding = contentPadding,
-        interactionSource = interactionSource, content = content)
+    val c = Modemade.tokens.colors
+    SkinWords(onClick, modifier, enabled, colors?.containerColor ?: c.raised, colors?.contentColor ?: c.onRaised, contentPadding, content)
 }
 
 @Composable
 fun AlertDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit,
     modifier: Modifier = Modifier, dismissButton: (@Composable () -> Unit)? = null, properties: DialogProperties = DialogProperties()) {
-    if (!MATERIAL_SCREENS) Dialog(onDismissRequest, properties) {
+    Dialog(onDismissRequest, properties) {
         AppSurface(modifier.widthIn(max = 420.dp).fillMaxWidth()) {
             Ink(Modemade.tokens.colors.onSurface) {
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -196,26 +183,23 @@ fun AlertDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> U
                 }
             }
         }
-    } else M3AlertDialog(onDismissRequest, confirmButton, modifier, dismissButton, title = title, text = text, properties = properties)
+    }
 }
 
 /** One of several choices, such as a season. */
 @Composable
 fun FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, leadingIcon: (@Composable () -> Unit)? = null) {
-    if (!MATERIAL_SCREENS) {
-        val c = Modemade.tokens.colors
-        // Which one is chosen shows in its fill, so it needs no check mark.
-        SkinRound(modifier, true, if (selected) c.selected else c.raised, if (selected) c.onSelected else c.onRaised,
-            Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge) { Box(Modifier.padding(horizontal = 16.dp)) { label() } }
-        }
-    } else M3FilterChip(selected, onClick, label, modifier, leadingIcon = leadingIcon)
+    val c = Modemade.tokens.colors
+    // Which one is chosen shows in its fill, so it needs no check mark.
+    SkinRound(modifier, true, if (selected) c.selected else c.raised, if (selected) c.onSelected else c.onRaised,
+        Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)) {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge) { Box(Modifier.padding(horizontal = 16.dp)) { label() } }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadingIndicator(modifier: Modifier = Modifier, color: Color = LoadingIndicatorDefaults.indicatorColor) {
-    if (MATERIAL_SCREENS) { M3LoadingIndicator(modifier, color); return }
     val c = Modemade.tokens.colors
     val ink = if (color == c.accent) c.onPage else color
     val turn by rememberInfiniteTransition(label = "loading").animateFloat(0f, 360f, infiniteRepeatable(tween(1_100, easing = LinearEasing)), label = "turn")

@@ -1,6 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.search
 
-import com.gregmking.modemade.podcasts.core.ui.FilterChip
+import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,10 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
-import com.gregmking.modemade.design.api.AppButton
-import com.gregmking.modemade.design.api.ButtonKind
 
 private enum class BrowseState { Loading, Error, Empty, Results }
 
@@ -79,7 +75,7 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
                 else -> BrowseState.Results
             }, animationSpec = Motion.fade(), label = "trending") { state ->
                 when (state) {
-                    BrowseState.Loading -> PodcastSearchLoading()
+                    BrowseState.Loading -> LoadingIndicator()
                     BrowseState.Error, BrowseState.Empty -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(when {
                             state == BrowseState.Error -> R.string.trends_failure
@@ -114,16 +110,4 @@ internal fun Discover(vm: SearchViewModel, recent: SharedPreferences, onQuery: (
             }
         }
     }
-}
-
-/** Search actions keep the same callbacks; only the selected compile-time skin differs. */
-@Composable
-internal fun DiscoveryRecentQuery(term:String, onClick:()->Unit) {
-    if(!MATERIAL_SCREENS) AppButton(term,onClick,kind=ButtonKind.Secondary)
-    else AssistChip(onClick,{Text(term)})
-}
-@Composable
-internal fun DiscoveryCategory(name:String, selected:Boolean, onClick:()->Unit) {
-    if(!MATERIAL_SCREENS) SkinToggleAction(name,selected,{onClick()},choice=true)
-    else FilterChip(selected,onClick,{Text(name)})
 }

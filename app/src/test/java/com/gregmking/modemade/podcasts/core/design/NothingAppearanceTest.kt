@@ -1,6 +1,6 @@
 package com.gregmking.modemade.podcasts.core.design
 
-import org.junit.Assume.assumeFalse
+import com.gregmking.modemade.podcasts.BuildConfig
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performClick
 import com.gregmking.modemade.podcasts.core.ui.EarnestSnackbarHost
 import androidx.compose.material3.SnackbarDefaults
 import android.app.Application
-import android.content.Context
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -20,13 +19,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.graphics.ColorUtils
-import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.nothingGlyph
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -41,7 +38,7 @@ class NothingAppearanceTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun nothingArtworkDoesNotRecolorTheExistingPlayer() {
-        assumeFalse(MATERIAL_SCREENS)
+        assumeTrue(BuildConfig.FLAVOR == "nothing")
         var base = Color.Transparent
         var artwork = Color.Transparent
         rule.setContent {
@@ -63,7 +60,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun textWithNoColorOfItsOwnIsReadableInBothThemes() {
-        assumeFalse(MATERIAL_SCREENS)
+        assumeTrue(BuildConfig.FLAVOR == "nothing")
         var mode by mutableStateOf(ThemeMode.Light)
         var ratio = 0.0
         rule.setContent {
@@ -91,7 +88,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun sharedMessageCanBeClosed() {
-        assumeFalse(MATERIAL_SCREENS)
+        assumeTrue(BuildConfig.FLAVOR == "nothing")
         val state = SnackbarHostState()
         var result: SnackbarResult? = null
         rule.setContent {
@@ -106,7 +103,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun snackbarActionContrastsOnInverseSurfaceWithEitherAccent() {
-        assumeFalse(MATERIAL_SCREENS)
+        assumeTrue(BuildConfig.FLAVOR == "nothing")
         var mode by mutableStateOf(ThemeMode.Light)
         var wallpaper by mutableStateOf(false)
         var ratio = 0.0
@@ -124,7 +121,7 @@ class NothingAppearanceTest {
     }
 
     @Test fun statsPillsAreReadableInBothThemes() {
-        assumeFalse(MATERIAL_SCREENS)
+        assumeTrue(BuildConfig.FLAVOR == "nothing")
         var mode by mutableStateOf(ThemeMode.Light)
         var ratio = 0.0
         rule.setContent {

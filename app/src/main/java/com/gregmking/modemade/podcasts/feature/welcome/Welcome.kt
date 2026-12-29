@@ -1,23 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.welcome
 
-import com.gregmking.modemade.design.api.AppButton
-import com.gregmking.modemade.design.api.AppSurface
-import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppText
-import com.gregmking.modemade.design.api.ButtonKind
-import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.design.api.SurfaceTone
 import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -34,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.gregmking.modemade.podcasts.core.ui.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,23 +24,18 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,28 +92,15 @@ fun WelcomeScreen(
             ) {
                 // Too short for the art (landscape on a phone): the words and buttons come first.
                 if (screen >= MIN_HEIGHT_FOR_ART) {
-                    if (!MATERIAL_SCREENS) NothingWelcomeArt(Modifier.fillMaxWidth().weight(1f))
-                    else WelcomeArt(Modifier.fillMaxWidth().weight(1f))
+                    PlatformWelcomeArt(Modifier.fillMaxWidth().weight(1f))
                 } else Spacer(Modifier.height(24.dp))
-                if (!MATERIAL_SCREENS) AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
-                else Text(
-                    stringResource(R.string.welcome_title),
-                    style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp),
-                    modifier = Modifier.semantics { heading() },
-                )
+                AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
                 Text(
                     stringResource(R.string.welcome_message),
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, bottom = 36.dp),
                 )
-                if (!MATERIAL_SCREENS) {
-                    AppButton(stringResource(R.string.find_a_show), { haptics.press(); onFindShow() },
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp))
-                    AppButton(stringResource(if (importing) R.string.opml_importing else R.string.welcome_import),
-                        { haptics.press(); onImport() }, Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
-                        kind = ButtonKind.Secondary, enabled = !importing)
-                } else {
                 Button(
                     onClick = { haptics.press(); onFindShow() },
                     shapes = ButtonDefaults.shapes(),
@@ -156,7 +119,6 @@ fun WelcomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(if (importing) R.string.opml_importing else R.string.welcome_import), style = MaterialTheme.typography.titleMedium)
                 }
-                }
                 Text(
                     stringResource(R.string.welcome_import_summary),
                     style = MaterialTheme.typography.bodySmall,
@@ -170,43 +132,4 @@ fun WelcomeScreen(
     }
 }
 
-/** Expressive shapes around a slowly turning cookie with the podcast mark. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun WelcomeArt(modifier: Modifier) {
-    // Read while drawing (graphicsLayer), so the turning redraws the shapes without recomposing.
-    val transition = rememberInfiniteTransition(label = "welcome-shapes")
-    val spin = transition.animateFloat(
-        0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing), RepeatMode.Restart), label = "spin",
-    )
-    val counterSpin = transition.animateFloat(
-        0f, -360f, infiniteRepeatable(tween(60_000, easing = LinearEasing), RepeatMode.Restart), label = "counter-spin",
-    )
-    val c = MaterialTheme.colorScheme
-    Box(modifier) {
-        Box(Modifier.align(Alignment.Center).offset(y = 20.dp).size(260.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin.value }.background(c.primaryContainer, MaterialShapes.Cookie12Sided.toShape()))
-            Icon(painterResource(AppIcons.Podcasts), contentDescription = null, tint = c.onPrimaryContainer, modifier = Modifier.size(96.dp))
-        }
-        Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = 40.dp).size(92.dp).graphicsLayer { rotationZ = counterSpin.value }.background(c.tertiaryContainer, MaterialShapes.Flower.toShape()))
-        Box(Modifier.align(Alignment.BottomStart).offset(x = (-6).dp, y = (-8).dp).rotate(-24f).size(104.dp, 52.dp).background(c.secondaryContainer, CircleShape))
-        Box(Modifier.align(Alignment.TopStart).offset(x = 12.dp, y = 64.dp).rotate(18f).size(40.dp).background(c.primary, RoundedCornerShape(12.dp)))
-    }
-}
-
 private val MIN_HEIGHT_FOR_ART = 560.dp
-
-
-/** An original, quiet hardware-inspired mark, not the Pixel rotating cookie/flower. */
-@Composable
-private fun NothingWelcomeArt(modifier: Modifier) {
-    val tokens = Modemade.tokens
-    Box(modifier, contentAlignment = Alignment.Center) {
-        AppSurface(Modifier.size(196.dp), SurfaceTone.Selected) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                AppSymbol(UiSymbol.Shows, modifier = Modifier.size(92.dp))
-            }
-        }
-        Box(Modifier.align(Alignment.Center).offset(x = 88.dp, y = -88.dp).size(16.dp).background(tokens.colors.accent, CircleShape))
-    }
-}
