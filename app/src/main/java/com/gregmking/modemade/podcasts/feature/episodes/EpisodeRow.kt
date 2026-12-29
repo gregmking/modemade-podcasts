@@ -9,8 +9,6 @@ import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -274,7 +272,7 @@ fun EpisodeProgress(episode: EpisodeEntity, modifier: Modifier = Modifier, thick
     // Flat: this only shows for an episode that isn't playing, and a wave means playing.
     LinearProgressIndicator(
         progress = { (episode.positionMs.toFloat() / episode.durationMs).coerceIn(0f, 1f) },
-        trackColor = if (!MATERIAL_SCREENS) Modemade.tokens.colors.outline else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
         gapSize = 0.dp,
         drawStopIndicator = {},
         modifier = modifier.height(thickness),

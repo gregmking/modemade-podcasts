@@ -1,13 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.player
 
 import com.gregmking.modemade.design.api.PlaybackTimeRow
-import com.gregmking.modemade.design.api.AppChoice
 import com.gregmking.modemade.design.api.AppArtworkTheme
 import com.gregmking.modemade.design.api.AppSeekBar
-import com.gregmking.modemade.design.api.AppSymbol
-import com.gregmking.modemade.design.api.Choice
-import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.focus.onFocusChanged
@@ -32,9 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,12 +38,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.podcasts.core.ui.FilledIconButton
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalIconButton
@@ -61,8 +51,6 @@ import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -83,9 +71,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -108,65 +93,6 @@ import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.SkipIcon
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import kotlinx.coroutines.delay
-
-/**
- * Connected Audio / Video toggle for episodes that publish a video stream in their RSS feed.
- * Uses Material 3 Expressive connected toggle shapes matching the rest of Earnest.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun AudioVideoToggle(
-    isVideo: Boolean,
-    onSelectVideo: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val haptics = rememberHaptics()
-    if (!MATERIAL_SCREENS) {
-        AppChoice(listOf(
-            Choice(stringResource(R.string.mode_audio), icon = { AppSymbol(UiSymbol.Headphones) }),
-            Choice(stringResource(R.string.mode_video), icon = { AppSymbol(UiSymbol.Video) }),
-        ), if (isVideo) 1 else 0, { if ((it == 1) != isVideo) { haptics.tick(); onSelectVideo(it == 1) } },
-            modifier.widthIn(max = 320.dp))
-        return
-    }
-    val c = MaterialTheme.colorScheme
-    val colors = ToggleButtonDefaults.colors(
-        containerColor = c.surfaceContainerHighest,
-        contentColor = c.onSurfaceVariant,
-        checkedContainerColor = c.secondaryContainer,
-        checkedContentColor = c.onSecondaryContainer,
-    )
-    Row(
-        modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ToggleButton(
-            checked = !isVideo,
-            onCheckedChange = { if (isVideo) { haptics.tick(); onSelectVideo(false) } },
-            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-            colors = colors,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
-        ) {
-            Icon(painterResource(AppIcons.Headphones), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.mode_audio), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
-        ToggleButton(
-            checked = isVideo,
-            onCheckedChange = { if (!isVideo) { haptics.tick(); onSelectVideo(true) } },
-            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-            colors = colors,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
-        ) {
-            Icon(painterResource(AppIcons.Videocam), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.mode_video), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
-    }
-}
 
 /**
  * Inline rounded-corner video frame inside Now Playing's cover area. Uses a TextureView surface so
@@ -407,29 +333,19 @@ fun FullscreenVideoOverlay(
                 var scrub by remember(seekTarget) { mutableStateOf<Float?>(null) }
                 val position = scrub?.let { (it * duration).toLong() } ?: progress.currentPositionMs
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    if (!MATERIAL_SCREENS) {
-                        val resources = LocalResources.current
-                        // The fullscreen video itself uses a dark backdrop even in light mode.
-                        AppArtworkTheme(seed = null, dark = true) {
-                            AppSeekBar(
-                                position = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else null },
-                                label = stringResource(R.string.seek),
-                                onCommit = { f -> seekSession.commit(seekTarget, f) },
-                                enabled = seekTarget.enabled,
-                                positionLabel = { f -> resources.getString(R.string.position_of_duration, clockTime((f * duration).toLong()), clockTime(duration)) },
-                                interactionKey = seekTarget,
-                                onPreviewChange = { scrub = it }, onTouchChange = { scrubbing = it },
-                            )
-                        }
-                    } else WavySeekBar(
-                        progress = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else 0f },
-                        playing = videoState.playing,
-                        onSeek = { f -> seekSession.commit(seekTarget, f) },
-                        interactionKey = seekTarget, enabled = seekTarget.enabled,
-                        valueText = stringResource(R.string.position_of_duration, clockTime(position), clockTime(duration)),
-                        onScrub = { scrub = it },
-                        onTouch = { scrubbing = it },
-                    )
+                    val resources = LocalResources.current
+                    // The fullscreen video itself uses a dark backdrop even in light mode.
+                    AppArtworkTheme(seed = null, dark = true) {
+                        AppSeekBar(
+                            position = { if (duration > 0) progress.currentPositionMs.toFloat() / duration else null },
+                            label = stringResource(R.string.seek),
+                            onCommit = { f -> seekSession.commit(seekTarget, f) },
+                            enabled = seekTarget.enabled,
+                            positionLabel = { f -> resources.getString(R.string.position_of_duration, clockTime((f * duration).toLong()), clockTime(duration)) },
+                            interactionKey = seekTarget,
+                            onPreviewChange = { scrub = it }, onTouchChange = { scrubbing = it },
+                        )
+                    }
                     val timeStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
                     PlaybackTimeRow(
                         elapsed = { Text(clockTime(position), style = timeStyle, color = Color.White) },

@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.SurfaceTone
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -97,7 +96,7 @@ class PodcastSearchControlsTest {
                 }
                 // Match the actual SkinSearchWindow AppSurface and the Material expanded
                 // search's default container + explicit onSurface composition local.
-                if (!MATERIAL_SCREENS) AppSurface(Modifier.fillMaxSize(), SurfaceTone.Page, fixture)
+                if (BuildConfig.FLAVOR != "material") AppSurface(Modifier.fillMaxSize(), SurfaceTone.Page, fixture)
                 else Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = SearchBarDefaults.colors().containerColor,

@@ -1,6 +1,5 @@
 package com.gregmking.modemade.podcasts.feature.search
 
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.autofill.ContentType
@@ -10,8 +9,6 @@ import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -39,10 +36,8 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
         val typed = user.text.toString()
         if (valid(typed)) submit(FeedLogin(request.space, typed, password.text.toString()))
     }
-    // Nothing's dialog already scrolls what it holds.
-    val scroll = if (!MATERIAL_SCREENS) Modifier else Modifier.verticalScroll(rememberScrollState())
     val form: @Composable () -> Unit = {
-            Column(scroll, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(request.space.origin)
                 if (request.rejected) Text(stringResource(R.string.login_failed), color = MaterialTheme.colorScheme.error)
                 AppTextField(user, stringResource(R.string.username), Modifier.semantics { contentType = ContentType.Username },

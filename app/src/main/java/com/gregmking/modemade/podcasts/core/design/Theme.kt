@@ -1,17 +1,10 @@
 package com.gregmking.modemade.podcasts.core.design
 
 import android.app.Activity
-import com.gregmking.modemade.design.api.ModemadeTheme
 import com.gregmking.modemade.design.api.ThemeMode as SharedThemeMode
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -19,10 +12,8 @@ import androidx.core.view.WindowCompat
 enum class ThemeMode { System, Light, Dark }
 
 /**
- * App-wide theme: wallpaper-based dynamic color (always available on our minSdk 33),
- * Google Sans Flex type, and Material 3 Expressive's spring-based motion scheme.
+ * App-wide theme: the skin's, in the light or dark one you chose.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EarnestTheme(
     mode: ThemeMode = ThemeMode.System,
@@ -34,8 +25,6 @@ fun EarnestTheme(
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
     }
-    val context = LocalContext.current
-    val colors = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     // System bar icons follow the app's theme, which can differ from the phone's.
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -48,18 +37,5 @@ fun EarnestTheme(
         }
     }
 
-    if (!MATERIAL_SCREENS) {
-        ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name), dynamicColor = nothingWallpaperColors) {
-            SkinCompatibilityTheme(content)
-        }
-        return
-    }
-    ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name)) {
-        MaterialExpressiveTheme(
-            colorScheme = colors,
-            motionScheme = MotionScheme.expressive(),
-            typography = AppTypography,
-            content = content,
-        )
-    }
+    SkinTheme(mode, dark, nothingWallpaperColors, content)
 }

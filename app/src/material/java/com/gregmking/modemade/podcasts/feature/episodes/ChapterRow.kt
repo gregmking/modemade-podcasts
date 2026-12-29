@@ -1,15 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
-import com.gregmking.modemade.design.api.AppListRow
-import com.gregmking.modemade.design.api.AppSymbol
-import com.gregmking.modemade.design.api.AppText
-import com.gregmking.modemade.design.api.GroupPosition
-import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.design.api.UiSymbol
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,41 +63,6 @@ fun ChapterRow(
     progress: (() -> Float)? = null,
 ) {
     val c = MaterialTheme.colorScheme
-    if (!MATERIAL_SCREENS) {
-        val leading: (@Composable () -> Unit)? = if (showArtwork) null else {
-            {
-                Box(Modifier.widthIn(min = 24.dp), contentAlignment = Alignment.Center) {
-                    if (current) AppSymbol(UiSymbol.Equalizer)
-                    else AppText(formatNumber(index + 1), role = TextRole.Numeric)
-                }
-            }
-        }
-        val art: (@Composable () -> Unit)? = if (!showArtwork) null else {
-            { Artwork(chapter.imageUrl ?: fallbackArtUrl, 44.dp, fallbackUrl = fallbackArtUrl) }
-        }
-        val progressSlot: (@Composable () -> Unit)? = progress?.let { value ->
-            {
-                LinearProgressIndicator(progress = value, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(3.dp),
-                    color = Modemade.tokens.colors.accent, trackColor = Modemade.tokens.colors.outline,
-                    gapSize = 0.dp, drawStopIndicator = {})
-            }
-        }
-        AppListRow(chapter.title, modifier = modifier, groupPosition = GroupPosition(index, count),
-            leading = leading, artwork = art, artworkSize = 44.dp, selected = current,
-            current = current, playing = playing, onClick = onClick,
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    chapter.url?.let { url ->
-                        val links = LocalUriHandler.current
-                        SkinIconAction(AppIcons.OpenInNew, stringResource(R.string.chapter_link), { links.openSafely(url) })
-                    }
-                    AppText(clockTime(chapter.startMs), role = TextRole.Numeric)
-                }
-            },
-            supportingContent = progressSlot,
-        )
-        return
-    }
     val content = if (current) c.onSecondaryContainer else c.onSurfaceVariant
     SegmentedListItem(
         onClick = onClick,

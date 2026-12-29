@@ -6,7 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.gregmking.modemade.design.api.AppPanel
 import com.gregmking.modemade.podcasts.R
 
-/** The shared panel from the bottom edge, for the sheets that are Material's own on Pixel. */
+/** The skin's own panel from the bottom edge. */
 @Composable
-internal fun SkinPanel(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+internal fun PlatformSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     AppPanel(onDismiss, stringResource(R.string.close), content = content)

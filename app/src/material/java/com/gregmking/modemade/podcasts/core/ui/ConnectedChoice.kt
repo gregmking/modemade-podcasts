@@ -1,8 +1,6 @@
 package com.gregmking.modemade.podcasts.core.ui
 
-import com.gregmking.modemade.design.api.AppChoice
 import com.gregmking.modemade.design.api.Choice as UiChoice
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,22 +26,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 
-/** One of a [ConnectedChoice]'s options: its [label], drawn as [icon] when it has one. */
-class Choice(val label: String, @param:DrawableRes val icon: Int? = null)
-
 /** Material's connected button group, picking one of a few options that sit beside a list's count. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectedChoice(options: List<Choice>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    if (!MATERIAL_SCREENS) {
-        AppChoice(options.map { option ->
-            val iconSlot: com.gregmking.modemade.design.api.UiSlot? =
-                option.icon?.let { icon -> { SkinGlyph(icon) } }
-            UiChoice(option.label, icon = iconSlot, iconOnly = option.icon != null)
-        }, selected, onSelect, modifier)
-        return
-    }
-
     val haptics = rememberHaptics()
     Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { i, option ->
@@ -74,10 +60,6 @@ fun ConnectedToggle(
     @DrawableRes icon: Int? = null,
     iconOnly: Boolean = false,
 ) {
-    if (!MATERIAL_SCREENS) {
-        SkinToggleAction(label, checked, onCheckedChange, modifier, icon, iconOnly)
-        return
-    }
     ToggleButton(
         checked = checked,
         onCheckedChange = onCheckedChange,

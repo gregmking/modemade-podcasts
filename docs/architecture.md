@@ -27,6 +27,15 @@ Both product flavors still compile one app implementation of the original reposi
 
 A small Material compatibility theme maps the Nothing semantic tokens into composition locals required by retained specialized app UI. The app's Nothing flavor is therefore not Material3-free end to end (the shared design-nothing library itself remains Foundation-only). Deliberately retained compatibility pieces include system volume/Cast controls, rich linked transcript/notes, detailed directory result row content, pull-to-refresh, snackbar and some specialized progress controls, custom charts, magnetic/swipe/reorder/fast-scroll mechanics. Discovery/search loading, recent/category chips and follow/unfollow controls use native Nothing semantic components on the Nothing path; the Material path preserves the original components. Remaining compatibility pieces are retained to protect app behavior and accessibility while the main surfaces are skin-specific. They are candidates for subsequent focused renderer refinement, not duplicate business implementations. Ordinary controls (buttons, dialogs, chips, loading) come from `core/ui/SkinControls.kt` under Material's own names: import those rather than Material's, so each skin draws its own. Icons keep their `ic_` names, which `app/src/nothing/res/values/icons.xml` points at the Nothing set, including in the widget and notifications.
 
+### Where a skin's parts live
+
+Shared code never asks which skin it is in. What differs is a function or constant with the same name in more than one source folder, and the build picks one:
+
+- `app/src/material` and `app/src/nothing` hold what only that skin has: its players, rows, Recap, `SelectedSkin`, notices, icons and launch mark.
+- `app/src/plain` holds the parts built from Modemade's shared controls alone, such as `SkinControls`, `PlatformSheet`, `PlatformSearch` and `SettingRow`. Every skin that isn't Material uses it. Material has its own version of each, with its native components.
+
+A new skin gets a flavor, is added to the line in `app/build.gradle.kts` that hands out `src/plain`, and starts with `Platform` functions that may call the shared defaults. It changes only the ones it has a view on.
+
 ### Pages
 
 Every page runs from the top edge to the bottom one inside one `AppScaffold`. The shared code decides what a page says and does, and hands it to the skin as a small state holder with no playback state of its own:

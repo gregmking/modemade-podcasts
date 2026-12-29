@@ -2,19 +2,17 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.podcasts.core.design.CardCorner
+import com.gregmking.modemade.podcasts.core.ui.OptionButtons
+import com.gregmking.modemade.design.api.appPortraitShape
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
-import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinToggleAction
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,23 +30,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -66,7 +57,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
@@ -137,39 +127,14 @@ internal fun StatsContent(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "period", contentType = "period") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                ) {
-                    val options = listOf(
-                        StatsPeriod.Week to R.string.stats_week,
-                        StatsPeriod.Month to R.string.stats_month,
-                        StatsPeriod.Year to R.string.stats_year,
-                        StatsPeriod.AllTime to R.string.stats_all_time,
-                    )
-                    options.forEachIndexed { i, (p, label) ->
-                        if (!MATERIAL_SCREENS) SkinToggleAction(stringResource(label), period == p,
-                            { if (period != p) { haptics.tick(); onSelect(p) } }, Modifier.weight(1f), choice = true)
-                        else ToggleButton(
-                            checked = period == p,
-                            onCheckedChange = { if (period != p) { haptics.tick(); onSelect(p) } },
-                            shapes = when (i) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            },
-                            colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                            interactionSource = remember { MutableInteractionSource() },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Text(
-                                stringResource(label),
-                                maxLines = 1,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize),
-                            )
-                        }
-                    }
-                }
+                val options = listOf(
+                    StatsPeriod.Week to R.string.stats_week,
+                    StatsPeriod.Month to R.string.stats_month,
+                    StatsPeriod.Year to R.string.stats_year,
+                    StatsPeriod.AllTime to R.string.stats_all_time,
+                )
+                OptionButtons(options.map { stringResource(it.second) }, options.indexOfFirst { it.first == period }, { onSelect(options[it].first) },
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
             years.forEach { year ->
                 item(key = "recap-$year", contentType = "recap") { RecapCard(year) { onRecap(year) } }
@@ -177,7 +142,7 @@ internal fun StatsContent(
             val s = summary
             if (s == null) {
                 item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { if (!MATERIAL_SCREENS) CircularProgressIndicator() else LoadingIndicator() }
+                    Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
                 }
                 return@LazyColumn
             }
@@ -216,7 +181,7 @@ private fun Hero(s: ListeningSummary, showNewShows: Boolean) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = if (MATERIAL_SCREENS) RoundedCornerShape(28.dp) else Modemade.tokens.shapes.surface,
+        shape = RoundedCornerShape(CardCorner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column(Modifier.padding(24.dp)) {
@@ -249,11 +214,10 @@ private fun Hero(s: ListeningSummary, showNewShows: Boolean) {
 
 @Composable
 private fun Fact(text: String) {
-    // Nothing's card is solid ink, where a see-through pill leaves its text too faint to read.
-    val nothing = !MATERIAL_SCREENS
+    val ink = LocalContentColor.current
     Surface(
-        color = if (nothing) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
-        contentColor = if (nothing) MaterialTheme.colorScheme.onSecondaryContainer else LocalContentColor.current,
+        color = ink.copy(alpha = 0.12f),
+        contentColor = ink,
         shape = RoundedCornerShape(50),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
@@ -266,14 +230,14 @@ private fun RecapCard(year: Int, onClick: () -> Unit) {
         onClick = onClick,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = if (MATERIAL_SCREENS) RoundedCornerShape(28.dp) else Modemade.tokens.shapes.surface,
+        shape = RoundedCornerShape(CardCorner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(56.dp)
-                    .clip(if (!MATERIAL_SCREENS) Modemade.tokens.shapes.surface else MaterialShapes.Sunny.toShape())
+                    .clip(appPortraitShape(year))
                     .background(MaterialTheme.colorScheme.tertiary),
                 contentAlignment = Alignment.Center,
             ) {
@@ -358,7 +322,7 @@ private fun Patterns(p: ListenPatterns) {
     val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = if (MATERIAL_SCREENS) RoundedCornerShape(28.dp) else Modemade.tokens.shapes.surface,
+        shape = RoundedCornerShape(CardCorner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

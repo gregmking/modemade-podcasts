@@ -1,6 +1,5 @@
 package com.gregmking.modemade.podcasts.core.ui
 
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -15,10 +14,6 @@ import androidx.compose.ui.res.painterResource
  */
 @Composable
 fun CheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
-    if (!MATERIAL_SCREENS) {
-        SkinCheckSwitch(checked, onCheckedChange)
-        return
-    }
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,

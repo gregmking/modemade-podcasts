@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.core.design
 
-import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
+import com.gregmking.modemade.podcasts.BuildConfig
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +23,7 @@ class NothingToolbarTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun toolbarRetainsToggleBadgeAndDisabledActions() {
-        assumeFalse(MATERIAL_SCREENS)
+        assumeTrue(BuildConfig.FLAVOR == "nothing")
         val checked = mutableStateOf(false)
         var timerOpen = 0
         rule.setContent {

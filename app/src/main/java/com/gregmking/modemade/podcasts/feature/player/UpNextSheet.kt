@@ -2,8 +2,7 @@ package com.gregmking.modemade.podcasts.feature.player
 
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import kotlinx.coroutines.delay
-import com.gregmking.modemade.podcasts.core.design.MATERIAL_SCREENS
-import com.gregmking.modemade.podcasts.core.ui.SkinPanel
+import com.gregmking.modemade.podcasts.core.ui.PlatformSheet
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,7 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
@@ -212,8 +210,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             }
         }
     }
-    if (!MATERIAL_SCREENS) SkinPanel(onDismiss, content)
-    else ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.belowStatusBar(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, content = content)
+    PlatformSheet(onDismiss, content)
 }
 
 @Composable
