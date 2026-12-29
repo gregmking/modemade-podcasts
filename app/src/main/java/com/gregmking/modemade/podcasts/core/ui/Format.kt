@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import android.content.Context
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 import android.text.format.DateUtils
 import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
@@ -30,14 +33,19 @@ fun clockTime(ms: Long): String {
 
 /** Total running time: "44 min", "1 hr 32 min", "2 hr". */
 @Composable
-fun runningTime(ms: Long): String {
+fun runningTime(ms: Long): String = LocalResources.current.runningTime(ms)
+
+/** The same, for a widget, which isn't composed. */
+fun Context.runningTime(ms: Long): String = resources.runningTime(ms)
+
+private fun Resources.runningTime(ms: Long): String {
     val minutes = ((ms + 30_000) / 60_000).coerceAtLeast(1).toInt()
     val h = minutes / 60
     val m = minutes % 60
     return when {
-        h == 0 -> stringResource(R.string.running_time_minutes, m)
-        m == 0 -> stringResource(R.string.running_time_hours, h)
-        else -> stringResource(R.string.running_time_hours_minutes, h, m)
+        h == 0 -> getString(R.string.running_time_minutes, m)
+        m == 0 -> getString(R.string.running_time_hours, h)
+        else -> getString(R.string.running_time_hours_minutes, h, m)
     }
 }
 

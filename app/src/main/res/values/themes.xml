@@ -3,6 +3,9 @@
     <style name="Theme.ModemadePodcasts" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">@android:color/system_neutral1_10</item>
+        <item name="android:windowBackground">@color/modemade_page</item>
+        <item name="android:windowSplashScreenBackground">@color/modemade_page</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_mark</item>
+        <item name="android:windowSplashScreenAnimationDuration">@integer/launch_mark_millis</item>
     </style>
 </resources>

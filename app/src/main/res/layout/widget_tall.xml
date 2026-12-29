@@ -21,7 +21,7 @@
             android:layout_height="0dp"
             android:layout_marginBottom="14dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_art_bg"
+            android:background="@drawable/widget_large_art"
             android:clipToOutline="true">
 
             <ImageView
@@ -63,12 +63,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/modemade_widget_title"
                     android:maxLines="2"
                     android:text="@string/app_name"
                     android:textColor="@color/widget_title"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:textSize="18sp" />
 
                 <TextView
                     android:id="@+id/widget_subtitle"
@@ -76,6 +75,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:ellipsize="end"
+                    android:fontFamily="@font/modemade_widget_text"
                     android:maxLines="1"
                     android:text="@string/widget_empty"
                     android:textColor="@color/widget_subtitle"

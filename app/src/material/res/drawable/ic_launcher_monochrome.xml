@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same shape for themed icons, which the launcher tints. -->
+<!-- The same mark in one color, which the launcher picks. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M32.00,54.00 A15.60,15.60 0 1 1 63.20,54.00 A15.60,15.60 0 1 1 32.00,54.00 Z M38.80,54.00 A8.80,8.80 0 1 0 56.40,54.00 A8.80,8.80 0 1 0 38.80,54.00 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M44.80,54.00 A15.60,15.60 0 1 1 76.00,54.00 A15.60,15.60 0 1 1 44.80,54.00 Z M51.60,54.00 A8.80,8.80 0 1 0 69.20,54.00 A8.80,8.80 0 1 0 51.60,54.00 Z" />
+    <group android:scaleX="0.84" android:scaleY="0.84" android:pivotX="54" android:pivotY="54">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,53a20,20 0,0 0,40 0" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,74v7" />
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M54,25a13,13 0,0 1,13 13v14a13,13 0,0 1,-26 0v-14a13,13 0,0 1,13 -13zM49.48,45.70L49.72,45.01L49.95,44.43L50.17,43.92L50.39,43.49L50.59,43.14L50.78,42.86L50.93,42.67L51.03,42.56L51.08,42.52L51.04,42.54L50.92,42.58L50.75,42.60L50.58,42.58L50.46,42.54L50.42,42.52L50.47,42.56L50.57,42.67L50.72,42.86L50.91,43.14L51.11,43.49L51.33,43.92L51.55,44.43L51.78,45.01L52.02,45.70L52.28,46.45L52.57,47.18L52.87,47.86L53.19,48.49L53.52,49.07L53.88,49.61L54.28,50.11L54.72,50.56L55.24,50.96L55.83,51.29L56.51,51.52L57.25,51.60L57.99,51.52L58.67,51.29L59.26,50.96L59.78,50.56L60.22,50.11L60.62,49.61L60.98,49.07L61.31,48.49L61.63,47.86L61.93,47.18L62.22,46.45L62.48,45.70A2.1,2.1 0,0 0,58.52,44.30L58.28,44.99L58.05,45.57L57.83,46.08L57.61,46.51L57.41,46.86L57.22,47.14L57.07,47.33L56.97,47.44L56.92,47.48L56.96,47.46L57.08,47.42L57.25,47.40L57.42,47.42L57.54,47.46L57.58,47.48L57.53,47.44L57.43,47.33L57.28,47.14L57.09,46.86L56.89,46.51L56.67,46.08L56.45,45.57L56.22,44.99L55.98,44.30L55.72,43.55L55.43,42.82L55.13,42.14L54.81,41.51L54.48,40.93L54.12,40.39L53.72,39.89L53.28,39.44L52.76,39.04L52.17,38.71L51.49,38.48L50.75,38.40L50.01,38.48L49.33,38.71L48.74,39.04L48.22,39.44L47.78,39.89L47.38,40.39L47.02,40.93L46.69,41.51L46.37,42.14L46.07,42.82L45.78,43.55L45.52,44.30A2.1,2.1 0,0 0,49.48,45.70z" />
+    </group>
 </vector>
