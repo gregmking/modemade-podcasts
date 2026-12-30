@@ -1,7 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
@@ -46,7 +45,6 @@ import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.MagneticSwipeRow
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.SwipeAction
-import com.gregmking.modemade.podcasts.core.ui.highlight
 import com.gregmking.modemade.podcasts.core.ui.publishDate
 import com.gregmking.modemade.podcasts.core.ui.rememberTaskOf
 import com.gregmking.modemade.podcasts.core.ui.rememberStackRowShape

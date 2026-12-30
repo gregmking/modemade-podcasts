@@ -5,15 +5,13 @@ import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import com.gregmking.modemade.podcasts.feature.search.rememberSearchDoor
+import com.gregmking.modemade.design.api.rememberAppSearchState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -28,8 +26,6 @@ import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
-import com.gregmking.modemade.podcasts.feature.search.LocalPodcastSearch
-import com.gregmking.modemade.podcasts.feature.search.PodcastSearch
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
 import kotlinx.coroutines.CoroutineScope
@@ -96,10 +92,9 @@ class TabsTest {
         var shown by mutableStateOf(true)
         var loading by mutableStateOf(false)
         rule.setContent {
-            val searchState = rememberSearchDoor()
-            val search = remember { PodcastSearch(searchState, TextFieldState()) }
+            val search = rememberAppSearchState(hasLanding = true)
             PodcastsTheme {
-                CompositionLocalProvider(LocalPodcastSearch provides search) {
+                CompositionLocalProvider(LocalAppSearch provides search) {
                     if (shown) TabScaffold(
                         head = TabHead("Shows"), contentPadding = PaddingValues(), onSettings = {},
                         listState = list, loading = loading, empty = if (loading) ({}) else null,

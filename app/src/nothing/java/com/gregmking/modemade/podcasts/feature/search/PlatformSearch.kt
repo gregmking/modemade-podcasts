@@ -82,7 +82,7 @@ internal fun PlatformRecentRow(term: String, index: Int, count: Int, onSearch: (
         .clickable(onClick = onSearch).heightIn(min = 52.dp).padding(start = 16.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         AppStyledText(term, Modemade.tokens.typography.rowTitle, Modifier.weight(1f), c.onSurface, maxLines = 1)
         Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove), Alignment.Center) {
-            AppSymbol(UiSymbol.Close, stringResource(R.string.search_remove_recent, term), Modifier.size(20.dp), c.onSurface)
+            AppSymbol(UiSymbol.Close, stringResource(R.string.search_remove_recent, term), Modifier.size(20.dp), c.secondaryText)
         }
     }
 }

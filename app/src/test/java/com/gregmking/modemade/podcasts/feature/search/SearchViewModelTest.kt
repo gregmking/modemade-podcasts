@@ -53,7 +53,7 @@ class SearchViewModelTest {
         }
         // Never reaches the network: remembers what would have been sent.
         val client = OkHttpClient.Builder().addInterceptor { chain -> asked += chain.request().url.toString(); throw IOException("offline") }.build()
-        vm = SearchViewModel(PodcastIndex(client), PodcastRepository(db, client))
+        vm = SearchViewModel(PodcastIndex(client), PodcastRepository(db, client), RecentSearches(ApplicationProvider.getApplicationContext()))
     }
 
     @Test fun `feed tokens never go to directory search`() {
@@ -78,6 +78,12 @@ class SearchViewModelTest {
         await { it is SearchState.Results }
         vm.setQuery("")
         await { it == SearchState.Idle }
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test fun `an address is never kept among recent searches`() {
+        for (text in listOf("https://feeds.example.com/private?token=abc", "me@example.com", "harbor")) { vm.setQuery(text); vm.remember() }
+        assertEquals(listOf("harbor"), vm.recentTerms.value)
         assertTrue(asked.isEmpty())
     }
 
@@ -108,10 +114,10 @@ class SearchViewModelTest {
         await { it is SearchState.Results && it.episodes.single().episode.played }
     }
 
-    @Test fun `only podcasts leaves your episodes out, and clearing the search goes back to both`() {
+    @Test fun `only shows leaves your episodes out, and clearing the search goes back to both`() {
         vm.setQuery("history")
         assertEquals(1, (await { it is SearchState.Failed } as SearchState.Failed).episodes.size)
-        vm.setScope(SearchScope.Podcasts)
+        vm.setScope(SearchScope.Shows)
         await { it is SearchState.Failed && it.episodes.isEmpty() }
         vm.setQuery("")
         await { it == SearchState.Idle }

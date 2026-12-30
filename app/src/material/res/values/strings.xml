@@ -19,7 +19,6 @@
     <string name="clear_history_message">Episodes will stay marked as played</string>
     <string name="up_to_date">No new episodes</string>
     <string name="widget_description">See what’s playing and control playback</string>
-    <string name="search_intro">Search by show name or host</string>
     <string name="search_not_configured">Search isn’t available. You can add a show by its feed address.</string>
     <string name="welcome_title">Listen to your favorite shows</string>
     <string name="welcome_message">Follow podcasts, pick up where you left off and read transcripts. No account needed.</string>
@@ -32,8 +31,6 @@
     <string name="saved_empty_message">Save episodes to find them here later</string>
     <string name="remove_played_downloads_summary">Remove 24 hours after playing. Saved episodes are kept.</string>
     <string name="show_auto_download_paused">Auto-download is paused until you play older episodes</string>
-    <string name="discovery_empty">No trending shows</string>
-    <string name="no_trends">No shows in this category</string>
     <string name="stats_peak_hour">You listen most around %1$s</string>
     <string name="stats_empty">Play an episode to see your stats</string>
     <string name="recap_card_summary">See your year in podcasts</string>

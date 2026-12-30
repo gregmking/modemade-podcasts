@@ -82,13 +82,13 @@ class DiscoverRepositoryTest {
         assertTrue(web.asked.isEmpty())
     }
 
-    @Test fun `categories you follow most come first, and the rest keep their order`() = runBlocking {
+    @Test fun `categories you follow most come first, then the usual favorites`() = runBlocking {
         follow("A", "Science\nHistory")
         follow("B", "Science")
         follow("C", "TV & Film")
         val all = discover.categories().first()
         assertEquals(19, all.size)
         assertEquals(CategoryCount(PodcastCategory.Science, 2), all[0])
-        assertEquals(listOf(PodcastCategory.History, PodcastCategory.TVFilm, PodcastCategory.Arts, PodcastCategory.Business), all.drop(1).take(4).map { it.category })
+        assertEquals(listOf(PodcastCategory.History, PodcastCategory.TVFilm, PodcastCategory.News, PodcastCategory.Comedy), all.drop(1).take(4).map { it.category })
     }
 }

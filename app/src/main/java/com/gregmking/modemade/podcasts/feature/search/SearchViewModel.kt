@@ -1,11 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.search
 
-import kotlinx.coroutines.isActive
 import androidx.lifecycle.ViewModel
-import com.gregmking.modemade.podcasts.data.network.LoginRequired
-import com.gregmking.modemade.podcasts.data.network.FeedLogin
 import androidx.lifecycle.viewModelScope
-import com.gregmking.modemade.podcasts.data.NotAFeedException
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.data.search.PodcastIndex
@@ -16,7 +12,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch

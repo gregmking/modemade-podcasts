@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gregmking.modemade.design.api.AppBusyMark
@@ -54,20 +55,23 @@ import com.gregmking.modemade.podcasts.core.ui.highlight
 import com.gregmking.modemade.podcasts.core.ui.segmentShape
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 
+/** The search window leaves 8 dp under its field, so what comes first needs that much less. */
+internal val UnderField = (-8).dp
+
 /** The small colored label over a group of rows. */
 @Composable
-internal fun PlatformGroupLabel(text: String, modifier: Modifier = Modifier) = Text(
-    text, modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp).semantics { heading() }, MaterialTheme.colorScheme.primary,
+internal fun PlatformGroupLabel(text: String, modifier: Modifier = Modifier, top: Dp = 20.dp) = Text(
+    text, modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = top, bottom = 8.dp).semantics { heading() }, MaterialTheme.colorScheme.primary,
     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
 )
 
 @Composable
-internal fun PlatformRecentLabel(modifier: Modifier) = PlatformGroupLabel(stringResource(R.string.search_recent), modifier)
+internal fun PlatformRecentLabel(modifier: Modifier) = PlatformGroupLabel(stringResource(R.string.search_recent), modifier, UnderField + 20.dp)
 
 /** Either kind of result alone. With neither chosen, both are there. */
 @Composable
 internal fun PlatformSearchFilters(chosen: SearchScope?, onChoose: (SearchScope?) -> Unit) = Row(
-    Modifier.bleed(PageSide).horizontalScroll(rememberScrollState()).padding(PaddingValues(start = PageSide, end = PageSide, top = 12.dp, bottom = 16.dp)),
+    Modifier.bleed(PageSide).horizontalScroll(rememberScrollState()).padding(PaddingValues(start = PageSide, end = PageSide, top = UnderField + 12.dp, bottom = 16.dp)),
     Arrangement.spacedBy(8.dp),
 ) {
     for ((scope, label) in listOf(SearchScope.Shows to R.string.search_filter_shows, SearchScope.YourEpisodes to R.string.search_scope_episodes)) {
@@ -103,7 +107,7 @@ internal fun PlatformRecentRow(term: String, index: Int, count: Int, onSearch: (
     val c = MaterialTheme.colorScheme
     Surface(shape = segmentShape(index, count), color = c.listItem, modifier = modifier.fillMaxWidth().padding(bottom = if (index == count - 1) 0.dp else SegmentGap)) {
         Row(Modifier.clickable(onClick = onSearch).heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(AppIcons.History), contentDescription = null, modifier = Modifier.size(22.dp))
+            Icon(painterResource(AppIcons.History), contentDescription = null, modifier = Modifier.size(22.dp), tint = c.onSurfaceVariant)
             Text(term, Modifier.weight(1f).padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             IconButton(onRemove) {
                 Icon(painterResource(AppIcons.Close), stringResource(R.string.search_remove_recent, term), Modifier.size(20.dp), tint = c.onSurfaceVariant)
@@ -152,7 +156,7 @@ internal fun PlatformBestMatch(show: ShowRowParts, playing: Boolean, onPlay: () 
             val left = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp)
             val right = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (stacked) 1 else 2) {
-                CardButton(latest, if (playing) AppIcons.PauseFilled else AppIcons.PlayArrowFilled, 18, c.primary, c.onPrimary, if (stacked) RoundedCornerShape(24.dp) else left,
+                CardButton(latest, if (playing) AppIcons.PauseFilled else AppIcons.PlayArrowFilled, 24, c.primary, c.onPrimary, if (stacked) RoundedCornerShape(24.dp) else left,
                     show.busy, onPlay, Modifier.weight(1f))
                 CardButton(follow, if (show.followed) AppIcons.Check else AppIcons.Add, 20, c.listItem, c.onSurface, if (stacked) RoundedCornerShape(24.dp) else right,
                     show.busy, { show.onFollow(!show.followed) }, Modifier.weight(1f))

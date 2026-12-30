@@ -3,10 +3,8 @@ package com.gregmking.modemade.podcasts.feature.discover
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,9 +27,7 @@ import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.StatusKind
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
-import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.data.search.CategoryCount
 import com.gregmking.modemade.podcasts.data.search.PodcastCategory
 import com.gregmking.modemade.podcasts.data.search.PodcastTopic
@@ -109,16 +105,12 @@ private fun LinkedPage(title: String, contentPadding: PaddingValues, links: Disc
     var shown by rememberSaveable { mutableStateOf(restart?.toString()) }
     // Another subject starts at its first show, but coming back to the page doesn't.
     LaunchedEffect(restart) { if (shown != restart?.toString()) { shown = restart?.toString(); state.scrollToItem(0) } }
-    PlatformPage(
-        title, detail, large = true, onBack = links.back,
-        modifier = Modifier.padding(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction)),
-        actions = { AppIconButton(UiSymbol.Search, stringResource(R.string.search_hint), links.search, filled = true) },
-    ) {
-        LazyColumn(
-            Modifier.fillMaxSize(), state,
-            contentPadding = PaddingValues(start = PageSide, end = PageSide, bottom = contentPadding.calculateBottomPadding() + 24.dp), content = content,
-        )
-    }
+    PlatformListPage(
+        title, detail, state, links.back,
+        Modifier.padding(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction)),
+        bottom = contentPadding.calculateBottomPadding() + 24.dp,
+        actions = { AppIconButton(UiSymbol.Search, stringResource(R.string.search_hint), links.search) }, content = content,
+    )
 }
 
 private fun LazyListScope.rankedShows(section: Section<List<SearchResult>>, label: (@Composable () -> Unit)?, shows: FoundShows, place: ShowListPlace, ranked: Boolean, onRetry: () -> Unit) {

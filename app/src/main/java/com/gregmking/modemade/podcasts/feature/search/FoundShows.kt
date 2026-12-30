@@ -19,7 +19,6 @@ import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.network.FeedLogin
 import com.gregmking.modemade.podcasts.data.network.LoginRequired
 import com.gregmking.modemade.podcasts.data.search.ChartCovers
-import com.gregmking.modemade.podcasts.data.search.SearchResult
 import com.gregmking.modemade.podcasts.data.search.feedKey
 import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
 import dagger.hilt.android.lifecycle.HiltViewModel

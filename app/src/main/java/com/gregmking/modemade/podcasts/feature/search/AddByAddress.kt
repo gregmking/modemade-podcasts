@@ -1,20 +1,13 @@
 package com.gregmking.modemade.podcasts.feature.search
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.gregmking.modemade.design.api.AppListRow
-import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppTextField
-import com.gregmking.modemade.design.api.GroupPosition
-import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.podcasts.core.ui.TextButton

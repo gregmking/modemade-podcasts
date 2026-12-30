@@ -14,10 +14,7 @@
     <string name="clear_history_message">Episodes will stay marked as played</string>
     <string name="saved_empty_message">Save episodes to find them here later</string>
 
-    <string name="search_intro">Search by show name or host</string>
     <string name="search_not_configured">Search isn’t available. Paste a feed address to add a show.</string>
-    <string name="discovery_empty">No trending shows</string>
-    <string name="no_trends">No shows in this category</string>
 
     <string name="welcome_title">Welcome to Podcasts</string>
     <string name="welcome_message">Follow shows, pick up where you left off and read transcripts. No account needed.</string>

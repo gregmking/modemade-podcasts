@@ -31,10 +31,8 @@ import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.Freshness
+import com.gregmking.modemade.podcasts.core.ui.dayWords
 import com.gregmking.modemade.podcasts.core.ui.segmentShape
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** A row of a card: its place in the chart, the cover, the name, then who makes it and how fresh it is. */
 @Composable
@@ -80,7 +78,6 @@ private fun FollowToggle(show: ShowRowParts) {
 internal fun newestWords(newest: Freshness): String = when (newest) {
     Freshness.Today -> stringResource(R.string.short_today)
     Freshness.Yesterday -> stringResource(R.string.short_yesterday)
-    is Freshness.On -> newest.day.getDisplayName(TextStyle.FULL, Locale.getDefault())
-    is Freshness.Since -> DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMd")).format(newest.date)
+    is Freshness.On, is Freshness.Since -> dayWords(newest, "MMMd")
     is Freshness.Last -> stringResource(R.string.short_last, newest.year)
 }

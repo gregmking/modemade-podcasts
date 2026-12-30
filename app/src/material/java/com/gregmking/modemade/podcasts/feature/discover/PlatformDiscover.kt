@@ -8,6 +8,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.Dp
+import com.gregmking.modemade.podcasts.core.ui.PlatformPage
+import com.gregmking.modemade.podcasts.feature.search.UnderField
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,9 +96,27 @@ internal fun PlatformDiscoverPage(listState: LazyListState, content: LazyListSco
 ) {
     item(key = "title", contentType = "title") {
         // The first section follows closer than the others do.
-        Text(stringResource(R.string.discover), Modifier.tighter(8).padding(start = 8.dp, top = 20.dp, end = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.discover), Modifier.tighter(10).padding(start = 8.dp, top = UnderField + 20.dp, end = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
     }
     content()
+}
+
+/** A page that opened from Discover. Its name is large at the start of the list, and in the bar once that has scrolled away. */
+@Composable
+internal fun PlatformListPage(title: String, detail: String?, listState: LazyListState, onBack: () -> Unit, modifier: Modifier, bottom: Dp,
+    actions: @Composable RowScope.() -> Unit, content: LazyListScope.() -> Unit) {
+    val scrolled by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    PlatformPage(if (scrolled) title else "", null, large = false, onBack, modifier, actions) {
+        LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 720.dp), listState, contentPadding = PaddingValues(start = PageSide, end = PageSide, bottom = bottom)) {
+            item(key = "title", contentType = "title") {
+                Column(Modifier.padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 16.dp)) {
+                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                    detail?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium.copy(letterSpacing = 0.sp)) }
+                }
+            }
+            content()
+        }
+    }
 }
 
 /** Takes [less] dp less room at its end, so that what follows moves up. */
@@ -131,7 +156,7 @@ internal fun PlatformTopShows(list: List<SearchResult>, country: String, shows: 
     val pager = rememberPagerState { shown.size }
     val haptics = rememberHaptics()
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { haptics.tick() } }
-    BoxWithConstraints(Modifier.padding(top = 4.dp).bleed(PageSide).fillMaxWidth()) {
+    BoxWithConstraints(Modifier.padding(top = 8.dp).bleed(PageSide).fillMaxWidth()) {
         HorizontalPager(
             pager, Modifier.fillMaxWidth().height(Lead),
             // Room for the last one to come to the front as well.
@@ -152,7 +177,7 @@ internal fun PlatformTopShows(list: List<SearchResult>, country: String, shows: 
     }
     val front = pager.currentPage.coerceIn(shown.indices)
     val parts = showRowParts(shown[front], shows, ShowListPlace.Discover)
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().tighter(4).padding(start = 8.dp, top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         val c = MaterialTheme.colorScheme
         val type = MaterialTheme.typography
         Column(Modifier.weight(1f)) {
@@ -221,14 +246,14 @@ internal fun PlatformCategories(categories: List<CategoryCount>, links: Discover
 
 @Composable
 internal fun PlatformAllCategories(categories: List<CategoryCount>, onCategory: (PodcastCategory) -> Unit) =
-    CategoryTiles(categories.map { it.category }, onCategory, Modifier.padding(top = 8.dp))
+    CategoryTiles(categories.map { it.category }, onCategory, Modifier)
 
 @Composable
 private fun CategoryTiles(categories: List<PodcastCategory>, onCategory: (PodcastCategory) -> Unit, modifier: Modifier) {
     val scale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier) {
-        // As many as leave a name room beside the picture.
-        val columns = (maxWidth / (160.dp * scale.coerceAtLeast(1f))).toInt().coerceIn(1, 6)
+        // As many as leave the longest word room beside the picture.
+        val columns = ((maxWidth + 8.dp) / (74.dp + 92.dp * scale)).toInt().coerceIn(1, 6)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             categories.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -250,7 +275,7 @@ private fun CategoryTile(category: PodcastCategory, onClick: () -> Unit, modifie
             Box(Modifier.align(Alignment.TopEnd).offset(10.dp, (-8).dp).size(82.dp).background(ink.copy(alpha = 0.14f), look.shape)) {
                 Icon(painterResource(category.icon), contentDescription = null, modifier = Modifier.padding(start = 26.dp, top = 26.dp).size(30.dp))
             }
-            Text(stringResource(category.label), Modifier.align(Alignment.BottomStart).padding(start = 16.dp, top = 14.dp, end = 72.dp, bottom = 14.dp).widthIn(max = 200.dp),
+            Text(stringResource(category.label), Modifier.align(Alignment.BottomStart).padding(start = 16.dp, top = 14.dp, end = 50.dp, bottom = 14.dp).widthIn(max = 200.dp),
                 style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp))
         }
     }

@@ -50,10 +50,8 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
         device.wait(Until.hasObject(By.text(Pattern.compile("Find a show|Shows"))), 10_000)
-        if (tap(By.text("Find a show"), timeout = 0)) {
-            // The welcome opens search; leave it for the tabs.
-            device.wait(Until.findObject(By.focused(true)), 5_000)
-        }
+        // The welcome opens Discover; leave it for the tabs.
+        if (tap(By.text("Find a show"), timeout = 0)) device.wait(Until.hasObject(By.text("Discover")), 5_000)
         // Search, or Now Playing if an episode was playing, can cover the tabs.
         backToTabs()
         expect(device.hasObject(By.text("Shows"))) { "The tabs didn't open" }
@@ -61,8 +59,12 @@ class BaselineProfileGenerator {
 
     /** Adds a show by its feed address, follows it, and plays its newest episode. */
     private fun MacrobenchmarkScope.followAndPlay() {
-        // A field with these words, or an icon that goes by them, depending on the skin.
-        expect(tap(By.text("Search podcasts"), timeout = 2_000) || tap(By.desc("Search podcasts"))) { "Search didn't open" }
+        expect(tapSearch() && device.wait(Until.hasObject(By.text("Discover")), 5_000)) { "Discover didn't open" }
+        // Its charts need no key.
+        device.wait(Until.hasObject(By.text("Top shows")), 15_000)
+        settle()
+        flingList()
+        expect(tapSearch()) { "The search field isn't there" }
         expect(enterText(FEED)) { "The search field didn't take the address" }
         expect(tap(By.text("Add this feed"), timeout = 10_000)) { "The feed address wasn't offered" }
         // The show's page, once its feed is read.
@@ -74,6 +76,9 @@ class BaselineProfileGenerator {
         device.wait(Until.hasObject(By.desc("Pause")), 15_000)
         backToTabs()
     }
+
+    /** A field with these words, or an icon that goes by them, depending on the skin. */
+    private fun MacrobenchmarkScope.tapSearch() = tap(By.text("Search podcasts"), timeout = 2_000) || tap(By.desc("Search podcasts"))
 
     /** Fills the focused field, which is redrawn while search opens: find it again if so. */
     private fun MacrobenchmarkScope.enterText(text: String): Boolean {
@@ -141,11 +146,11 @@ class BaselineProfileGenerator {
     }
 
     /**
-     * Goes back until the tabs show: past the keyboard (where the device has one), search, a show
+     * Goes back until the tabs show: past the keyboard (where the device has one), search, Discover, a show
      * and Now Playing. One press at a time, so it never backs out of the app.
      */
     private fun MacrobenchmarkScope.backToTabs() {
-        repeat(4) {
+        repeat(6) {
             if (device.wait(Until.hasObject(By.pkg(PACKAGE).text("Shows")), 2_000)) return
             device.pressBack()
             device.waitForIdle()

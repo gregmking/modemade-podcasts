@@ -3,10 +3,14 @@ package com.gregmking.modemade.podcasts.feature.discover
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.unit.Dp
+import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +62,13 @@ internal fun PlatformDiscoverPage(listState: LazyListState, content: LazyListSco
         contentPadding = PaddingValues(start = PageSide, end = PageSide, bottom = LocalDockPadding.current + 16.dp), content = content)
 }
 
+/** A page that opened from Discover, under its name. */
+@Composable
+internal fun PlatformListPage(title: String, detail: String?, listState: LazyListState, onBack: () -> Unit, modifier: Modifier, bottom: Dp,
+    actions: @Composable RowScope.() -> Unit, content: LazyListScope.() -> Unit) = PlatformPage(title, detail, large = true, onBack, modifier, actions) {
+    LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = PageSide, end = PageSide, bottom = bottom), content = content)
+}
+
 @Composable
 internal fun PlatformSectionTitle(title: String) = NothingSection(title)
 
@@ -84,14 +96,21 @@ internal fun PlatformSuggestions(suggestions: Suggestions, shows: FoundShows) = 
     NothingSection(stringResource(R.string.because_you_follow, suggestions.because))
     val type = Modemade.tokens.typography
     val c = Modemade.tokens.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        suggestions.shows.take(3).forEach { show ->
-            val parts = showRowParts(show, shows, ShowListPlace.Discover)
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).clickable(enabled = !parts.busy, onClick = parts.onClick)) {
-                parts.cover(RoundedCornerShape(8.dp), Modifier.fillMaxWidth().aspectRatio(1f))
-                AppStyledText(parts.title, type.supporting, Modifier.padding(top = 8.dp), c.onPage, maxLines = 2)
-                parts.maker?.let { AppStyledText(it, type.caption, color = c.secondaryText, maxLines = 1) }
+    BoxWithConstraints {
+        // Three across a phone, two where the text is very large, and more of the same size on anything wider.
+        val scale = LocalDensity.current.fontScale
+        val across = ((maxWidth + 8.dp) / (124.dp * scale)).toInt().coerceAtLeast(if (scale < 1.5f) 3 else 2)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val shown = suggestions.shows.take(across)
+            shown.forEach { show ->
+                val parts = showRowParts(show, shows, ShowListPlace.Discover)
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).clickable(enabled = !parts.busy, onClick = parts.onClick).padding(bottom = 4.dp)) {
+                    parts.cover(RoundedCornerShape(8.dp), Modifier.fillMaxWidth().aspectRatio(1f))
+                    AppStyledText(parts.title, type.supporting, Modifier.padding(top = 8.dp), c.onPage, maxLines = 2)
+                    parts.maker?.let { AppStyledText(it, type.caption, color = c.secondaryText, maxLines = 1) }
+                }
             }
+            repeat(across - shown.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -123,10 +142,9 @@ private fun CategoryCard(item: CategoryCount, onClick: () -> Unit, modifier: Mod
     val type = Modemade.tokens.typography
     val c = Modemade.tokens.colors
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(c.row).clickable(role = Role.Button, onClick = onClick).heightIn(min = 112.dp).padding(16.dp),
-        Arrangement.spacedBy(12.dp)) {
+        Arrangement.SpaceBetween) {
         Icon(painterResource(item.category.icon), contentDescription = null, modifier = Modifier.size(26.dp), tint = c.onSurface)
-        Spacer(Modifier.weight(1f))
-        Column {
+        Column(Modifier.padding(top = 4.dp)) {
             AppStyledText(stringResource(item.category.label), type.rowTitle, color = c.onSurface)
             if (item.followed > 0) AppStyledText(stringResource(R.string.you_follow_count, item.followed), type.supporting, color = c.secondaryText)
         }

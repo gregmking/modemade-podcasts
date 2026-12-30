@@ -41,10 +41,8 @@ import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Freshness
+import com.gregmking.modemade.podcasts.core.ui.dayWords
 import com.gregmking.modemade.podcasts.core.ui.segmentShape
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** Cover, name, who makes it, and on a line of its own what it's about and how fresh it is. */
 @Composable
@@ -99,7 +97,7 @@ internal fun FollowToggle(show: ShowRowParts, modifier: Modifier = Modifier) {
 internal fun newestWords(newest: Freshness): String = when (newest) {
     Freshness.Today -> stringResource(R.string.newest_today)
     Freshness.Yesterday -> stringResource(R.string.newest_yesterday)
-    is Freshness.On, is Freshness.Since -> stringResource(R.string.newest_on, dayWords(newest))
+    is Freshness.On, is Freshness.Since -> stringResource(R.string.newest_on, dayWords(newest, "MMMMd"))
     is Freshness.Last -> stringResource(R.string.newest_last, newest.year)
 }
 
@@ -108,12 +106,6 @@ internal fun newestWords(newest: Freshness): String = when (newest) {
 private fun newestAlone(newest: Freshness): String = when (newest) {
     Freshness.Today -> stringResource(R.string.newest_today_alone)
     Freshness.Yesterday -> stringResource(R.string.newest_yesterday_alone)
-    is Freshness.On, is Freshness.Since -> stringResource(R.string.newest_on_alone, dayWords(newest))
+    is Freshness.On, is Freshness.Since -> stringResource(R.string.newest_on_alone, dayWords(newest, "MMMMd"))
     is Freshness.Last -> stringResource(R.string.newest_last_alone, newest.year)
-}
-
-private fun dayWords(day: Freshness): String = when (day) {
-    is Freshness.On -> day.day.getDisplayName(TextStyle.FULL, Locale.getDefault())
-    is Freshness.Since -> DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMMd")).format(day.date)
-    else -> ""
 }
