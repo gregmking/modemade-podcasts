@@ -6,6 +6,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppPageTop
 import com.gregmking.modemade.design.api.AppPanel
+import com.gregmking.modemade.design.api.AppSurface
+import com.gregmking.modemade.design.api.SurfaceTone
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.LocalPageTop
@@ -146,7 +148,10 @@ fun ShowScreen(
     vm: ShowViewModel = hiltViewModel<ShowViewModel, ShowViewModel.Factory>(key = "show-$showId") { it.create(showId) },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    CoverTheme(rememberCoverSeed(state?.show?.imageUrl)) { ShowPage(showId, state, contentPadding, onBack, onOpenEpisode, vm) }
+    // The page behind the rows takes the cover's colors too, not only what is on it.
+    CoverTheme(rememberCoverSeed(state?.show?.imageUrl)) {
+        AppSurface(Modifier.fillMaxSize(), SurfaceTone.Page) { ShowPage(showId, state, contentPadding, onBack, onOpenEpisode, vm) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
