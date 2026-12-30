@@ -73,15 +73,30 @@
                     android:orientation="horizontal"
                     android:visibility="invisible">
 
-                    <ImageView
-                        android:id="@+id/up_next_cover_1"
+                    <FrameLayout
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:layout_marginEnd="8dp"
-                        android:layout_marginStart="8dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:scaleType="fitCenter" />
+                        android:layout_marginStart="8dp">
+
+                        <ImageView
+                            android:id="@+id/up_next_placeholder_1"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/modemade_widget_cushion" />
+
+                        <ImageView
+                            android:id="@+id/up_next_cover_1"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -138,15 +153,30 @@
                     android:orientation="horizontal"
                     android:visibility="invisible">
 
-                    <ImageView
-                        android:id="@+id/up_next_cover_2"
+                    <FrameLayout
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:layout_marginEnd="8dp"
-                        android:layout_marginStart="8dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:scaleType="fitCenter" />
+                        android:layout_marginStart="8dp">
+
+                        <ImageView
+                            android:id="@+id/up_next_placeholder_2"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/modemade_widget_cushion" />
+
+                        <ImageView
+                            android:id="@+id/up_next_cover_2"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -203,15 +233,30 @@
                     android:orientation="horizontal"
                     android:visibility="invisible">
 
-                    <ImageView
-                        android:id="@+id/up_next_cover_3"
+                    <FrameLayout
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:layout_marginEnd="8dp"
-                        android:layout_marginStart="8dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:scaleType="fitCenter" />
+                        android:layout_marginStart="8dp">
+
+                        <ImageView
+                            android:id="@+id/up_next_placeholder_3"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/modemade_widget_cushion" />
+
+                        <ImageView
+                            android:id="@+id/up_next_cover_3"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"

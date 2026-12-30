@@ -38,6 +38,7 @@ class WidgetActionBoundaryTest {
         override var hasMedia: Boolean = false,
         override val hasSavedEpisode: Boolean = false,
         override val showPlay: Boolean = true,
+        override val current: Long? = 3L,
         private val restored: Boolean = false,
     ) : WidgetTransport {
         val events = mutableListOf<String>()
@@ -76,6 +77,10 @@ class WidgetActionBoundaryTest {
         val live = FakeTransport(hasMedia = true)
         executeWidgetAction(WidgetAction.PlayUpNext, 7L, live)
         assertEquals(listOf("playUpNext 7"), live.events)
+        // The last one played was finished, so putting the queue back already started at the one pressed.
+        val first = FakeTransport(restored = true, current = 7L)
+        executeWidgetAction(WidgetAction.PlayUpNext, 7L, first)
+        assertEquals(listOf("restore", "play"), first.events)
         // A press that doesn't say which.
         val nothing = FakeTransport(hasMedia = true)
         executeWidgetAction(WidgetAction.PlayUpNext, 0L, nothing)

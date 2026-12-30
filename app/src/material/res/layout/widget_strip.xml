@@ -13,6 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:baselineAligned="false"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingEnd="12dp"
@@ -24,14 +25,23 @@
             android:layout_height="match_parent">
 
             <ImageView
-                android:id="@+id/widget_art_placeholder"
+                android:id="@+id/widget_art_shape"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:adjustViewBounds="true"
-                android:background="@drawable/modemade_widget_quiet"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
-                android:padding="22dp"
+                android:maxWidth="72dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/modemade_widget_round" />
+
+            <ImageView
+                android:id="@+id/widget_art_placeholder"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
                 android:src="@drawable/ic_podcasts"
                 android:tint="@color/modemade_widget_icon" />
 
@@ -42,6 +52,7 @@
                 android:adjustViewBounds="true"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
+                android:maxWidth="72dp"
                 android:scaleType="fitCenter"
                 android:visibility="gone" />
         </FrameLayout>
@@ -88,46 +99,54 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/widget_play_pause"
-            android:layout_width="64dp"
+        <LinearLayout
+            android:layout_width="wrap_content"
             android:layout_height="64dp"
-            android:background="@drawable/modemade_widget_play"
-            android:contentDescription="@string/play"
-            android:padding="17dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_play_arrow_fill"
-            android:tint="@color/modemade_widget_play_fg" />
-
-        <FrameLayout
-            android:id="@+id/widget_forward_frame"
-            android:layout_width="50dp"
-            android:layout_height="64dp"
-            android:layout_marginStart="6dp">
+            android:baselineAligned="false"
+            android:layoutDirection="ltr"
+            android:orientation="horizontal">
 
             <ImageButton
-                android:id="@+id/widget_forward"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/modemade_widget_quiet"
-                android:contentDescription="@string/skip_forward_setting"
-                android:paddingVertical="18dp"
+                android:id="@+id/widget_play_pause"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/modemade_widget_play"
+                android:contentDescription="@string/play"
+                android:padding="17dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_skip_forward"
-                android:tint="@color/modemade_widget_icon" />
+                android:src="@drawable/ic_play_arrow_fill"
+                android:tint="@color/modemade_widget_play_fg" />
 
-            <TextView
-                android:id="@+id/widget_forward_seconds"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="1dp"
-                android:fontFamily="@font/modemade_widget_title"
-                android:importantForAccessibility="no"
-                android:includeFontPadding="false"
-                android:textColor="@color/modemade_widget_icon"
-                android:textSize="8dp"
-                android:textStyle="bold" />
-        </FrameLayout>
+            <FrameLayout
+                android:id="@+id/widget_forward_frame"
+                android:layout_width="50dp"
+                android:layout_height="64dp"
+                android:layout_marginStart="6dp">
+
+                <ImageButton
+                    android:id="@+id/widget_forward"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/modemade_widget_quiet"
+                    android:contentDescription="@string/skip_forward_setting"
+                    android:paddingVertical="18dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_skip_forward"
+                    android:tint="@color/modemade_widget_icon" />
+
+                <TextView
+                    android:id="@+id/widget_forward_seconds"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="@font/modemade_widget_title"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/modemade_widget_icon"
+                    android:textSize="8dp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

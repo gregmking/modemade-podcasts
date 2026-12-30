@@ -3,6 +3,7 @@ package com.gregmking.modemade.podcasts.playback.widget
 import android.app.Application
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.view.ContextThemeWrapper
 import android.os.SystemClock
 import android.view.View
@@ -73,6 +74,37 @@ class EarnestWidgetTest {
         }
     }
 
+    private fun View.placeIn(widget: View) = Rect(0, 0, width, height).also { (widget as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
+
+    /** Between its smallest and the next size up, a launcher stretches a size as it likes. */
+    private fun stretched(size: WidgetSize) = when (size) {
+        WidgetSize.Compact -> listOf(130f to 72f, 130f to 102f, 148f to 110f, 176f to 139f)
+        WidgetSize.Row -> listOf(230f to 72f, 230f to 102f, 270f to 139f)
+        WidgetSize.Strip, WidgetSize.Slim -> listOf(310f to 72f, 310f to 102f, 368f to 139f)
+        WidgetSize.Square, WidgetSize.Roomy -> listOf(size.minWidth to 200f, 176f to 176f, 229f to 140f)
+        else -> listOf(size.minWidth to size.minHeight + 60f)
+    } + (size.minWidth to size.minHeight)
+
+    private fun assertButtonsFit() {
+        for (size in WidgetSize.entries) for ((width, height) in stretched(size)) for (look in listOf(look(), null)) {
+            val view = EarnestWidget.layout(context, size, state, look).draw(width, height)
+            for (id in listOf(R.id.widget_play_pause, R.id.widget_pill, R.id.widget_back, R.id.widget_forward)) {
+                val button = view.findViewById<View>(id)?.takeIf { it.visibility == View.VISIBLE } ?: continue
+                val seen = button.placeIn(view)
+                val name = "${size.name} $width x $height ${context.resources.getResourceEntryName(id)} at $seen of ${view.width} x ${view.height}"
+                val whole = seen.width()
+                assertTrue("$name is cut", (button.parent as View).height >= button.height || button.parent.parent === view)
+                // The lowest are a little lower than the button is tall.
+                assertTrue(name, seen.intersect(0, 0, view.width, view.height) && seen.width() == whole && (height < 64f || seen.height() == button.height))
+                assertTrue(name, seen.width() >= 96 && seen.height() >= 96)
+            }
+        }
+    }
+
+    @Test fun `buttons stay on the widget however it's stretched`() = assertButtonsFit()
+    @Test @Config(fontScale = 2f) fun `and with the largest text`() = assertButtonsFit()
+    @Test @Config(qualifiers = "+ar-ldrtl") fun `and from right to left`() = assertButtonsFit()
+
     @Test fun `every size says whose episode it is and offers what it has room for`() {
         for (size in WidgetSize.entries) {
             val view = draw(size, state, look())
@@ -127,7 +159,7 @@ class EarnestWidgetTest {
     )
 
     private fun upNext(items: List<UpNextWidget.Item>, rooms: Int) =
-        UpNextWidget.layout(context, items, rooms) { null }.draw(UpNextWidget.MIN_WIDTH, UpNextWidget.HEADING + rooms * UpNextWidget.MIN_ROW)
+        UpNextWidget.layout(context, items, rooms) { null }.draw(UpNextWidget.MIN_WIDTH, UpNextWidget.minHeight(context, rooms))
 
     @Test fun `Up next names each episode, and each can be pressed in the smallest size`() {
         for (rooms in 1..3) {
@@ -141,6 +173,27 @@ class EarnestWidgetTest {
             }
             assertTrue(view.findViewById<View>(R.id.up_next_play_1).contentDescription.endsWith("Field Notes, 41 min"))
         }
+    }
+
+    private fun assertRowsFit() {
+        for (rooms in 1..3) {
+            val view = upNext(coming, rooms)
+            for (id in listOf(R.id.up_next_title_1, R.id.up_next_title_2, R.id.up_next_title_3).take(rooms) + listOf(R.id.up_next_about_1, R.id.up_next_show_1)) {
+                val words = view.findViewById<TextView>(id) ?: continue
+                val row = view.findViewById<View>(R.id.up_next_row_1)
+                assertTrue("$rooms: ${words.text} is cut", words.layout.height <= words.height && (words.parent as View).height <= row.height)
+            }
+        }
+    }
+
+    @Test fun `Up next has room for its words`() = assertRowsFit()
+    @Test @Config(fontScale = 2f) fun `Up next has room for the largest words`() = assertRowsFit()
+
+    @Test fun `an episode without artwork keeps its place`() {
+        val cover = createBitmap(96, 96)
+        val view = UpNextWidget.layout(context, coming, 3) { id -> cover.takeIf { id == 7L } }.draw(368f, 272f)
+        assertEquals(View.VISIBLE to View.GONE, view.findViewById<View>(R.id.up_next_cover_1).visibility to view.findViewById<View>(R.id.up_next_placeholder_1).visibility)
+        assertEquals(View.GONE to View.VISIBLE, view.findViewById<View>(R.id.up_next_cover_2).visibility to view.findViewById<View>(R.id.up_next_placeholder_2).visibility)
     }
 
     @Test fun `Up next says when there's nothing in it`() {

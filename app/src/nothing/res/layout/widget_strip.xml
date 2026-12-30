@@ -13,6 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:baselineAligned="false"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="4dp">
@@ -23,12 +24,11 @@
 
             <ImageView
                 android:id="@+id/widget_art_placeholder"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:adjustViewBounds="true"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
-                android:padding="27dp"
                 android:src="@drawable/ic_podcasts"
                 android:tint="@color/modemade_widget_icon" />
 
@@ -39,6 +39,7 @@
                 android:adjustViewBounds="true"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
+                android:maxWidth="80dp"
                 android:scaleType="fitCenter"
                 android:visibility="gone" />
 
@@ -49,6 +50,7 @@
                 android:adjustViewBounds="true"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
+                android:maxWidth="80dp"
                 android:scaleType="fitCenter"
                 android:visibility="gone" />
         </FrameLayout>

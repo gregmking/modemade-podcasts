@@ -130,6 +130,9 @@ class PodcastRepository @Inject constructor(
     /** New's unplayed episodes, for Play all. */
     suspend fun newQueue(): List<EpisodeWithShow> = episodesNow(episodes.unplayedNewIds(newSince()))
 
+    /** The episodes with [ids], as they change. In no particular order. */
+    fun episodes(ids: List<Long>): Flow<List<EpisodeWithShow>> = episodes.withShows(ids)
+
     suspend fun episodesNow(ids: List<Long>): List<EpisodeWithShow> {
         val byId = episodes.withShowNow(ids).associateBy { it.episode.id }
         return ids.mapNotNull(byId::get)

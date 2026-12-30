@@ -27,7 +27,6 @@ import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
@@ -62,7 +61,7 @@ class EarnestApplication : Application(), SingletonImageLoader.Factory, Configur
         audioCleanup.start()
         EarnestWidget.refreshPreview(this)
         // The player's service keeps the other one.
-        scope.launch(Dispatchers.IO) { UpNextWidget.items(settings, repository).collectLatest { UpNextWidget.updateAll(this@EarnestApplication, it, covers) } }
+        scope.launch(Dispatchers.IO) { UpNextWidget.keep(this@EarnestApplication, settings, repository, covers) }
         // Housekeeping that nothing on screen waits for: off the main thread, so the first frame
         // (or the playback service, when that's what started the process) isn't held up by
         // system calls, drawing the shortcut icons and starting WorkManager.

@@ -63,7 +63,7 @@ data class WidgetState(
     val durationMs: Long = 0L,
     val at: Long = 0L,
 ) {
-    /** Everything but the time, which moves on by itself. */
+    /** Everything but the time, which moves on while it plays. */
     fun still() = copy(positionMs = 0L, at = 0L)
 }
 
@@ -79,7 +79,10 @@ internal enum class WidgetSize(val layout: Int, val minWidth: Float, val minHeig
     Row(R.layout.widget_row, 230f, 56f, ring = 80),
 
     /** Four, with a skip and how far along it is. The size it starts at. */
-    Strip(R.layout.widget_strip, 310f, 56f, ring = 80, progress = 132),
+    Strip(R.layout.widget_strip, 310f, 72f, ring = 80, progress = 132),
+
+    /** The same, too low for the progress. */
+    Slim(R.layout.widget_strip, 310f, 56f, ring = 80),
 
     /** Mostly the cover, or the time left. */
     Square(R.layout.widget_square, 140f, 140f, progress = 96),
@@ -94,13 +97,16 @@ internal enum class WidgetSize(val layout: Int, val minWidth: Float, val minHeig
     Low(R.layout.widget_standard, 230f, 146f, ring = 80),
 
     /** Cover beside the controls. */
-    Wide(R.layout.widget_wide, 330f, 140f, progress = 176),
+    Wide(R.layout.widget_wide, 330f, 142f, progress = 176),
 
     /** The same, with a second line for the title. */
     Broad(R.layout.widget_wide, 330f, 164f, progress = 176),
 
     /** Cover above the controls. */
-    Tall(R.layout.widget_tall, 200f, 260f, progress = 328),
+    Tall(R.layout.widget_tall, 200f, 260f, progress = 256),
+
+    /** The same, wide. Without it a launcher takes [Broad] for four cells by three. */
+    Large(R.layout.widget_tall, 330f, 260f, progress = 328),
 }
 
 /**
@@ -244,7 +250,7 @@ class EarnestWidget : AppWidgetProvider() {
             val title = state.title ?: context.getString(R.string.widget_empty)
             val show = if (hasEpisode) state.show?.takeIf { it.isNotBlank() } else context.getString(R.string.launcher_name)
             text(R.id.widget_title, title)
-            if (size.layout == R.layout.widget_wide) setInt(R.id.widget_title, "setMaxLines", if (size == WidgetSize.Broad && context.resources.configuration.fontScale <= TWO_LINES_UP_TO) 2 else 1)
+            if (size.layout == R.layout.widget_wide) setInt(R.id.widget_title, "setMaxLines", if (size == WidgetSize.Broad && context.resources.configuration.fontScale <= ROOM_UP_TO) 2 else 1)
             text(R.id.widget_left, left ?: show)
             text(R.id.widget_about, listOfNotNull(show, left).joinToString())
             text(R.id.widget_show, show ?: title)
@@ -264,7 +270,7 @@ class EarnestWidget : AppWidgetProvider() {
                 setInt(R.id.widget_play_pause, "setBackgroundResource", shape)
                 setInt(R.id.widget_pill, "setBackgroundResource", shape)
                 // It takes the room of the skip while there's nothing to skip in.
-                if (size == WidgetSize.Strip) setViewLayoutWidth(R.id.widget_play_pause, if (hasEpisode) 64f else 72f, TypedValue.COMPLEX_UNIT_DIP)
+                if (size.layout == R.layout.widget_strip) setViewLayoutWidth(R.id.widget_play_pause, if (hasEpisode) 64f else 72f, TypedValue.COMPLEX_UNIT_DIP)
             }
             val icon = if (state.playing) R.drawable.ic_pause_fill else R.drawable.ic_play_arrow_fill
             val press = context.getString(if (state.playing) R.string.pause else R.string.play)
@@ -281,7 +287,7 @@ class EarnestWidget : AppWidgetProvider() {
             setOnClickPendingIntent(R.id.widget_pill, button(context, PLAY_PAUSE, 1))
             skip(context, R.id.widget_forward, R.id.widget_forward_seconds, FORWARD, 2, R.plurals.skip_forward, state.skipForward, hasEpisode)
             skip(context, R.id.widget_back, R.id.widget_back_seconds, BACK, 3, R.plurals.skip_back, state.skipBack, hasEpisode)
-            if (size == WidgetSize.Strip || size.layout == R.layout.widget_square) setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
+            if (size.layout == R.layout.widget_strip || size.layout == R.layout.widget_square) setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
         }
 
         private fun RemoteViews.cover(size: WidgetSize, look: WidgetLook?) {
@@ -289,7 +295,7 @@ class EarnestWidget : AppWidgetProvider() {
             for (id in intArrayOf(R.id.widget_art_placeholder, R.id.widget_art_shape)) setViewVisibility(id, if (look != null) View.GONE else View.VISIBLE)
             if (look != null) setImageViewBitmap(R.id.widget_art, when (size) {
                 WidgetSize.Square, WidgetSize.Roomy -> look.whole
-                WidgetSize.Wide, WidgetSize.Broad, WidgetSize.Tall -> look.large
+                WidgetSize.Wide, WidgetSize.Broad, WidgetSize.Tall, WidgetSize.Large -> look.large
                 else -> look.row
             })
         }
@@ -305,8 +311,8 @@ class EarnestWidget : AppWidgetProvider() {
             setViewVisibility(R.id.widget_ring, if (ringLight != null) View.VISIBLE else View.GONE)
             if (ringLight != null && ringDark != null) setPictures(R.id.widget_ring, ringLight, ringDark)
 
-            // A ring already says it.
-            val drawn = fraction >= 0f && size.progress > 0 && !(size == WidgetSize.Strip && ringLight != null)
+            // A ring already says it, and large text takes the room.
+            val drawn = fraction >= 0f && size.progress > 0 && !(size == WidgetSize.Strip && (ringLight != null || context.resources.configuration.fontScale > ROOM_UP_TO))
             setViewVisibility(R.id.widget_progress, if (drawn) View.VISIBLE else View.GONE)
             if (!drawn) return
             val height = if (size.layout == R.layout.widget_square) LINE_DP else SelectedSkin.widgetProgressHeight
@@ -314,8 +320,8 @@ class EarnestWidget : AppWidgetProvider() {
             setPictures(R.id.widget_progress, picture(dark = false), picture(dark = true))
         }
 
-        /** Larger text than this leaves no room for the progress under two lines. */
-        private const val TWO_LINES_UP_TO = 1.2f
+        /** Larger text than this leaves no room for the progress under two lines, or for a second line of the title. */
+        private const val ROOM_UP_TO = 1.2f
 
         /** The square one has only room for a line of dots under the minutes. */
         private const val LINE_DP = 8
@@ -391,6 +397,7 @@ class EarnestWidgetActionReceiver : BroadcastReceiver() {
             executeWidgetAction(action, episodeId, object : WidgetTransport {
                 override val hasMedia get() = controller.mediaItemCount > 0
                 override val hasSavedEpisode get() = EarnestWidget.hasSavedEpisode(context)
+                override val current get() = controller.currentMediaItem?.episodeId
                 override val showPlay get() = Util.shouldShowPlayButton(controller)
                 private suspend fun command(name: String) {
                     controller.sendCustomCommand(SessionCommand(name, Bundle.EMPTY), Bundle.EMPTY).await()
@@ -423,6 +430,8 @@ internal enum class WidgetAction(val broadcast: String) {
 internal interface WidgetTransport {
     val hasMedia: Boolean
     val hasSavedEpisode: Boolean
+    /** The episode in the player. */
+    val current: Long?
     val showPlay: Boolean
     suspend fun restore()
     suspend fun playNew()
@@ -441,7 +450,12 @@ internal suspend fun executeWidgetAction(action: WidgetAction, episodeId: Long, 
     when (action) {
         WidgetAction.Back -> transport.back()
         WidgetAction.Forward -> transport.forward()
-        WidgetAction.PlayUpNext -> if (episodeId > 0L) transport.playUpNext(episodeId)
+        WidgetAction.PlayUpNext -> when {
+            episodeId <= 0L -> Unit
+            // Putting the queue back starts at the first episode not played yet, which can be this one.
+            episodeId == transport.current -> transport.play()
+            else -> transport.playUpNext(episodeId)
+        }
         WidgetAction.PlayPause -> when {
             !transport.hasSavedEpisode && !transport.hasMedia -> transport.playNew()
             transport.showPlay -> transport.play()

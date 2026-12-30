@@ -427,7 +427,7 @@ class PlaybackService : MediaLibraryService() {
     private var following: Job? = null
     private var widgetChapters: List<ChapterEntity> = emptyList()
 
-    /** Moves the widget's time and progress along while there's one to see. Its clock runs by itself. */
+    /** Moves the widget's time and progress along while there's one to see. */
     private fun keepWidgetTime(playing: Boolean) {
         widgetTime?.cancel()
         widgetTime = if (!playing) null else scope.launch {
