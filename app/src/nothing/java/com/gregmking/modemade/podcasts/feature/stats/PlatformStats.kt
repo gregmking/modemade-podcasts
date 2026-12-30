@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.stats
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import com.gregmking.modemade.design.api.EmptyScene
+import com.gregmking.modemade.design.api.AppLoading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +17,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
@@ -40,7 +43,6 @@ import com.gregmking.modemade.design.nothing.NothingSection
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.ui.FillArtwork
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.runningTime
@@ -76,7 +78,13 @@ internal fun LazyListScope.platformStats(period: StatsPeriod, summary: Listening
         }
     }
     when {
-        summary == null -> item(key = "loading") { Column(Side.fillMaxWidth().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) { LoadingIndicator() } }
+        summary == null -> item(key = "loading") {
+            Box(Side.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                // At least this high, and higher where the words need it.
+                Spacer(Modifier.fillParentMaxHeight(0.6f))
+                AppLoading(stringResource(R.string.loading_listening), Modifier.padding(vertical = 24.dp), scene = EmptyScene.Shows)
+            }
+        }
         summary.isEmpty -> item(key = "empty") { AppStatus(StatusKind.Empty, stringResource(R.string.stats_empty), Side.padding(top = 32.dp)) }
         else -> figures(summary, newShows = period != StatsPeriod.AllTime, onOpenShow)
     }

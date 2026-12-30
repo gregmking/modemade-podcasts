@@ -159,28 +159,29 @@ fun SettingsScreen(
             SettingRow(
                 icon = AppIcons.Save, title = stringResource(R.string.back_up),
                 subtitle = stringResource(if (files.running == Transfer.BackUp) R.string.backing_up else R.string.back_up_summary),
-                index = 0, count = 4, onClick = files.backUp.takeIf { idle }, tone = SettingTone.Cool,
+                index = 0, count = 4, onClick = files.backUp.takeIf { idle }, tone = SettingTone.Cool, busy = files.running == Transfer.BackUp,
             )
         }
         item {
             SettingRow(
                 icon = AppIcons.Restore, title = stringResource(R.string.restore),
                 subtitle = stringResource(if (files.running == Transfer.Restore) R.string.restoring else R.string.restore_summary),
-                index = 1, count = 4, onClick = files.restore.takeIf { idle }, tone = SettingTone.Cool,
+                index = 1, count = 4, onClick = files.restore.takeIf { idle }, tone = SettingTone.Cool, busy = files.running == Transfer.Restore,
             )
         }
         item {
             SettingRow(
                 icon = AppIcons.UploadFile, title = stringResource(R.string.import_opml),
-                subtitle = stringResource(if (files.running == Transfer.ImportOpml) R.string.opml_importing else R.string.import_opml_summary),
+                subtitle = if (files.running == Transfer.ImportOpml) importingLabel(files.progress) else stringResource(R.string.import_opml_summary),
                 index = 2, count = 4, onClick = files.importOpml.takeIf { idle }, tone = SettingTone.Cool,
+                busy = files.running == Transfer.ImportOpml, progress = files.progress?.let { { it.fraction } },
             )
         }
         item {
             SettingRow(
                 icon = AppIcons.Download, title = stringResource(R.string.export_opml),
-                subtitle = stringResource(R.string.export_opml_summary), index = 3, count = 4, onClick = files.exportOpml.takeIf { idle },
-                tone = SettingTone.Cool,
+                subtitle = stringResource(if (files.running == Transfer.ExportOpml) R.string.opml_exporting else R.string.export_opml_summary), index = 3, count = 4, onClick = files.exportOpml.takeIf { idle },
+                tone = SettingTone.Cool, busy = files.running == Transfer.ExportOpml,
             )
         }
 

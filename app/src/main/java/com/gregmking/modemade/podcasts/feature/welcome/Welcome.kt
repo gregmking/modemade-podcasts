@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.welcome
 
+import com.gregmking.modemade.podcasts.feature.settings.importingLabel
+import androidx.compose.material3.LocalContentColor
+import com.gregmking.modemade.podcasts.data.backup.TransferProgress
+import com.gregmking.modemade.design.api.AppBusyMark
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.TextRole
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,7 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
 import androidx.compose.material3.Icon
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -74,6 +77,7 @@ fun WelcomeScreen(
     onImport: () -> Unit,
     /** Says why an import didn't work. The app's own messages are underneath. */
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    progress: TransferProgress? = null,
 ) {
     val haptics = rememberHaptics()
     Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize()) {
@@ -114,10 +118,10 @@ fun WelcomeScreen(
                     enabled = !importing,
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
                 ) {
-                    if (importing) LoadingIndicator(Modifier.size(24.dp))
+                    if (importing) AppBusyMark(progress = progress?.let { { it.fraction } }, size = 22.dp, color = LocalContentColor.current)
                     else Icon(painterResource(AppIcons.UploadFile), contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (importing) R.string.opml_importing else R.string.welcome_import), style = MaterialTheme.typography.titleMedium)
+                    Text(if (importing) importingLabel(progress) else stringResource(R.string.welcome_import), style = MaterialTheme.typography.titleMedium)
                 }
                 Text(
                     stringResource(R.string.welcome_import_summary),

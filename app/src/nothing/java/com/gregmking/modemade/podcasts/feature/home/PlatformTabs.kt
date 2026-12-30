@@ -62,7 +62,7 @@ internal fun PlatformTabHead(head: TabHead, lead: (@Composable () -> Unit)?) {
                 SkinGlyph(action.icon, modifier = Modifier.size(22.dp))
             }
         }
-        if (listed) NothingListHead(head.count, head.total ?: menu?.line, menu?.label, if (menu == null) null else ({ open = true }))
+        if (listed) NothingListHead(head.count, head.total ?: menu?.line, menu?.label, onMenu = if (menu == null) null else ({ open = true }))
         if (menu != null) GroupedMenu(open, { open = false }, menu.groups)
     }
 }

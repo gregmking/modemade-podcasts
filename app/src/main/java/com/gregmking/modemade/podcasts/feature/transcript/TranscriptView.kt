@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.design.api.EmptyScene
+import com.gregmking.modemade.design.api.AppLoading
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -46,7 +48,6 @@ import com.gregmking.modemade.podcasts.core.ui.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -425,7 +426,7 @@ private fun Message(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (loading) {
-            LoadingIndicator()
+            AppLoading(stringResource(R.string.loading_transcript), scene = EmptyScene.Shows)
             return@Column
         }
         Icon(

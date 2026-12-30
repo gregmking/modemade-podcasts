@@ -2,6 +2,9 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import androidx.compose.foundation.layout.Spacer
+import com.gregmking.modemade.design.api.EmptyScene
+import com.gregmking.modemade.design.api.AppLoading
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,7 +65,6 @@ import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import com.gregmking.modemade.podcasts.core.ui.OptionButtons
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
@@ -98,7 +100,11 @@ internal fun LazyListScope.platformStats(period: StatsPeriod, summary: Listening
     val s = summary
     if (s == null) {
         item(key = "loading") {
-            Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                // At least this high, and higher where the words need it.
+                Spacer(Modifier.fillParentMaxHeight(0.6f))
+                AppLoading(stringResource(R.string.loading_listening), Modifier.padding(vertical = 24.dp), scene = EmptyScene.Shows)
+            }
         }
         return
     }

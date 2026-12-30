@@ -1,11 +1,11 @@
 package com.gregmking.modemade.podcasts.core.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.res.stringResource
+import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.design.api.AppBusyMark
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,12 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -71,7 +67,6 @@ import androidx.compose.material3.FilledTonalIconButton as M3FilledTonalIconButt
 import androidx.compose.material3.FilterChip as M3FilterChip
 import androidx.compose.material3.IconButton as M3IconButton
 import androidx.compose.material3.IconToggleButton as M3IconToggleButton
-import androidx.compose.material3.LoadingIndicator as M3LoadingIndicator
 import androidx.compose.material3.TextButton as M3TextButton
 
 /*
@@ -200,14 +195,20 @@ fun FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadingIndicator(modifier: Modifier = Modifier, color: Color = LoadingIndicatorDefaults.indicatorColor) {
-    val c = Modemade.tokens.colors
-    val ink = if (color == c.accent) c.onPage else color
-    val turn by rememberInfiniteTransition(label = "loading").animateFloat(0f, 360f, infiniteRepeatable(tween(1_100, easing = LinearEasing)), label = "turn")
-    Canvas(modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp).size(36.dp).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
-        val stroke = Stroke(size.minDimension * 0.07f, cap = StrokeCap.Round)
-        val inset = stroke.width / 2
-        val box = Size(size.width - stroke.width, size.height - stroke.width)
-        drawArc(ink.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), box, style = stroke)
-        drawArc(ink, turn - 90f, 80f, false, Offset(inset, inset), box, style = stroke)
+    // Dots like everything else that loads here. The words beside it, if any, say what for.
+    val ink = if (color == Modemade.tokens.colors.accent) Color.Unspecified else color
+    Box(modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }, contentAlignment = Alignment.Center) { AppBusyMark(size = 24.dp, color = ink) }
+}
+
+/** What comes down when a list is pulled: dots that light as far as it's pulled, and then go round. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) = Box(modifier) {
+    PullToRefreshDefaults.IndicatorBox(state, refreshing, containerColor = Modemade.tokens.colors.raised, elevation = 0.dp) {
+        AppBusyMark(label = if (refreshing) stringResource(R.string.refreshing) else null, progress = if (refreshing) null else ({ state.distanceFraction }), size = 22.dp, color = Modemade.tokens.colors.onRaised)
     }
 }
+
+/** How far a download is. Dots leave no room for a cross, so the button only says that it stops it. */
+@Composable
+fun DownloadMark(progress: Float, cancel: String) = AppBusyMark(label = cancel, progress = if (progress > 0f) ({ progress }) else null)
