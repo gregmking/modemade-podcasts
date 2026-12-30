@@ -22,6 +22,7 @@ The Material and Nothing-inspired debug apps coexist with each other and Earnest
 3. Download an episode, continue after interrupted network, play offline, remove the download and verify storage lifecycle. Check notifications and concurrent download/transcription work.
 4. Test publisher transcript/chapters, downloaded on-device speech model integrity and transcription, optional AICore availability, and long transcript/large-text control layouts.
 5. Try video/HLS and PiP, Cast when compatible hardware is available, Android Auto, and widget playback. Verify return from background/landscape, audio focus interruption and media route changes.
+   - Widgets: resize through every size, light and dark. The skip buttons show the seconds from Settings, and chapters show in Nothing's strip. Up next follows changes to the queue, and still plays the episode you tap after the app was closed.
 6. Check export/import of a synthetic backup and OPML with no credentials. Restore is explicit, not a migration from installed Earnest.
 7. Compare both skins: light/dark, font scale 2, RTL pseudo-locale, narrow phone and landscape/tablet, keyboard, TalkBack and 48dp controls. Check all actual screen routes and error/empty states, not merely fixture screenshots.
 

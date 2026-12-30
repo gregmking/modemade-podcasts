@@ -248,6 +248,10 @@
     <string name="tab_in_progress">In progress</string>
     <string name="widget_description">See what’s playing and control it from your home screen</string>
     <string name="widget_empty">Play new episodes</string>
+    <!-- Under a large number, in capitals. -->
+    <string name="widget_minutes_unit">min</string>
+    <string name="up_next_description">See what plays next and start any of it</string>
+    <string name="up_next_play">Play <xliff:g id="episode" example="The lighthouse keepers">%1$s</xliff:g></string>
     <string name="search_scope_episodes">Your episodes</string>
     <string name="search_no_episodes">No episodes match “<xliff:g id="query" example="history">%1$s</xliff:g>”</string>
     <string name="search_add_by_address">Add a show by address</string>

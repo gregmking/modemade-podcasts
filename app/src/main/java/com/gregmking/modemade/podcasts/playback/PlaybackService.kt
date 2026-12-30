@@ -427,7 +427,7 @@ class PlaybackService : MediaLibraryService() {
     private var following: Job? = null
     private var widgetChapters: List<ChapterEntity> = emptyList()
 
-    /** Moves the widget's time and progress along while there's one to see. Its clock runs by itself. */
+    /** Moves the widget's time and progress along while there's one to see. */
     private fun keepWidgetTime(playing: Boolean) {
         widgetTime?.cancel()
         widgetTime = if (!playing) null else scope.launch {
@@ -438,7 +438,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** The playing episode's chapters, for the widget to say which one it's in. */
+    /** The playing episode's chapters, for the widget to mark where they start. */
     private fun followChapters(id: Long?) {
         following?.cancel()
         widgetChapters = emptyList()
@@ -449,6 +449,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun updateWidget(moved: Boolean = false) {
         val meta = player.currentMediaItem?.mediaMetadata
+        val duration = if (meta == null) 0L else player.duration.takeIf { it > 0L } ?: meta.durationMs ?: 0L
         val state = WidgetState(
             title = meta?.title?.toString(),
             show = meta?.artist?.toString(),
@@ -456,9 +457,9 @@ class PlaybackService : MediaLibraryService() {
             playing = meta != null && !Util.shouldShowPlayButton(player),
             skipBack = (skipBackMs / 1_000).toInt(),
             skipForward = (skipForwardMs / 1_000).toInt(),
-            chapter = widgetChapters.lastOrNull { it.startMs <= player.currentPosition }?.title,
             positionMs = if (meta == null) 0L else player.currentPosition.coerceAtLeast(0L),
-            durationMs = if (meta == null) 0L else player.duration.takeIf { it > 0L } ?: meta.durationMs ?: 0L,
+            durationMs = duration,
+            chapters = if (duration == 0L) emptyList() else widgetChapters.map { it.startMs.toFloat() / duration }.filter { it in 0f..1f },
             at = SystemClock.elapsedRealtime(),
         )
         if (!moved && state.still() == widget?.still()) return

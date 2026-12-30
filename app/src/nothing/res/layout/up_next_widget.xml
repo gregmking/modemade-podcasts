@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A home screen widget is RemoteViews, where only android:tint works; AppCompat's app:tint lint (via ML Kit) doesn't apply. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/modemade_widget_card"
+    android:clipToOutline="true"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="10dp"
+        android:paddingTop="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingEnd="10dp"
+            android:paddingStart="20dp">
+
+            <TextView
+                android:id="@+id/up_next_heading"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/modemade_widget_headline"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/up_next"
+                android:textColor="@color/modemade_widget_title"
+                android:textSize="22sp" />
+
+            <ImageButton
+                android:id="@+id/up_next_play"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/modemade_widget_play_small"
+                android:contentDescription="@string/play"
+                android:padding="14dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_play_arrow_fill"
+                android:tint="@color/modemade_widget_play_fg" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:id="@+id/up_next_line_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/modemade_widget_skip_bg"
+                    android:visibility="invisible" />
+
+                <FrameLayout
+                    android:id="@+id/up_next_row_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:visibility="invisible">
+
+                    <LinearLayout
+                        android:id="@+id/up_next_play_1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
+                            android:layout_marginEnd="12dp"
+                            android:layout_marginStart="6dp">
+
+                            <ImageView
+                                android:id="@+id/up_next_placeholder_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/modemade_widget_round" />
+
+                            <ImageView
+                                android:id="@+id/up_next_cover_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/up_next_title_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/modemade_widget_title"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:textColor="@color/modemade_widget_title"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/up_next_show_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/modemade_widget_text"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:textColor="@color/modemade_widget_subtitle"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/up_next_minutes_1"
+                            android:layout_width="wrap_content"
+                            android:layout_height="21dp"
+                            android:layout_marginEnd="7dp"
+                            android:fontFamily="@font/modemade_widget_number"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/modemade_widget_title"
+                            android:textSize="21dp" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/up_next_line_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/modemade_widget_skip_bg"
+                    android:visibility="invisible" />
+
+                <FrameLayout
+                    android:id="@+id/up_next_row_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:visibility="invisible">
+
+                    <LinearLayout
+                        android:id="@+id/up_next_play_2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
+                            android:layout_marginEnd="12dp"
+                            android:layout_marginStart="6dp">
+
+                            <ImageView
+                                android:id="@+id/up_next_placeholder_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/modemade_widget_round" />
+
+                            <ImageView
+                                android:id="@+id/up_next_cover_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/up_next_title_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/modemade_widget_title"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:textColor="@color/modemade_widget_title"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/up_next_show_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/modemade_widget_text"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:textColor="@color/modemade_widget_subtitle"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/up_next_minutes_2"
+                            android:layout_width="wrap_content"
+                            android:layout_height="21dp"
+                            android:layout_marginEnd="7dp"
+                            android:fontFamily="@font/modemade_widget_number"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/modemade_widget_title"
+                            android:textSize="21dp" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/up_next_line_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/modemade_widget_skip_bg"
+                    android:visibility="invisible" />
+
+                <FrameLayout
+                    android:id="@+id/up_next_row_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:visibility="invisible">
+
+                    <LinearLayout
+                        android:id="@+id/up_next_play_3"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
+                            android:layout_marginEnd="12dp"
+                            android:layout_marginStart="6dp">
+
+                            <ImageView
+                                android:id="@+id/up_next_placeholder_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/modemade_widget_round" />
+
+                            <ImageView
+                                android:id="@+id/up_next_cover_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/up_next_title_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/modemade_widget_title"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:textColor="@color/modemade_widget_title"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/up_next_show_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/modemade_widget_text"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:textColor="@color/modemade_widget_subtitle"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/up_next_minutes_3"
+                            android:layout_width="wrap_content"
+                            android:layout_height="21dp"
+                            android:layout_marginEnd="7dp"
+                            android:fontFamily="@font/modemade_widget_number"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/modemade_widget_title"
+                            android:textSize="21dp" />
+                    </LinearLayout>
+                </FrameLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/up_next_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="10dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/modemade_widget_text"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:text="@string/nothing_up_next"
+                android:textColor="@color/modemade_widget_subtitle"
+                android:textSize="15sp" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

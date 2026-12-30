@@ -1,15 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- In the widget layouts of some skins only. -->
-    <item name="widget_time" type="id" />
     <item name="widget_minutes" type="id" />
+    <item name="widget_minutes_unit" type="id" />
     <item name="widget_minutes_row" type="id" />
-    <item name="widget_progress" type="id" />
     <item name="widget_hint" type="id" />
-    <item name="widget_now" type="id" />
     <item name="widget_show" type="id" />
     <item name="widget_left" type="id" />
+    <item name="widget_about" type="id" />
     <item name="widget_pill" type="id" />
     <item name="widget_pill_icon" type="id" />
     <item name="widget_pill_text" type="id" />
+    <item name="widget_art_shape" type="id" />
+    <item name="widget_ring" type="id" />
+    <item name="widget_progress" type="id" />
+    <item name="up_next_about_1" type="id" />
+    <item name="up_next_about_2" type="id" />
+    <item name="up_next_about_3" type="id" />
+    <item name="up_next_show_1" type="id" />
+    <item name="up_next_show_2" type="id" />
+    <item name="up_next_show_3" type="id" />
+    <item name="up_next_minutes_1" type="id" />
+    <item name="up_next_minutes_2" type="id" />
+    <item name="up_next_minutes_3" type="id" />
+    <item name="up_next_line_1" type="id" />
+    <item name="up_next_line_2" type="id" />
+    <item name="up_next_line_3" type="id" />
 </resources>
