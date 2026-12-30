@@ -18,11 +18,11 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.design.api.Modemade
 
-/** The skin's own theme, and wallpaper colors when you ask for them. */
+/** The skin's own theme and colors. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun SkinTheme(mode: ThemeMode, dark: Boolean, wallpaperColors: Boolean, content: @Composable () -> Unit) =
-    ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name), dynamicColor = wallpaperColors) { SkinCompatibilityTheme(content) }
+internal fun SkinTheme(mode: ThemeMode, dark: Boolean, content: @Composable () -> Unit) =
+    ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name)) { SkinCompatibilityTheme(content) }
 
 /**
  * Token bridge for specialized existing controls that still need Material composition locals

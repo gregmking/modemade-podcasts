@@ -11,10 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 /** Wallpaper colors (always available on our minSdk 33), Google Sans Flex, and Material 3 Expressive's springs. */
-@Suppress("UNUSED_PARAMETER")
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SkinTheme(mode: ThemeMode, dark: Boolean, wallpaperColors: Boolean, content: @Composable () -> Unit) {
+internal fun SkinTheme(mode: ThemeMode, dark: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val colors = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     ModemadeTheme(SelectedSkin, SharedThemeMode.valueOf(mode.name)) {

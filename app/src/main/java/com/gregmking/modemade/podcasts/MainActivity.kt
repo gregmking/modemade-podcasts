@@ -94,9 +94,7 @@ class MainActivity : ComponentActivity() {
         // The first frame waits (behind the system splash screen) until the saved theme is read,
         // a few milliseconds, so it's already in the right theme, without blocking the main thread.
         var initialTheme by mutableStateOf<ThemeMode?>(null)
-        var initialWallpaperColors by mutableStateOf(false)
         lifecycleScope.launch {
-            initialWallpaperColors = settings.nothingWallpaperColors.first()
             initialTheme = settings.themeMode.first()
         }
         val content = findViewById<View>(android.R.id.content)
@@ -111,8 +109,7 @@ class MainActivity : ComponentActivity() {
             val first = initialTheme
             if (first != null) {
                 val theme by settings.themeMode.collectAsStateWithLifecycle(first)
-                val wallpaperColors by settings.nothingWallpaperColors.collectAsStateWithLifecycle(initialWallpaperColors)
-                PodcastsTheme(theme, wallpaperColors) {
+                PodcastsTheme(theme) {
                     FoldAwareWindow {
                         AppShell(
                             openNowPlaying = openNowPlaying,

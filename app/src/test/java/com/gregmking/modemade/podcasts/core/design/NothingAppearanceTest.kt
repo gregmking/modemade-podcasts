@@ -102,21 +102,20 @@ class NothingAppearanceTest {
         rule.onNodeWithText("Removed").assertDoesNotExist()
     }
 
-    @Test fun snackbarActionContrastsOnInverseSurfaceWithEitherAccent() {
+    @Test fun snackbarActionContrastsOnInverseSurfaceInBothThemes() {
         assumeTrue(BuildConfig.FLAVOR == "nothing")
         var mode by mutableStateOf(ThemeMode.Light)
-        var wallpaper by mutableStateOf(false)
         var ratio = 0.0
         rule.setContent {
-            PodcastsTheme(mode, nothingWallpaperColors = wallpaper) {
+            PodcastsTheme(mode) {
                 ratio = ColorUtils.calculateContrast(
                     SnackbarDefaults.actionContentColor.toArgb(), SnackbarDefaults.color.toArgb(),
                 )
             }
         }
-        for (theme in listOf(ThemeMode.Light, ThemeMode.Dark)) for (useWallpaper in listOf(false, true)) {
-            rule.runOnIdle { mode = theme; wallpaper = useWallpaper }
-            rule.runOnIdle { assertTrue("$theme wallpaper=$useWallpaper contrast=$ratio", ratio >= 4.5) }
+        for (theme in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+            rule.runOnIdle { mode = theme }
+            rule.runOnIdle { assertTrue("$theme contrast=$ratio", ratio >= 4.5) }
         }
     }
 

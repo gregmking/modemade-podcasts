@@ -42,19 +42,11 @@ class SettingsSnapshotTest {
         before.setKeepPlaying(true)
         assertEquals(true, before.snapshot.filterNotNull().first { it.keepPlaying }.keepPlaying)
     }
-    @Test fun `wallpaper colors are backed up as an explicit typed appearance choice`() = runBlocking {
+    @Test fun `a backup with the removed wallpaper colors choice still restores the rest`() = runBlocking {
         val repo = SettingsRepository(store, scope)
-        assertEquals(false, repo.nothingWallpaperColors.first())
-        repo.setNothingWallpaperColors(true)
-        val backup = repo.choices()
-        assertEquals(true, backup["nothing_wallpaper_colors"])
-        repo.setNothingWallpaperColors(false)
-        repo.restoreChoices(backup)
-        assertEquals(true, repo.nothingWallpaperColors.first())
-        repo.restoreChoices(mapOf("nothing_wallpaper_colors" to "false"))
-        assertEquals(true, repo.nothingWallpaperColors.first())
-        repo.restoreChoices(mapOf("nothing_wallpaper_colors" to false))
-        assertEquals(false, repo.nothingWallpaperColors.first())
+        repo.restoreChoices(mapOf("nothing_wallpaper_colors" to true, "theme" to "Dark"))
+        assertEquals(ThemeMode.Dark, repo.themeMode.first())
+        assertEquals(false, "nothing_wallpaper_colors" in repo.choices())
     }
     @Test fun `conditional claim checks and retires the exact restore snapshot atomically`() = runBlocking {
         val repo = SettingsRepository(store, scope)

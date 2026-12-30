@@ -2,7 +2,6 @@ package com.gregmking.modemade.podcasts.feature.settings
 
 import com.gregmking.modemade.podcasts.core.design.SelectedSkin
 import com.gregmking.modemade.design.api.AppListRow
-import com.gregmking.modemade.podcasts.core.design.OFFERS_WALLPAPER_COLORS
 import com.gregmking.modemade.podcasts.core.design.SkinLibraries
 import com.gregmking.modemade.podcasts.core.ui.OptionButtons
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
@@ -17,10 +16,8 @@ import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.design.api.AppIconMark
 import com.gregmking.modemade.design.api.AppSection
 import com.gregmking.modemade.design.api.AppSettingBadge
-import com.gregmking.modemade.design.api.AppSettingIcon
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppThemePreview
-import com.gregmking.modemade.design.api.AppToggle
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.decisions
@@ -28,9 +25,6 @@ import com.gregmking.modemade.design.api.SettingTone
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.ThemeMode as UiThemeMode
-import com.gregmking.modemade.design.api.UiSymbol
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
 import com.gregmking.modemade.podcasts.core.design.skinLicenseText
 import android.net.Uri
@@ -238,8 +232,7 @@ fun SettingsScreen(
 
         group(R.string.settings_appearance)
         item {
-            val rowCount = if (OFFERS_WALLPAPER_COLORS) 2 else 1
-            AppContentRow(GroupPosition(0, rowCount)) {
+            AppContentRow(GroupPosition(0, 1)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Modemade.tokens.spacing.iconGap)) {
                         AppSettingBadge(SettingTone.Accent) { Icon(painterResource(AppIcons.Contrast), contentDescription = null) }
@@ -256,18 +249,6 @@ fun SettingsScreen(
                     )
                 }
             }
-        }
-
-        if (OFFERS_WALLPAPER_COLORS) item {
-            Spacer(Modifier.height(SegmentGap))
-            AppToggle(
-                label = stringResource(R.string.wallpaper_accent),
-                checked = s.nothingWallpaperColors,
-                onCheckedChange = vm::setNothingWallpaperColors,
-                detail = stringResource(R.string.wallpaper_accent_summary),
-                groupPosition = GroupPosition(1, 2),
-                leading = { AppSettingIcon(UiSymbol.Palette, SettingTone.Accent) },
-            )
         }
 
         group(R.string.settings_about)
