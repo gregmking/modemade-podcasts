@@ -1,6 +1,5 @@
 package com.gregmking.modemade.podcasts.navigation
 
-import com.gregmking.modemade.podcasts.feature.search.rememberSearchDoor
 import com.gregmking.modemade.design.api.AppPlayerSheet
 import androidx.compose.foundation.layout.padding
 import com.gregmking.modemade.design.api.LocalDockPadding
@@ -28,9 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -51,7 +48,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -92,9 +88,15 @@ import com.gregmking.modemade.podcasts.feature.player.NowPlayingScreen
 import com.gregmking.modemade.podcasts.feature.player.PlayerActions
 import com.gregmking.modemade.podcasts.feature.player.PlayerViewModel
 import com.gregmking.modemade.podcasts.feature.player.rememberNowPlaying
-import com.gregmking.modemade.podcasts.feature.search.LocalPodcastSearch
+import com.gregmking.modemade.design.api.rememberAppSearchState
+import com.gregmking.modemade.podcasts.feature.discover.CategoriesScreen
+import com.gregmking.modemade.podcasts.feature.discover.CategoryScreen
+import com.gregmking.modemade.podcasts.feature.discover.DiscoverLinks
+import com.gregmking.modemade.podcasts.feature.discover.DiscoverPageLinks
+import com.gregmking.modemade.podcasts.feature.discover.ShowListScreen
+import com.gregmking.modemade.podcasts.feature.discover.ShowSource
+import com.gregmking.modemade.podcasts.feature.home.LocalAppSearch
 import com.gregmking.modemade.podcasts.feature.search.PodcastSearch
-import com.gregmking.modemade.podcasts.feature.search.PodcastSearchView
 import com.gregmking.modemade.podcasts.feature.settings.LicensesScreen
 import com.gregmking.modemade.podcasts.feature.settings.SettingsScreen
 import com.gregmking.modemade.podcasts.feature.settings.TransfersViewModel
@@ -111,7 +113,6 @@ import com.gregmking.modemade.podcasts.playback.episodeId
 import com.gregmking.modemade.podcasts.playback.togglePlay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
@@ -156,11 +157,10 @@ fun AppShell(
     // The newest tab root in the stack is the selected tab.
     val currentTab = backStack.asReversed().firstNotNullOfOrNull { key -> Tab.entries.firstOrNull { it.route == key } }
         ?: Tab.New
-    // The bar stays on tabs and their pages; full-screen pages (Settings, Recap) hide it.
-    val showNav = current !is SettingsRoute && current !is LicensesRoute && current !is RecapRoute
-    val searchDoor = rememberSearchDoor()
-    val searchField = rememberTextFieldState()
-    val search = remember(searchDoor, searchField) { PodcastSearch(searchDoor, searchField) }
+    // The bar stays on tabs and their pages; full-screen pages (Settings, Recap, what opens from Discover) hide it.
+    val showNav = current !is SettingsRoute && current !is LicensesRoute && current !is RecapRoute &&
+        current !is CategoryRoute && current !is CategoriesRoute && current !is ShowListRoute
+    val search = rememberAppSearchState(hasLanding = true)
     // How many pages were open when a search result was: back down to that many, the results return.
     var resultsUnder by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -171,7 +171,7 @@ fun AppShell(
     fun undoable(@StringRes message: Int, vararg args: Any, undo: () -> Unit) {
         scope.launch { snackbar.notice(resources.getString(message, *args), action = resources.getString(R.string.undo), onAction = undo) }
     }
-    val playerActions = remember(playerVm, resources, backStack, searchDoor) {
+    val playerActions = remember(playerVm, resources, backStack, search) {
         PlayerActions(
             play = { id, start -> playerVm.play(id, start) },
             togglePause = { playerVm.player.value?.togglePlay() },
@@ -195,13 +195,11 @@ fun AppShell(
             },
             positionOf = { id -> playerVm.player.value?.takeIf { it.currentMediaItem?.episodeId == id }?.currentPosition },
             openShow = { id ->
-                val searching = search.expanded
-                if (backStack.lastOrNull() != ShowRoute(id)) {
-                    if (searching) resultsUnder = backStack.size
+                // The page opens under search.
+                if (backStack.lastOrNull() == ShowRoute(id)) { if (search.isOpen) search.close() } else {
+                    if (search.isOpen) { resultsUnder = backStack.size; search.stepAside() }
                     backStack.add(ShowRoute(id))
                 }
-                // The page opens under search.
-                if (searching) scope.launch { search.collapse() }
             },
             setSaved = { id, saved ->
                 playerVm.setSaved(id, saved) { before ->
@@ -232,7 +230,7 @@ fun AppShell(
         if (openNowPlaying == 0) return@LaunchedEffect
         playerOpen = true
         // Search is a window of its own, over the player.
-        if (search.expanded) search.collapse()
+        if (search.isOpen) search.close()
         // Nothing came to play (Play new, with nothing new): don't open over a later episode.
         delay(5_000)
         if (playerVm.player.value?.currentMediaItem == null) playerOpen = false
@@ -259,17 +257,24 @@ fun AppShell(
         }
         haptics.tick()
         resultsUnder = 0
-        searchField.clearText()
+        search.forget()
         backStack.clear()
         backStack.add(NewRoute)
         if (tab != Tab.New) backStack.add(tab.route)
     }
     fun push(route: NavKey) = backStack.add(route)
-    fun pushResult(route: NavKey) { resultsUnder = backStack.size; push(route) }
+    fun pushResult(route: NavKey) { resultsUnder = backStack.size; search.stepAside(); push(route) }
     // Never the last page: a second tap on a back arrow, landing before the first has finished,
     // would otherwise empty the stack, which navigation can't show.
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-    fun findShow() { resultsUnder = 0; search.requestKeyboard = true; scope.launch { search.expand() } }
+    fun findShow() { resultsUnder = 0; search.forget(); search.open() }
+    /** From a page that Discover opened, back to the search and into its field. */
+    fun searchAgain() {
+        while (backStack.size > resultsUnder.coerceAtLeast(1)) backStack.removeAt(backStack.lastIndex)
+        resultsUnder = 0
+        search.land()
+        search.type()
+    }
 
     LaunchedEffect(openSearch) {
         if (openSearch == 0) return@LaunchedEffect
@@ -277,37 +282,26 @@ fun AppShell(
         // Search opens from a tab's search bar.
         while (backStack.size > 1 && Tab.entries.none { it.route == backStack.last() }) backStack.removeAt(backStack.lastIndex)
         welcome.done()
-        if (sharedFeed != null) searchField.setTextAndPlaceCursorAtEnd(sharedFeed)
         findShow()
+        if (sharedFeed != null) { search.field.setTextAndPlaceCursorAtEnd(sharedFeed); search.show() }
         consumed()
     }
     LaunchedEffect(openEpisode) {
         val id = openEpisode?.second ?: return@LaunchedEffect
         playerOpen = false
-        val searching = search.expanded
-        if (backStack.lastOrNull() != EpisodeRoute(id)) {
-            // Back returns to the search, as from one of its results.
-            if (searching) resultsUnder = backStack.size
-            push(EpisodeRoute(id))
-        }
-        // The page opens under search.
-        if (searching) search.collapse()
+        // The page opens under search, and Back returns to that, as from one of its results.
+        if (backStack.lastOrNull() == EpisodeRoute(id)) { if (search.isOpen) search.close() }
+        else if (search.isOpen) pushResult(EpisodeRoute(id)) else push(EpisodeRoute(id))
     }
 
-    // Leaving search starts the next one afresh, unless it was to look at a result.
-    LaunchedEffect(searchDoor) {
-        snapshotFlow { search.expanded }.drop(1).collect { if (!it && resultsUnder == 0) searchField.clearText() }
-    }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(searchDoor) {
+    LaunchedEffect(search) {
         snapshotFlow { resultsUnder > 0 && backStack.size <= resultsUnder }.filter { it }.collect {
             resultsUnder = 0
-            search.expand()
-            // Back to the results, not to typing.
-            keyboard?.hide()
+            search.resume()
         }
     }
 
+    val discoverPageLinks = DiscoverPageLinks(back = ::pop, search = ::searchAgain, show = { push(ShowRoute(it)) })
     val renderNavigation: @Composable (PaddingValues) -> Unit = { padding ->
         NavDisplay(
             backStack = backStack,
@@ -401,6 +395,9 @@ fun AppShell(
                 }
                 entry<EpisodeRoute> { EpisodeScreen(it.episodeId, padding, onBack = ::pop, onOpenShow = { id -> push(ShowRoute(id)) }, onOpenTranscript = { id, title -> push(TranscriptRoute(id, title)) }) }
                 entry<TranscriptRoute> { TranscriptScreen(it.episodeId, it.title, padding, onBack = ::pop) }
+                entry<CategoryRoute> { CategoryScreen(it.category, padding, discoverPageLinks) }
+                entry<CategoriesRoute> { CategoriesScreen(padding, discoverPageLinks, onCategory = { category -> push(CategoryRoute(category)) }) }
+                entry<ShowListRoute> { ShowListScreen(if (it.rising) ShowSource.Rising else ShowSource.Top, padding, discoverPageLinks) }
                 entry<SettingsRoute> { SettingsScreen(padding, onBack = ::pop, onLicenses = { push(LicensesRoute) }) }
                 entry<LicensesRoute> { LicensesScreen(padding, onBack = ::pop) }
             },
@@ -408,7 +405,7 @@ fun AppShell(
     }
 
     CompositionLocalProvider(
-        LocalPodcastSearch provides search,
+        LocalAppSearch provides search,
         LocalSnackbarHostState provides snackbar,
         LocalNowPlaying provides nowPlaying,
         LocalDownloads provides downloadState,
@@ -447,7 +444,13 @@ fun AppShell(
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) { AppSnackbarHost(snackbar) }
         }
     }
-    PodcastSearchView(onOpenShow = { pushResult(ShowRoute(it)) }, onOpenEpisode = { pushResult(EpisodeRoute(it)) })
+    PodcastSearch(
+        search, onOpenShow = { pushResult(ShowRoute(it)) }, onOpenEpisode = { pushResult(EpisodeRoute(it)) },
+        links = DiscoverLinks(
+            topShows = { pushResult(ShowListRoute(rising = false)) }, rising = { pushResult(ShowListRoute(rising = true)) },
+            categories = { pushResult(CategoriesRoute) }, category = { pushResult(CategoryRoute(it)) },
+        ),
+    )
 
     // Now Playing rises over everything; a swipe down, Back or the arrow lowers it again.
     val transcriptVm: TranscriptViewModel = hiltViewModel()

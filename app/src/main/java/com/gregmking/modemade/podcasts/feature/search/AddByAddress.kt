@@ -19,12 +19,6 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 
-/** A way in for a show that search doesn't find: its feed's own address. */
-@Composable
-internal fun AddByAddress(ask: () -> Unit) =
-    AppListRow(stringResource(R.string.search_add_by_address), Modifier.padding(top = 24.dp), subtitle = stringResource(R.string.search_add_by_address_summary), onClick = ask,
-        leading = { AppSymbol(UiSymbol.Add) }, trailing = { AppSymbol(UiSymbol.ChevronRight) }, groupPosition = GroupPosition(0, 1))
-
 /** Asks for the address. It belongs outside the list, which lets go of rows that are out of sight. */
 @Composable
 internal fun AddressDialog(open: (String) -> Unit, close: () -> Unit) {

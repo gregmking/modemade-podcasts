@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.navigation3.runtime.NavKey
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
+import com.gregmking.modemade.podcasts.data.search.PodcastCategory
 import kotlinx.serialization.Serializable
 
 sealed interface Route : NavKey
@@ -21,6 +22,10 @@ sealed interface Route : NavKey
 @Serializable data class ShowRoute(val showId: Long) : Route
 @Serializable data class EpisodeRoute(val episodeId: Long) : Route
 @Serializable data class TranscriptRoute(val episodeId: Long, val title: String) : Route
+@Serializable data class CategoryRoute(val category: PodcastCategory) : Route
+@Serializable data object CategoriesRoute : Route
+/** All of a list on Discover: the top shows, or the new and [rising] ones. */
+@Serializable data class ShowListRoute(val rising: Boolean) : Route
 
 /** The bottom-nav tabs, in order. New is where the app opens. */
 enum class Tab(

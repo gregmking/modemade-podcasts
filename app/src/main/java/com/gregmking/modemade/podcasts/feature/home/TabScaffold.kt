@@ -29,7 +29,18 @@ import com.gregmking.modemade.design.api.LocalPageTop
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
-import com.gregmking.modemade.podcasts.feature.search.PlatformSearchHeader
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.gregmking.modemade.design.api.AppSearchField
+import com.gregmking.modemade.design.api.AppSearchState
+import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.podcasts.core.ui.AppIcons
+import com.gregmking.modemade.podcasts.core.ui.IconButton
+
+/** The app's one search, which a field at the top of a tab opens. */
+val LocalAppSearch = staticCompositionLocalOf<AppSearchState> { error("No AppSearchState provided") }
 
 /** What a tab offers beside its name ("Find a show"). [line] says it as a line of its own, for a skin that has no button there. */
 class HeaderAction(@param:DrawableRes val icon: Int, val label: String, val line: String = label, val enabled: Boolean = true,
@@ -76,7 +87,11 @@ internal fun TabScaffold(
     val haptics = rememberHaptics()
     AppPageTop(
         Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
-        header = { PlatformSearchHeader(onSettings) },
+        header = {
+            AppSearchField(LocalAppSearch.current, stringResource(R.string.search_hint)) {
+                IconButton(onSettings) { Icon(painterResource(AppIcons.Settings), contentDescription = stringResource(R.string.settings)) }
+            }
+        },
     ) {
         val top = LocalPageTop.current
         // A list too short for the place it was left at would move it to the top for good.

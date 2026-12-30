@@ -50,10 +50,10 @@ class DiscoverRepository @Inject constructor(
         return if (shows.size < FewestSuggestions) null else Suggestions(show.title, category, shows)
     }
 
-    /** Every category: those with most of the shows you follow first, then the rest in their own order. */
+    /** Every category: those with most of the shows you follow first, then the ones most people listen to. */
     fun categories(): Flow<List<CategoryCount>> = podcasts.followedShows().map { all ->
         val counts = all.flatMap { it.show.categoryList.mapNotNull(PodcastCategory::named).distinct() }.groupingBy { it }.eachCount()
-        PodcastCategory.entries.map { CategoryCount(it, counts[it] ?: 0) }.sortedByDescending { it.followed }
+        (Popular + PodcastCategory.entries).distinct().map { CategoryCount(it, counts[it] ?: 0) }.sortedByDescending { it.followed }
     }
 
     /** Shows gaining listeners over the last two weeks in the phone's language, without [shown]. */
@@ -70,6 +70,10 @@ class DiscoverRepository @Inject constructor(
     }
 
     private companion object {
+        val Popular = listOf(
+            PodcastCategory.News, PodcastCategory.Comedy, PodcastCategory.TrueCrime, PodcastCategory.SocietyCulture,
+            PodcastCategory.Business, PodcastCategory.Sports, PodcastCategory.Science, PodcastCategory.History,
+        )
         const val FewestSuggestions = 3
         const val RisingDays = 14L
         const val MostRising = 60

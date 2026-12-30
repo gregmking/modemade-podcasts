@@ -39,7 +39,6 @@
 
     <!-- Search -->
     <string name="search_hint">Search podcasts</string>
-    <string name="search_intro">Search for a show by name or host</string>
 
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
@@ -247,17 +246,67 @@
     <string name="tab_in_progress">In progress</string>
     <string name="widget_description">See what’s playing and control it from your home screen</string>
     <string name="widget_empty">Play new episodes</string>
-    <string name="search_podcasts">Podcasts</string>
     <string name="search_scope_episodes">Your episodes</string>
     <string name="search_no_episodes">No episodes match “<xliff:g id="query" example="history">%1$s</xliff:g>”</string>
-    <string name="search_your_episodes">From your shows</string>
-    <string name="search_add_by_address">Add by feed address</string>
-    <string name="search_add_by_address_summary">Paste the address of a podcast feed</string>
+    <string name="search_add_by_address">Add a show by address</string>
     <string name="feed_address">Feed address</string>
     <string name="search_add_by_url">Add this feed</string>
-    <string name="search_no_results">No shows match “<xliff:g id="query" example="history">%1$s</xliff:g>”</string>
     <string name="search_failed">Couldn’t search. Check your connection and try again.</string>
     <string name="search_not_configured">Search isn’t set up in this build. You can still paste a show’s feed address.</string>
+
+    <string name="searching">Searching…</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_filter_shows">Shows</string>
+    <string name="search_more_shows">More shows</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_recent_short">Recent</string>
+    <string name="search_remove_recent">Remove <xliff:g id="term" example="history">%1$s</xliff:g></string>
+    <string name="search_nothing">No shows found</string>
+    <string name="search_nothing_detail">Check the spelling, or try the name of someone who makes the show.</string>
+    <string name="search_no_episodes_detail">This looks only in the shows you follow.</string>
+    <string name="search_all_shows">Search all shows</string>
+    <string name="browse_categories">Browse categories</string>
+
+    <!-- A show in a list. "Follow Night Ferry", for a screen reader. -->
+    <string name="follow_show">Follow <xliff:g id="show" example="Night Ferry">%1$s</xliff:g></string>
+    <string name="following_show">Following <xliff:g id="show" example="Night Ferry">%1$s</xliff:g></string>
+    <!-- Joins two things said about a show: "News, new today", "Civic Desk, today", "Paper Trail, 52 min". -->
+    <string name="two_facts"><xliff:g id="first" example="News">%1$s</xliff:g>, <xliff:g id="second" example="new today">%2$s</xliff:g></string>
+    <!-- When a show's newest episode came out, after something else. -->
+    <string name="newest_today">new today</string>
+    <string name="newest_yesterday">new yesterday</string>
+    <string name="newest_on">new on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
+    <string name="newest_last">last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, on its own. -->
+    <string name="newest_today_alone">New today</string>
+    <string name="newest_yesterday_alone">New yesterday</string>
+    <string name="newest_on_alone">New on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
+    <string name="newest_last_alone">Last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, shorter, after who makes the show. -->
+    <string name="short_today">today</string>
+    <string name="short_yesterday">yesterday</string>
+    <string name="short_last">last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+
+    <!-- Discover -->
+    <string name="discover">Discover</string>
+    <string name="top_shows">Top shows</string>
+    <string name="top_shows_in">Top shows in <xliff:g id="country" example="the United States">%1$s</xliff:g></string>
+    <!-- For the countries that need it in a sentence. -->
+    <string name="the_country">the <xliff:g id="country" example="United States">%1$s</xliff:g></string>
+    <string name="ranked_show"><xliff:g id="rank" example="1">%1$d</xliff:g>. <xliff:g id="show" example="Night Ferry">%2$s</xliff:g></string>
+    <string name="because_you_follow">Because you follow <xliff:g id="show" example="Field Notes">%1$s</xliff:g></string>
+    <string name="for_you">For you</string>
+    <string name="categories">Categories</string>
+    <string name="all_categories">All <xliff:g id="count" example="19">%1$d</xliff:g> categories</string>
+    <string name="you_follow_count">You follow <xliff:g id="count" example="3">%1$d</xliff:g></string>
+    <string name="new_and_rising">New and rising</string>
+    <string name="see_all">See all</string>
+    <string name="see_all_count">See all <xliff:g id="count" example="50">%1$d</xliff:g></string>
+    <string name="see_all_of">See all of <xliff:g id="list" example="Top shows">%1$s</xliff:g></string>
+    <string name="loading_shows">Getting shows…</string>
+    <string name="shows_failed">Couldn’t load these shows. Check your connection.</string>
+    <string name="chart_empty_title">No chart here yet</string>
+    <string name="chart_empty_message">Apple doesn’t have one for your country</string>
 
     <!-- Welcome -->
     <string name="welcome_title">Your shows,\nright here.</string>
@@ -427,10 +476,6 @@
     <string name="metered_video">Use mobile data?</string>
     <string name="metered_detail">Streaming video can use a lot of data</string>
     <string name="watch_video">Watch video</string>
-    <string name="recent_queries">Recent searches</string>
-    <string name="trending">Trending</string>
-    <string name="categories">Categories</string>
-    <string name="discovery_empty">Nothing trending right now</string>
     <string name="private_feed">Sign in to this show</string>
     <string name="login_failed">Wrong username or password</string>
     <string name="username">Username</string>
@@ -512,9 +557,6 @@
     <string name="download_failed">Download failed</string>
     <string name="downloads_active">In progress</string>
     <string name="dismiss_failure">Dismiss</string>
-    <string name="category_failure">Couldn’t load categories</string>
-    <string name="trends_failure">Couldn’t load trending shows</string>
-    <string name="no_trends">Nothing in this category yet</string>
     <string name="retry_download">Retry download</string>
     <string name="sleep_stops_at">Stops at %1$s</string>
     <string name="failed_count">%1$s failed</string>

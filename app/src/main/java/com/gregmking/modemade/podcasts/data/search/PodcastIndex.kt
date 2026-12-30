@@ -60,14 +60,6 @@ class PodcastIndex @Inject constructor(private val client: OkHttpClient) {
         parse(request(url))
     }
 
-    suspend fun trending(category: String?): List<SearchResult> = withContext(Dispatchers.IO) {
-        val url = "https://api.podcastindex.org/api/1.0/podcasts/trending".toHttpUrl().newBuilder()
-            .addQueryParameter("max", "20")
-            .apply { if (category != null) addQueryParameter("cat", category) }
-            .build()
-        parse(request(url))
-    }
-
     /** Shows gaining listeners since [since], in any of [languages]. */
     suspend fun trending(languages: List<String>, since: Long, max: Int): List<SearchResult> = withContext(Dispatchers.IO) {
         val url = "https://api.podcastindex.org/api/1.0/podcasts/trending".toHttpUrl().newBuilder()
@@ -76,14 +68,6 @@ class PodcastIndex @Inject constructor(private val client: OkHttpClient) {
             .addQueryParameter("lang", languages.distinct().joinToString(","))
             .build()
         parse(request(url))
-    }
-
-    @Serializable private class Categories(val feeds: List<Category> = emptyList())
-    @Serializable private class Category(val name: String = "")
-
-    suspend fun categories(): List<String> = withContext(Dispatchers.IO) {
-        val body = request("https://api.podcastindex.org/api/1.0/categories/list".toHttpUrl())
-        json.decodeFromString<Categories>(body).feeds.map { it.name }.filter { it.isNotBlank() }.distinct().sorted()
     }
 
     /** The show Apple numbers [id], or null when it isn't listed. */
