@@ -185,6 +185,7 @@
     <string name="filter_unplayed">Unplayed</string>
     <string name="filter_started">Started</string>
     <string name="refresh">Check for new episodes</string>
+    <string name="refreshing">Checking for new episodes…</string>
     <string name="refresh_failed">Couldn’t update some shows</string>
     <string name="refresh_offline">You’re offline</string>
     <string name="unfollowed">Unfollowed <xliff:g id="show" example="Paper Trail">%1$s</xliff:g></string>
@@ -346,6 +347,7 @@
     <string name="opml_unreadable">Couldn’t import that file</string>
     <string name="opml_exported">Shows exported</string>
     <string name="opml_export_failed">Couldn’t export your shows</string>
+    <string name="opml_exporting">Exporting your shows…</string>
     <string name="opml_importing">Following your shows…</string>
     <string name="opml_importing_count">Following shows · <xliff:g id="done" example="22">%1$s</xliff:g> of <xliff:g id="total" example="38">%2$s</xliff:g></string>
 

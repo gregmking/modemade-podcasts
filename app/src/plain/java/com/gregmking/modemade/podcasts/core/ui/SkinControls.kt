@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import androidx.compose.ui.res.stringResource
+import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.design.api.AppBusyMark
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -203,7 +205,7 @@ fun LoadingIndicator(modifier: Modifier = Modifier, color: Color = LoadingIndica
 @Composable
 fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) = Box(modifier) {
     PullToRefreshDefaults.IndicatorBox(state, refreshing, containerColor = Modemade.tokens.colors.raised, elevation = 0.dp) {
-        AppBusyMark(progress = if (refreshing) null else ({ state.distanceFraction }), size = 22.dp, color = Modemade.tokens.colors.onRaised)
+        AppBusyMark(label = if (refreshing) stringResource(R.string.refreshing) else null, progress = if (refreshing) null else ({ state.distanceFraction }), size = 22.dp, color = Modemade.tokens.colors.onRaised)
     }
 }
 

@@ -180,7 +180,7 @@ fun SettingsScreen(
         item {
             SettingRow(
                 icon = AppIcons.Download, title = stringResource(R.string.export_opml),
-                subtitle = stringResource(R.string.export_opml_summary), index = 3, count = 4, onClick = files.exportOpml.takeIf { idle },
+                subtitle = stringResource(if (files.running == Transfer.ExportOpml) R.string.opml_exporting else R.string.export_opml_summary), index = 3, count = 4, onClick = files.exportOpml.takeIf { idle },
                 tone = SettingTone.Cool, busy = files.running == Transfer.ExportOpml,
             )
         }
