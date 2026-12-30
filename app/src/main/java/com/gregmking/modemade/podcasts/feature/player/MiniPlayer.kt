@@ -111,7 +111,7 @@ fun MiniPlayer(
                         playing = !playPause.showPlay,
                         toggleLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
                         openLabel = stringResource(R.string.now_playing),
-                        onToggle = playPause::onClick, onOpen = onOpen, 
+                        onToggle = playPause::onClick, onOpen = onOpen,
                         // One skin has room for either.
                         progress = (::fraction).takeIf { failure == null },
                         extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad), { onSkipAd(detected) }, icon = { SkinGlyph(AppIcons.AdOff) }) },
