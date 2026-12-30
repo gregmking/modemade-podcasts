@@ -15,6 +15,9 @@ import com.gregmking.modemade.podcasts.data.search.PodcastCategory
 import com.gregmking.modemade.podcasts.data.search.PodcastIndex
 import com.gregmking.modemade.podcasts.data.search.chartJson
 import com.gregmking.modemade.podcasts.data.search.lookupJson
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -73,6 +76,27 @@ class DiscoverViewModelTest {
         topFails = false
         await("done") { vm.refresh(); vm.top.value is Section.Ready }
         assertEquals(5, vm.top.value.orNull()?.size)
+    }
+
+    @Test fun `trying the chart again doesn't wait for the other parts`() {
+        val slow = CountDownLatch(1)
+        val charts = AtomicInteger()
+        val stuck = FakeWeb { url ->
+            when {
+                "genre=" in url -> { slow.await(10, TimeUnit.SECONDS); 200 to chartJson(1, 2, 3) }
+                "/lookup" in url -> 200 to lookupJson(1, 2, 3)
+                else -> if (charts.getAndIncrement() == 0) 500 to "" else 200 to chartJson(1, 2, 3)
+            }
+        }
+        val vm = DiscoverViewModel(DiscoverRepository(AppleCharts(stuck.client, folder.root, System::currentTimeMillis), PodcastIndex(stuck.client), PodcastRepository(db, stuck.client)))
+        vm.refresh()
+        await("top fails") { vm.top.value == Section.Failed }
+        await("suggestions are asked for") { stuck.asked.any { "genre=" in it } }
+        vm.refresh()
+        await("top loads") { vm.top.value is Section.Ready }
+        assertEquals(Section.Loading, vm.suggestions.value)
+        slow.countDown()
+        await("suggestions load") { vm.suggestions.value is Section.Ready }
     }
 
     @Test fun `a list that fails can be asked for again`() {

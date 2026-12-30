@@ -48,20 +48,19 @@ class DiscoverViewModel @Inject constructor(private val repository: DiscoverRepo
     private val _rising = MutableStateFlow<Section<List<SearchResult>>>(if (repository.hasRising) Section.Loading else Section.Ready(emptyList()))
     val rising: StateFlow<Section<List<SearchResult>>> = _rising
 
-    private var loading: Job? = null
+    private var loadingTop: Job? = null
+    private var loadingSuggestions: Job? = null
+    private var loadingRising: Job? = null
     private var risingAt = 0L
 
-    /** Asks for what isn't here yet, or has become old. What is here stays until there's something newer. */
+    /** Asks for what isn't here yet, or has become old, and isn't on its way. What is here stays until there's something newer. */
     fun refresh() {
-        if (loading?.isActive == true) return
-        loading = viewModelScope.launch {
-            _top.load { repository.topShows() }
-            // The other parts leave out what's already on the page.
-            val shown = _top.value.orNull().orEmpty().take(TopShown)
-            launch { _suggestions.load { repository.suggestions(shown) } }
-            if (repository.hasRising && (_rising.value !is Section.Ready || System.currentTimeMillis() - risingAt !in 0 until RisingKept)) {
-                _rising.load { repository.rising(shown).also { risingAt = System.currentTimeMillis() } }
-            }
+        val top = loadingTop?.takeIf { it.isActive } ?: viewModelScope.launch { _top.load { repository.topShows() } }.also { loadingTop = it }
+        // The other parts leave out what's already on the page.
+        suspend fun shown(): List<SearchResult> { top.join(); return _top.value.orNull().orEmpty().take(TopShown) }
+        if (loadingSuggestions?.isActive != true) loadingSuggestions = viewModelScope.launch { _suggestions.load { repository.suggestions(shown()) } }
+        if (loadingRising?.isActive != true && repository.hasRising && (_rising.value !is Section.Ready || System.currentTimeMillis() - risingAt !in 0 until RisingKept)) {
+            loadingRising = viewModelScope.launch { _rising.load { repository.rising(shown()).also { risingAt = System.currentTimeMillis() } } }
         }
     }
 

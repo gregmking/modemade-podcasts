@@ -36,18 +36,17 @@ import com.gregmking.modemade.podcasts.feature.search.FoundShowRow
 import com.gregmking.modemade.podcasts.feature.search.FoundShows
 import com.gregmking.modemade.podcasts.feature.search.PlatformChoiceChips
 import com.gregmking.modemade.podcasts.feature.search.ShowListPlace
-import com.gregmking.modemade.podcasts.feature.search.rememberFoundShows
 
 /** How to leave the pages that open from Discover. */
-internal class DiscoverPageLinks(val back: () -> Unit, val search: () -> Unit, val show: (Long) -> Unit)
+internal class DiscoverPageLinks(val back: () -> Unit, val search: () -> Unit)
 
 /** What's popular in one category, or in a narrower subject inside it. */
 @Composable
-internal fun CategoryScreen(category: PodcastCategory, contentPadding: PaddingValues, links: DiscoverPageLinks, vm: ShowListViewModel = hiltViewModel()) {
+internal fun CategoryScreen(category: PodcastCategory, shows: FoundShows, contentPadding: PaddingValues, links: DiscoverPageLinks, vm: ShowListViewModel = hiltViewModel()) {
     var topic by rememberSaveable { mutableStateOf<PodcastTopic?>(null) }
     LaunchedEffect(category, topic) { vm.show(ShowSource.Chart(category, topic)) }
-    val shows by vm.shows.collectAsStateWithLifecycle()
-    CategoryPage(category, topic, { topic = it }, shows, vm.country, rememberFoundShows(links.show), contentPadding, links, vm::retry)
+    val list by vm.shows.collectAsStateWithLifecycle()
+    CategoryPage(category, topic, { topic = it }, list, vm.country, shows, contentPadding, links, vm::retry)
 }
 
 @Composable
@@ -67,10 +66,10 @@ internal fun CategoryPage(category: PodcastCategory, topic: PodcastTopic?, onTop
 
 /** All of a list that Discover shows the start of. */
 @Composable
-internal fun ShowListScreen(source: ShowSource, contentPadding: PaddingValues, links: DiscoverPageLinks, vm: ShowListViewModel = hiltViewModel()) {
+internal fun ShowListScreen(source: ShowSource, shows: FoundShows, contentPadding: PaddingValues, links: DiscoverPageLinks, vm: ShowListViewModel = hiltViewModel()) {
     LaunchedEffect(source) { vm.show(source) }
     val list by vm.shows.collectAsStateWithLifecycle()
-    ShowListPage(source, list, vm.country, rememberFoundShows(links.show), contentPadding, links, vm::retry)
+    ShowListPage(source, list, vm.country, shows, contentPadding, links, vm::retry)
 }
 
 @Composable

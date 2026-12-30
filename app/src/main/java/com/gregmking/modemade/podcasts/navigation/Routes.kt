@@ -27,6 +27,12 @@ sealed interface Route : NavKey
 /** All of a list on Discover: the top shows, or the new and [rising] ones. */
 @Serializable data class ShowListRoute(val rising: Boolean) : Route
 
+/** Whether this is one of the lists that Discover opens, which are full-screen and lead back to its search. */
+internal val NavKey.isDiscoverList: Boolean get() = this is CategoryRoute || this is CategoriesRoute || this is ShowListRoute
+
+/** How many of these pages are under everything that Discover opened. Never none: the last page can't close. */
+internal fun List<NavKey>.underDiscoverLists(): Int = (indexOfFirst { it.isDiscoverList }.takeIf { it >= 0 } ?: size).coerceAtLeast(1)
+
 /** The bottom-nav tabs, in order. New is where the app opens. */
 enum class Tab(
     val route: Route,

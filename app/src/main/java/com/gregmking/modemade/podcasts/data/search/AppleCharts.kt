@@ -24,6 +24,7 @@ import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,7 +42,9 @@ class AppleCharts internal constructor(private val client: OkHttpClient, private
         this(client, context.cacheDir.resolve("charts"), System::currentTimeMillis)
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
-    private val lock = Mutex()
+    /** One for each chart, so a slow one doesn't hold up the others. */
+    private val locks = ConcurrentHashMap<File, Mutex>()
+    private val turns = Mutex()
     private val asked = ArrayDeque<Long>()
 
     /** The chart for [country] (two letters), or one category or topic of it by Apple's [number]. Empty where Apple has none. */
@@ -50,7 +53,7 @@ class AppleCharts internal constructor(private val client: OkHttpClient, private
         require(place.matches(Regex("[a-z]{2}")))
         val file = folder.resolve(if (number == null) "$place.json" else "$place-$number.json")
         read(file)?.takeIf(::isFresh)?.let { return@withContext it.shows }
-        lock.withLock {
+        locks.getOrPut(file, ::Mutex).withLock {
             // Another page may have asked for the same one meanwhile.
             val saved = read(file)
             if (saved != null && isFresh(saved)) return@withLock saved.shows
@@ -91,7 +94,7 @@ class AppleCharts internal constructor(private val client: OkHttpClient, private
     }
 
     /** Apple allows about twenty requests a minute. */
-    private suspend fun waitForTurn() {
+    private suspend fun waitForTurn() = turns.withLock {
         while (asked.isNotEmpty() && clock() - asked.first() !in 0 until Minute) asked.removeFirst()
         if (asked.size >= RequestsAMinute) {
             delay(Minute - (clock() - asked.first()))

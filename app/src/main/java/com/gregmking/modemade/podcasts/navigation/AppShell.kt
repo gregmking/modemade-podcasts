@@ -1,21 +1,7 @@
 package com.gregmking.modemade.podcasts.navigation
 
-import com.gregmking.modemade.design.api.AppPlayerSheet
-import androidx.compose.foundation.layout.padding
-import com.gregmking.modemade.design.api.LocalDockPadding
-import com.gregmking.modemade.design.api.libraryPaneWidth
-import androidx.compose.ui.platform.LocalDensity
-import com.gregmking.modemade.design.api.AppScaffold
-import com.gregmking.modemade.design.api.AppSymbol
-import com.gregmking.modemade.design.api.LabeledAction
-import com.gregmking.modemade.design.api.NavDestination
-import com.gregmking.modemade.design.api.UiSymbol
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.VerticalDivider
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -24,22 +10,28 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,10 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -59,44 +53,51 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.gregmking.modemade.design.api.AppDialog
+import com.gregmking.modemade.design.api.AppPlayerSheet
+import com.gregmking.modemade.design.api.AppScaffold
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.design.api.LocalDockPadding
+import com.gregmking.modemade.design.api.NavDestination
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.libraryPaneWidth
+import com.gregmking.modemade.design.api.rememberAppSearchState
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.motion.rememberExitFadeNavEntryDecorator
-import com.gregmking.modemade.podcasts.core.ui.DownloadState
 import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
-import com.gregmking.modemade.podcasts.core.ui.notice
-import com.gregmking.modemade.design.api.AppDialog
-import androidx.annotation.StringRes
-import androidx.compose.ui.unit.Dp
+import com.gregmking.modemade.podcasts.core.ui.DownloadState
 import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
+import com.gregmking.modemade.podcasts.core.ui.notice
 import com.gregmking.modemade.podcasts.data.backup.Transfer
 import com.gregmking.modemade.podcasts.data.backup.TransferResult
-import com.gregmking.modemade.podcasts.feature.episode.EpisodeScreen
-import com.gregmking.modemade.podcasts.feature.home.DownloadsScreen
-import com.gregmking.modemade.podcasts.feature.home.HistoryTab
-import com.gregmking.modemade.podcasts.feature.home.NewTab
-import com.gregmking.modemade.podcasts.feature.home.SavedScreen
-import com.gregmking.modemade.podcasts.feature.home.ShowsTab
-import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
-import com.gregmking.modemade.podcasts.feature.player.LocalEpisodeLevels
-import com.gregmking.modemade.podcasts.feature.player.MiniPlayer
-import com.gregmking.modemade.podcasts.feature.player.NowPlayingScreen
-import com.gregmking.modemade.podcasts.feature.player.PlayerActions
-import com.gregmking.modemade.podcasts.feature.player.PlayerViewModel
-import com.gregmking.modemade.podcasts.feature.player.rememberNowPlaying
-import com.gregmking.modemade.design.api.rememberAppSearchState
 import com.gregmking.modemade.podcasts.feature.discover.CategoriesScreen
 import com.gregmking.modemade.podcasts.feature.discover.CategoryScreen
 import com.gregmking.modemade.podcasts.feature.discover.DiscoverLinks
 import com.gregmking.modemade.podcasts.feature.discover.DiscoverPageLinks
 import com.gregmking.modemade.podcasts.feature.discover.ShowListScreen
 import com.gregmking.modemade.podcasts.feature.discover.ShowSource
+import com.gregmking.modemade.podcasts.feature.episode.EpisodeScreen
+import com.gregmking.modemade.podcasts.feature.home.DownloadsScreen
+import com.gregmking.modemade.podcasts.feature.home.HistoryTab
 import com.gregmking.modemade.podcasts.feature.home.LocalAppSearch
+import com.gregmking.modemade.podcasts.feature.home.NewTab
+import com.gregmking.modemade.podcasts.feature.home.SavedScreen
+import com.gregmking.modemade.podcasts.feature.home.ShowsTab
+import com.gregmking.modemade.podcasts.feature.player.LocalEpisodeLevels
+import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
+import com.gregmking.modemade.podcasts.feature.player.MiniPlayer
+import com.gregmking.modemade.podcasts.feature.player.NowPlayingScreen
+import com.gregmking.modemade.podcasts.feature.player.PlayerActions
+import com.gregmking.modemade.podcasts.feature.player.PlayerViewModel
+import com.gregmking.modemade.podcasts.feature.player.rememberNowPlaying
 import com.gregmking.modemade.podcasts.feature.search.PodcastSearch
+import com.gregmking.modemade.podcasts.feature.search.rememberFoundShows
 import com.gregmking.modemade.podcasts.feature.settings.LicensesScreen
 import com.gregmking.modemade.podcasts.feature.settings.SettingsScreen
 import com.gregmking.modemade.podcasts.feature.settings.TransfersViewModel
@@ -159,7 +160,7 @@ fun AppShell(
         ?: Tab.New
     // The bar stays on tabs and their pages; full-screen pages (Settings, Recap, what opens from Discover) hide it.
     val showNav = current !is SettingsRoute && current !is LicensesRoute && current !is RecapRoute &&
-        current !is CategoryRoute && current !is CategoriesRoute && current !is ShowListRoute
+        current?.isDiscoverList != true
     val search = rememberAppSearchState(hasLanding = true)
     // How many pages were open when a search result was: back down to that many, the results return.
     var resultsUnder by rememberSaveable { mutableIntStateOf(0) }
@@ -263,14 +264,19 @@ fun AppShell(
         if (tab != Tab.New) backStack.add(tab.route)
     }
     fun push(route: NavKey) = backStack.add(route)
-    fun pushResult(route: NavKey) { resultsUnder = backStack.size; search.stepAside(); push(route) }
+    /** Opens a page from wherever you are. From the search, Back returns to that. */
+    fun pushResult(route: NavKey) {
+        if (search.isOpen) { resultsUnder = backStack.size; search.stepAside() }
+        push(route)
+    }
     // Never the last page: a second tap on a back arrow, landing before the first has finished,
     // would otherwise empty the stack, which navigation can't show.
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     fun findShow() { resultsUnder = 0; search.forget(); search.open() }
     /** From a page that Discover opened, back to the search and into its field. */
     fun searchAgain() {
-        while (backStack.size > resultsUnder.coerceAtLeast(1)) backStack.removeAt(backStack.lastIndex)
+        val under = backStack.underDiscoverLists()
+        while (backStack.size > under) backStack.removeAt(backStack.lastIndex)
         resultsUnder = 0
         search.land()
         search.type()
@@ -291,7 +297,7 @@ fun AppShell(
         playerOpen = false
         // The page opens under search, and Back returns to that, as from one of its results.
         if (backStack.lastOrNull() == EpisodeRoute(id)) { if (search.isOpen) search.close() }
-        else if (search.isOpen) pushResult(EpisodeRoute(id)) else push(EpisodeRoute(id))
+        else pushResult(EpisodeRoute(id))
     }
 
     LaunchedEffect(search) {
@@ -301,7 +307,9 @@ fun AppShell(
         }
     }
 
-    val discoverPageLinks = DiscoverPageLinks(back = ::pop, search = ::searchAgain, show = { push(ShowRoute(it)) })
+    val foundShows = rememberFoundShows(place = { listOf(backStack.lastOrNull(), search.isOpen, search.isTyping, playerOpen) }, playerActions, snackbar,
+        onOpenShow = { pushResult(ShowRoute(it)) })
+    val discoverPageLinks = DiscoverPageLinks(back = ::pop, search = ::searchAgain)
     val renderNavigation: @Composable (PaddingValues) -> Unit = { padding ->
         NavDisplay(
             backStack = backStack,
@@ -395,9 +403,9 @@ fun AppShell(
                 }
                 entry<EpisodeRoute> { EpisodeScreen(it.episodeId, padding, onBack = ::pop, onOpenShow = { id -> push(ShowRoute(id)) }, onOpenTranscript = { id, title -> push(TranscriptRoute(id, title)) }) }
                 entry<TranscriptRoute> { TranscriptScreen(it.episodeId, it.title, padding, onBack = ::pop) }
-                entry<CategoryRoute> { CategoryScreen(it.category, padding, discoverPageLinks) }
+                entry<CategoryRoute> { CategoryScreen(it.category, foundShows, padding, discoverPageLinks) }
                 entry<CategoriesRoute> { CategoriesScreen(padding, discoverPageLinks, onCategory = { category -> push(CategoryRoute(category)) }) }
-                entry<ShowListRoute> { ShowListScreen(if (it.rising) ShowSource.Rising else ShowSource.Top, padding, discoverPageLinks) }
+                entry<ShowListRoute> { ShowListScreen(if (it.rising) ShowSource.Rising else ShowSource.Top, foundShows, padding, discoverPageLinks) }
                 entry<SettingsRoute> { SettingsScreen(padding, onBack = ::pop, onLicenses = { push(LicensesRoute) }) }
                 entry<LicensesRoute> { LicensesScreen(padding, onBack = ::pop) }
             },
@@ -445,7 +453,7 @@ fun AppShell(
         }
     }
     PodcastSearch(
-        search, onOpenShow = { pushResult(ShowRoute(it)) }, onOpenEpisode = { pushResult(EpisodeRoute(it)) },
+        search, foundShows, onOpenEpisode = { pushResult(EpisodeRoute(it)) },
         links = DiscoverLinks(
             topShows = { pushResult(ShowListRoute(rising = false)) }, rising = { pushResult(ShowListRoute(rising = true)) },
             categories = { pushResult(CategoriesRoute) }, category = { pushResult(CategoryRoute(it)) },

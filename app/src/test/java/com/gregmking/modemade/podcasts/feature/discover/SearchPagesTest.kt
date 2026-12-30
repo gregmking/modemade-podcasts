@@ -111,11 +111,11 @@ class SearchPagesTest {
     )
 
     private val shows get() = FoundShows(
-        keys(followed).associateWith { it }, keys(busy).toSet(), emptyMap(), { null }, { done += "open $it" }, { done += "play $it" },
+        mutableStateOf(keys(followed).associateWith { it }), mutableStateOf(keys(busy).toSet()), mutableStateOf(emptyMap()), { null }, { done += "open $it" }, { done += "play $it" },
         { url, follow -> done += (if (follow) "follow " else "unfollow ") + url },
     )
     private val links = DiscoverLinks({ done += "top" }, { done += "rising" }, { done += "categories" }, { done += "category $it" })
-    private val pageLinks = DiscoverPageLinks({ done += "back" }, { done += "search" }, {})
+    private val pageLinks = DiscoverPageLinks({ done += "back" }, { done += "search" })
 
     private fun content(mode: ThemeMode = ThemeMode.Light, rtl: Boolean = false, page: @Composable () -> Unit) = rule.setContent {
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +74,8 @@ private sealed interface Cover {
 
 /** A show's cover. One from a chart comes without, so it's looked up; until then its place is a plain tile. */
 @Composable
-private fun ShowCover(show: SearchResult, shows: FoundShows, shape: Shape, modifier: Modifier) {
+// By show, or a row that gets another one would keep the last one's cover.
+private fun ShowCover(show: SearchResult, shows: FoundShows, shape: Shape, modifier: Modifier) = key(show) {
     val cover by produceState(if (show.imageUrl != null || show.appleId == null) Cover.Known(show.imageUrl) else Cover.Looking, show) {
         val id = show.appleId
         if (show.imageUrl == null && id != null) value = Cover.Known(shows.cover(id))

@@ -1,32 +1,30 @@
 package com.gregmking.modemade.podcasts.feature.show
 
 import androidx.lifecycle.ViewModel
-import com.gregmking.modemade.podcasts.data.network.LoginRequired
-import com.gregmking.modemade.podcasts.data.network.FeedLogin
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
+import com.gregmking.modemade.podcasts.data.network.FeedLogin
+import com.gregmking.modemade.podcasts.data.network.LoginRequired
+import com.gregmking.modemade.podcasts.data.serialOrder
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.DayOfWeek
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import com.gregmking.modemade.podcasts.data.serialOrder
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.util.concurrent.TimeUnit
 
 data class ShowState(
     val show: ShowEntity?,
@@ -117,11 +115,7 @@ class ShowViewModel @AssistedInject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        // A show not checked in the last hour is checked when you open it.
-        viewModelScope.launch {
-            val show = repository.show(showId).first() ?: return@launch
-            if (System.currentTimeMillis() - show.refreshedAt > TimeUnit.HOURS.toMillis(1)) refresh()
-        }
+        viewModelScope.launch { if (repository.isOld(showId)) refresh() }
     }
 
     val prompt = MutableStateFlow<LoginRequired?>(null)

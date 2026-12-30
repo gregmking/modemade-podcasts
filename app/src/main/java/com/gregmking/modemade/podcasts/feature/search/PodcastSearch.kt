@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -36,10 +37,10 @@ import com.gregmking.modemade.podcasts.feature.discover.DiscoverLinks
 /**
  * Search, over the whole app. It lands on Discover; the field leads to recent searches and then to results: shows
  * from Podcast Index, and matching episodes from the shows you follow, which are searched without sending anything.
- * A pasted feed address can be added directly. The pages it opens go through [onOpenShow], [onOpenEpisode] and [links].
+ * A pasted feed address can be added directly. The pages it opens go through [found], [onOpenEpisode] and [links].
  */
 @Composable
-internal fun PodcastSearch(search: AppSearchState, onOpenShow: (Long) -> Unit, onOpenEpisode: (Long) -> Unit, links: DiscoverLinks, vm: SearchViewModel = hiltViewModel()) {
+internal fun PodcastSearch(search: AppSearchState, found: FoundShows, onOpenEpisode: (Long) -> Unit, links: DiscoverLinks, vm: SearchViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val filter by vm.scope.collectAsStateWithLifecycle()
     val recent by vm.recentTerms.collectAsStateWithLifecycle()
@@ -48,7 +49,7 @@ internal fun PodcastSearch(search: AppSearchState, onOpenShow: (Long) -> Unit, o
     val listState = rememberLazyListState()
     val discoverState = rememberLazyListState()
     var askingAddress by rememberSaveable { mutableStateOf(false) }
-    val shows = rememberFoundShows({ id -> keyboard?.hide(); vm.remember(); onOpenShow(id) })
+    val shows = remember(found, vm, keyboard) { found.opening { keyboard?.hide(); vm.remember() } }
 
     LaunchedEffect(search.field) {
         var query = search.field.text.toString()

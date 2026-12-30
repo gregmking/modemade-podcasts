@@ -309,6 +309,9 @@ class PodcastRepository @Inject constructor(
         return Opml.write(followed.map { OpmlFeed(it.feedUrl, it.title) }, created)
     }
 
+    /** Whether [showId] wasn't checked in the last hour, so it's worth checking when you ask for it. */
+    suspend fun isOld(showId: Long): Boolean = shows.showNow(showId)?.let { System.currentTimeMillis() - it.refreshedAt > OldAfterMs } == true
+
     /** Checks one show's feed for changes. Returns how many new episodes arrived. */
     suspend fun refresh(showId: Long): Int = refreshWithNewIds(showId).size
 
@@ -574,6 +577,7 @@ class PodcastRepository @Inject constructor(
     )
 
     companion object {
+        private const val OldAfterMs = 60 * 60 * 1000L
         /** How long a new episode stays in New. */
         const val NEW_DAYS = 30L
 
