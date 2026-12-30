@@ -2,6 +2,7 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import androidx.compose.foundation.layout.Spacer
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppLoading
 import androidx.compose.animation.AnimatedContent
@@ -99,7 +100,11 @@ internal fun LazyListScope.platformStats(period: StatsPeriod, summary: Listening
     val s = summary
     if (s == null) {
         item(key = "loading") {
-            AppLoading(stringResource(R.string.loading_listening), Modifier.fillMaxWidth().fillParentMaxHeight(0.6f), scene = EmptyScene.Shows)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                // At least this high, and higher where the words need it.
+                Spacer(Modifier.fillParentMaxHeight(0.6f))
+                AppLoading(stringResource(R.string.loading_listening), Modifier.padding(vertical = 24.dp), scene = EmptyScene.Shows)
+            }
         }
         return
     }

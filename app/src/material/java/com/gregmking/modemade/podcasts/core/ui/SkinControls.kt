@@ -131,6 +131,6 @@ fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: M
 /** How far a download is, around the cross that stops it. [progress] is 0 until there's something to measure. */
 @Composable
 fun DownloadMark(progress: Float, cancel: String) = Box(contentAlignment = Alignment.Center) {
-    AppBusyMark(progress = if (progress > 0f) ({ progress }) else null, size = 28.dp)
-    Icon(painterResource(AppIcons.Close), cancel, Modifier.size(12.dp))
+    AppBusyMark(label = cancel, progress = if (progress > 0f) ({ progress }) else null, size = 28.dp)
+    Icon(painterResource(AppIcons.Close), null, Modifier.size(12.dp))
 }

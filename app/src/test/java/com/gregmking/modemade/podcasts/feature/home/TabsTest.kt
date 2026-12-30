@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,10 +15,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.data.PodcastRepository
@@ -109,5 +114,14 @@ class TabsTest {
         rule.runOnIdle { loading = true; shown = true }
         rule.runOnIdle { loading = false }
         rule.runOnIdle { assertEquals(40, list.firstVisibleItemIndex) }
+    }
+
+    @Test fun `a tab's menu opens when asked, not by itself`() {
+        rule.setContent {
+            PodcastsTheme { PlatformTabHead(TabHead("Shows", count = "3 shows", menu = TabMenu("Sort", "Sorted by name", listOf(listOf(MenuAction(R.string.refresh, null) {})))), null) }
+        }
+        rule.onNodeWithText("Check for new episodes").assertDoesNotExist()
+        rule.onNode(hasClickAction()).performClick()
+        rule.onNodeWithText("Check for new episodes").assertExists()
     }
 }
