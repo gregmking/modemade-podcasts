@@ -22,11 +22,12 @@ Every release comes in two versions with the same features. One follows Google's
 
 ## Features
 
-- Find shows by name, add a feed address or import an OPML file
+- Find shows by name, browse charts and categories, add a feed address or import an OPML file
 - Queue episodes and download them for offline listening
 - Change the speed, trim silence, make voices clearer and set a sleep timer
 - Chapters and transcripts, including transcripts made on your phone with a speech model you download
 - Audio and video episodes, with Android Auto and Google Cast
+- Home screen widgets for what is playing and what is up next
 - Listening statistics, a yearly recap and library backups
 
 ## Get the app
@@ -55,6 +56,6 @@ This needs JDK 21 and Android SDK 37.2. `material` is the Pixel look. Searching 
 
 ## More from Modemade
 
-[Music](https://github.com/gregmking/modemade-music) · [Podcasts](https://github.com/gregmking/modemade-podcasts) · [Voice](https://github.com/gregmking/modemade-voice) · [Shared design system](https://github.com/gregmking/modemade-ui)
+[Music](https://github.com/gregmking/modemade-music) · [Podcasts](https://github.com/gregmking/modemade-podcasts) · [Voice](https://github.com/gregmking/modemade-voice) · [Search](https://github.com/gregmking/modemade-search) · [Shared design system](https://github.com/gregmking/modemade-ui)
 
 [MIT license](LICENSE) · [Third-party notices](NOTICE.md) · Not affiliated with Google or Nothing.

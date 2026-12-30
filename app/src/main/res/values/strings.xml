@@ -153,6 +153,9 @@
     <string name="end_of_episode">End of episode</string>
     <string name="turn_off_timer">Turn off</string>
     <string name="position_of_duration"><xliff:g id="position" example="12:08">%1$s</xliff:g> of <xliff:g id="duration" example="52:16">%2$s</xliff:g></string>
+    <!-- In the small player, on one short line -->
+    <string name="check_connection">Check your connection</string>
+    <string name="cant_play">Couldn’t play this episode</string>
     <string name="playback_failed">Couldn’t play this episode. Check your connection and try again.</string>
     <string name="chapters">Chapters</string>
     <string name="chapters_auto_generated">Generated from the transcript</string>

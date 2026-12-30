@@ -23,6 +23,7 @@
             android:orientation="horizontal">
 
             <FrameLayout
+                android:id="@+id/widget_art_box"
                 android:layout_width="72dp"
                 android:layout_height="72dp">
 

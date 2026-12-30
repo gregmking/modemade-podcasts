@@ -10,6 +10,7 @@
     tools:ignore="UseAppTint">
 
     <LinearLayout
+        android:id="@+id/widget_line"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:baselineAligned="false"
@@ -100,6 +101,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_line_buttons"
             android:layout_width="wrap_content"
             android:layout_height="64dp"
             android:baselineAligned="false"
@@ -110,6 +112,7 @@
                 android:id="@+id/widget_play_pause"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
+                android:adjustViewBounds="true"
                 android:background="@drawable/modemade_widget_play"
                 android:contentDescription="@string/play"
                 android:padding="17dp"
@@ -120,7 +123,7 @@
             <FrameLayout
                 android:id="@+id/widget_forward_frame"
                 android:layout_width="50dp"
-                android:layout_height="64dp"
+                android:layout_height="match_parent"
                 android:layout_marginStart="6dp">
 
                 <ImageButton
