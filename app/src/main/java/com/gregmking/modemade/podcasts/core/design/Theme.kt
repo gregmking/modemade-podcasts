@@ -17,7 +17,6 @@ enum class ThemeMode { System, Light, Dark }
 @Composable
 fun PodcastsTheme(
     mode: ThemeMode = ThemeMode.System,
-    nothingWallpaperColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -37,5 +36,5 @@ fun PodcastsTheme(
         }
     }
 
-    SkinTheme(mode, dark, nothingWallpaperColors, content)
+    SkinTheme(mode, dark, content)
 }

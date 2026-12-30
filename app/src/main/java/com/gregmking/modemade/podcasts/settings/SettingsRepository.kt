@@ -42,7 +42,6 @@ class SettingsRepository @Inject constructor(
         .map { prefs ->
             SettingsSnapshot(
                 themeMode = prefs.themeMode(),
-                nothingWallpaperColors = prefs[NOTHING_WALLPAPER_COLORS] ?: false,
                 speed = prefs[SPEED] ?: 1f,
                 trimSilence = prefs[TRIM_SILENCE] ?: false,
                 enhanceDialogue = prefs[ENHANCE_DIALOGUE] ?: false,
@@ -68,9 +67,7 @@ class SettingsRepository @Inject constructor(
         store.edit { it[THEME] = mode.name }
     }
 
-    val nothingWallpaperColors: Flow<Boolean> = store.data.map { it[NOTHING_WALLPAPER_COLORS] ?: false }.distinctUntilChanged()
 
-    suspend fun setNothingWallpaperColors(enabled: Boolean) { store.edit { it[NOTHING_WALLPAPER_COLORS] = enabled } }
 
     /** How the Shows tab orders shows. */
     val showsSort: Flow<ShowsSort> = store.data.map { prefs ->
@@ -323,7 +320,6 @@ class SettingsRepository @Inject constructor(
         val p = store.data.first()
         return buildMap {
             p[THEME]?.let { put(THEME.name, it) }
-            put(NOTHING_WALLPAPER_COLORS.name, p[NOTHING_WALLPAPER_COLORS] ?: false)
             p[SPEED]?.let { put(SPEED.name, it.toDouble()) }
             p[TRIM_SILENCE]?.let { put(TRIM_SILENCE.name, it) }
             p[ENHANCE_DIALOGUE]?.let { put(ENHANCE_DIALOGUE.name, it) }
@@ -342,7 +338,6 @@ class SettingsRepository @Inject constructor(
     /** Applies settings from a backup file; unknown or out-of-range values are ignored. */
     suspend fun restoreChoices(values: Map<String, Any>) {
         store.edit { p ->
-            (values[NOTHING_WALLPAPER_COLORS.name] as? Boolean)?.let { p[NOTHING_WALLPAPER_COLORS] = it }
             (values[THEME.name] as? String)?.takeIf { n -> ThemeMode.entries.any { it.name == n } }?.let { p[THEME] = it }
             (values[SPEED.name] as? Number)?.toFloat()?.takeIf { it in 0.5f..3f }?.let { p[SPEED] = it }
             (values[TRIM_SILENCE.name] as? Boolean)?.let { p[TRIM_SILENCE] = it }
@@ -390,7 +385,6 @@ class SettingsRepository @Inject constructor(
         private val CLOUD_LAST_RESTORE = stringPreferencesKey("cloud_last_restore")
         // Keep the successful restore identity after leases finish: DataStore Flow is conflated.
         private val CLOUD_RESTORE_TOKEN = stringPreferencesKey("cloud_restore_token")
-        private val NOTHING_WALLPAPER_COLORS = booleanPreferencesKey("nothing_wallpaper_colors")
         private val THEME = stringPreferencesKey("theme")
         private val ADS = stringPreferencesKey("ads")
         private val SKIP_AD_BUTTON = booleanPreferencesKey("skip_ad_button")
@@ -425,5 +419,4 @@ data class SettingsSnapshot(
     val autoDownload: Boolean = false,
     val downloadOnWifiOnly: Boolean = true,
     val removePlayedDownloads: Boolean = true,
-    val nothingWallpaperColors: Boolean = false,
 )

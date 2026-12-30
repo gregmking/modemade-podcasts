@@ -29,7 +29,6 @@
     <string name="skip_ad_summary">Show a skip button when an ad is detected</string>
     <string name="remove_played_downloads_summary">Remove 24 hours after playing. Saved episodes are kept.</string>
     <string name="show_auto_download_paused">Auto-download is paused until you play older episodes</string>
-    <string name="wallpaper_accent_summary">Use colors from your wallpaper instead of red</string>
     <string name="sleep_timer_summary">Stop playback after a set time</string>
 
     <string name="transcribe_detail">Create a transcript on your phone. English episodes only.</string>

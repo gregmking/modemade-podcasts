@@ -9,9 +9,6 @@ import com.gregmking.modemade.design.nothing.NothingSkin
 
 internal val SelectedSkin: UiSkin = NothingSkin
 
-/** Whether Settings offers wallpaper colors, for a skin that has its own otherwise. */
-internal const val OFFERS_WALLPAPER_COLORS = true
-
 /** The corners of a card that isn't a row. */
 internal val CardCorner = 16.dp
 

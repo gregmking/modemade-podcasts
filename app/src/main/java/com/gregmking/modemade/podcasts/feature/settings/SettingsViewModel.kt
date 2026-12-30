@@ -38,7 +38,6 @@ class SettingsViewModel @Inject constructor(
      */
     val state: StateFlow<SettingsSnapshot?> = settings.snapshot
 
-    fun setNothingWallpaperColors(enabled: Boolean) { viewModelScope.launch { settings.setNothingWallpaperColors(enabled) } }
     fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { settings.setThemeMode(mode) } }
     fun setSkipBackSeconds(seconds: Int) { viewModelScope.launch { settings.setSkipBackSeconds(seconds) } }
     fun setSkipForwardSeconds(seconds: Int) { viewModelScope.launch { settings.setSkipForwardSeconds(seconds) } }
