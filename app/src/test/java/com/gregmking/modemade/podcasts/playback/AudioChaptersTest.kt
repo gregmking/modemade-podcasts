@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], application = android.app.Application::class)
 class AudioChaptersTest {
     private fun chap(id: String, start: Int, title: String?, url: String? = null, picture: ByteArray? = null) = ChapterFrame(
         id, start, start + 1000, -1, -1,
