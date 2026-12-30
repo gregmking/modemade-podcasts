@@ -2,14 +2,17 @@ package com.gregmking.modemade.podcasts.feature
 
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
@@ -65,7 +68,8 @@ class LoadingTest {
                     Column(Modifier.padding(24.dp), Arrangement.spacedBy(24.dp)) {
                         LoadingIndicator()
                         DownloadMark(0.6f, "Cancel download")
-                        Box { RefreshIndicator(rememberPullToRefreshState(), true) }
+                        val pull = rememberPullToRefreshState()
+                        PullToRefreshBox(true, {}, Modifier.fillMaxWidth().height(120.dp), pull, indicator = { RefreshIndicator(pull, true, Modifier.align(Alignment.TopCenter)) }) {}
                         SettingRow(AppIcons.UploadFile, "Import shows", importingLabel(TransferProgress(22, 38)), 0, 1, null, busy = true, progress = { 22 / 38f })
                         TranscribingProgress(TranscriptionStatus.Running(TranscriptionWorker.Stage.entries.first { it != TranscriptionWorker.Stage.Unpack }, 0.4f), {})
                     }

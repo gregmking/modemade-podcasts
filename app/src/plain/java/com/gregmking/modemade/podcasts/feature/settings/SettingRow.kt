@@ -26,11 +26,11 @@ internal fun SettingRow(
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
     tone: SettingTone = SettingTone.Accent,
-    /** While it's being done, a sign of that takes the icon's place, filled by [progress] if that's known. */
+    /** While it's being done, a sign of that stands at the end, as these rows have no icons. [progress] fills it if that's known. */
     busy: Boolean = false,
     progress: (() -> Float)? = null,
 ) {
-    val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { AppSettingBadge(tone) { if (busy) AppBusyMark(progress = progress, size = 20.dp) else SkinGlyph(drawable) } } }
+    val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { AppSettingBadge(tone) { SkinGlyph(drawable) } } }
     val pos = GroupPosition(index, count)
     val gap = Modifier.padding(bottom = if (index < count - 1) SegmentGap else 0.dp)
     if (checked == null) {
@@ -39,7 +39,7 @@ internal fun SettingRow(
             modifier = gap,
             subtitle = subtitle,
             leading = leading,
-            trailing = trailing,
+            trailing = if (busy) ({ AppBusyMark(progress = progress, size = 20.dp) }) else trailing,
             groupPosition = pos,
             onClick = onClick,
         )
