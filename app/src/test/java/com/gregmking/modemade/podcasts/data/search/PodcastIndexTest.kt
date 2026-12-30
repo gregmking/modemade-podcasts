@@ -27,4 +27,22 @@ class PodcastIndexTest {
         assertNull(results[1].imageUrl)
         assertNull(results[1].episodeCount)
     }
+
+    @Test fun readsDatesAndNumbers() {
+        val index = PodcastIndex(OkHttpClient())
+        val searched = index.parse("""{"feeds":[{"title":"A","url":"https://example.com/a","newestItemPubdate":1767000000,"itunesId":42,"podcastGuid":"g-1"}]}""").single()
+        assertEquals(1767000000000L, searched.newestAt)
+        assertEquals(42L, searched.appleId)
+        assertEquals("g-1", searched.guid)
+        val trending = index.parse("""{"feeds":[{"title":"A","url":"https://example.com/a","newestItemPublishTime":1767000000,"itunesId":null}]}""").single()
+        assertEquals(1767000000000L, trending.newestAt)
+        assertNull(trending.appleId)
+        assertNull(trending.guid)
+    }
+
+    @Test fun readsOneShowOrNone() {
+        val index = PodcastIndex(OkHttpClient())
+        assertEquals("https://example.com/a.jpg", index.parseOne("""{"status":"true","feed":{"title":"A","url":"https://example.com/a","image":"https://example.com/a.jpg"}}""")?.imageUrl)
+        assertNull(index.parseOne("""{"status":"true","feed":[]}"""))
+    }
 }

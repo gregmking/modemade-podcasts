@@ -70,6 +70,8 @@ class PodcastRepository @Inject constructor(
 
     fun followedShows(): Flow<List<ShowSummary>> = shows.followed(newSince())
 
+    suspend fun followedByLastPlayed(): List<ShowEntity> = shows.followedByLastPlayed()
+
     /** Every address the shows you follow are known by, past ones included. */
     fun followedFeedUrls(): Flow<Set<String>> = shows.followedAddresses().map { all ->
         all.flatMapTo(HashSet()) { listOf(it.feedUrl) + it.formerUrls.orEmpty().lines().filter(String::isNotEmpty) }

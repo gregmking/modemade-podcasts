@@ -1,6 +1,6 @@
 # Modemade Podcasts privacy policy
 
-Effective December 28, 2026.
+Effective December 30, 2026.
 
 Modemade Podcasts is a podcast player. It has no accounts, no ads, no analytics and no crash reporting, and the developer receives no data from it.
 
@@ -13,7 +13,8 @@ Everything Modemade Podcasts keeps is stored in its own private app storage on y
 - which episodes you've played, and where you stopped in each
 - episodes you've saved, and audio you've downloaded to listen offline
 - transcripts you've loaded or generated on your phone, along with optional cached episode audio and downloaded speech models
-- up to five recent search terms, which you can clear in Search
+- up to five recent search terms, which you can remove in Search
+- the podcast charts you've looked at, kept in the app's cache
 - listening sessions, time saved by trimming silence and skipping ads, and your yearly recap
 - private feed credentials, encrypted using Android Keystore and excluded from backups
 - your settings
@@ -25,7 +26,8 @@ Your settings and your library (the shows you follow or have played, playback pr
 A podcast player has to use the internet. Modemade Podcasts connects only to:
 
 - **The shows you follow.** Modemade Podcasts downloads each show's feed from its publisher to check for new episodes, and streams audio, video, chapters, publisher transcripts and artwork from wherever the publisher hosts them. Like any website, those servers see your phone's IP address, and some publishers count downloads. Modemade Podcasts sends no identifier of its own. If you sign in to a private feed, Modemade Podcasts answers HTTPS Basic authentication challenges from that server for the same authentication realm. The publisher sees the credentials you provide.
-- **[Podcast Index](https://podcastindex.org), when directory discovery is configured and used.** Opening Search requests trending shows and categories. Selecting a category requests shows in that category. Directory searches send your search terms. Direct feed URLs and searches within a show, your episodes or a transcript stay out of directory queries. Podcast Index is a free, open podcast directory. It sees your search and your IP address, under its own terms at podcastindex.org.
+- **[Apple Podcasts](https://podcasts.apple.com), for its charts.** Opening Discover requests the most popular shows in your phone's country, and in the category of a show you follow, for suggestions. Opening a category requests that category's chart. Apple sees your IP address, the country and the categories requested. The names of the shows you follow are never sent: suggestions are worked out on your phone. Charts are kept for a day, so that they aren't requested each time.
+- **[Podcast Index](https://podcastindex.org), when directory discovery is configured and used.** Opening Discover requests shows that are gaining listeners in your phone's language. Showing a chart looks up covers by the numbers of the shows on screen. Directory searches send your search terms. Direct feed URLs and searches within a show, your episodes or a transcript stay out of directory queries. Podcast Index is a free, open podcast directory. It sees your search and your IP address, under its own terms at podcastindex.org.
 - **[GitHub](https://github.com/k2-fsa/sherpa-onnx), if you transcribe on your phone.** The first time you transcribe an episode on your device, Modemade Podcasts downloads an open-source Moonshine speech model from sherpa-onnx's GitHub releases (verified by SHA-256). Transcription itself runs entirely on your phone, and no audio or transcript text is sent anywhere.
 
 All of these connections are encrypted (HTTPS) whenever the publisher supports it. Where a show only offers an unencrypted address, Modemade Podcasts uses that, so others on the same network could see what is loaded. Private feed passwords are only ever sent over HTTPS.
