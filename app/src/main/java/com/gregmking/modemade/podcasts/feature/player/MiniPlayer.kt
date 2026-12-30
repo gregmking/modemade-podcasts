@@ -45,6 +45,7 @@ import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.runningTime
 import com.gregmking.modemade.podcasts.data.ads.AdBreak
+import com.gregmking.modemade.podcasts.playback.isConnectionTrouble
 import kotlin.math.roundToInt
 
 /**
@@ -84,26 +85,35 @@ fun MiniPlayer(
                 // Ticks only while visible; Now Playing has its own seek bar.
                 val progress = rememberProgressStateWithTickCount(player, totalTickCount = 300)
                 fun duration() = player.duration.takeIf { it > 0 } ?: metadata.durationMs ?: 0L
+                // Without a connection the player knows where it is, but not how long the episode is; the episode itself does.
+                val place = rememberPlace(player)
+                fun fraction(): Float = progress.currentPositionProgress.let { known ->
+                    if (known > 0f || player.duration > 0) known else if (duration() > 0) place.value.toFloat() / duration() else 0f
+                }.coerceIn(0f, 1f)
                 // Counted in minutes, so it recomposes once a minute rather than on each tick.
                 val minutesLeft by remember(progress, metadata) {
-                    derivedStateOf { (duration() * (1f - progress.currentPositionProgress.coerceIn(0f, 1f)) / 60_000f).roundToInt() }
+                    derivedStateOf { (duration() * (1f - fraction()) / 60_000f).roundToInt() }
                 }
                 val ad by remember(progress, metadata, ads) {
                     derivedStateOf {
-                        val at = (duration() * progress.currentPositionProgress.coerceIn(0f, 1f)).toLong()
+                        val at = (duration() * fraction()).toLong()
                         ads.firstOrNull { at in it }
                     }
                 }
+                val failure = rememberWhyStopped(player)
                 val levels = rememberSoundLevels(recorded, { player.currentPosition }, duration(), !playPause.showPlay)
                 CoverTheme(rememberCoverSeed(artUrl)) {
                     AppMiniPlayer(
                         title = metadata.title?.toString().orEmpty(),
-                        subtitle = if (minutesLeft > 0) stringResource(R.string.time_left, runningTime(minutesLeft * 60_000L)) else metadata.artist?.toString().orEmpty(),
+                        subtitle = if (failure != null) stringResource(if (failure.isConnectionTrouble()) R.string.check_connection else R.string.cant_play)
+                            else if (minutesLeft > 0) stringResource(R.string.time_left, runningTime(minutesLeft * 60_000L)) else metadata.artist?.toString().orEmpty(),
                         artwork = { FillArtwork(artUrl, RectangleShape, Modifier.fillMaxSize(), title = metadata.artist?.toString()) },
                         playing = !playPause.showPlay,
                         toggleLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
                         openLabel = stringResource(R.string.now_playing),
-                        onToggle = playPause::onClick, onOpen = onOpen, progress = { progress.currentPositionProgress },
+                        onToggle = playPause::onClick, onOpen = onOpen, 
+                        // One skin has room for either.
+                        progress = (::fraction).takeIf { failure == null },
                         extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad), { onSkipAd(detected) }, icon = { SkinGlyph(AppIcons.AdOff) }) },
                         next = if (next.isEnabled) LabeledAction(stringResource(R.string.next_episode), next::onClick) else null,
                         interactionKey = item.mediaItem?.mediaId, toggleEnabled = playPause.isEnabled, levels = levels,

@@ -14,7 +14,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.performScrollTo
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -289,6 +292,28 @@ class NowPlayingScreenTest {
         }
         rule.onNodeWithContentDescription("Play").performClick()
         rule.runOnIdle { assertEquals(1, events.size) }
+    }
+
+    private fun showMini(controls: Player) = rule.setContent { PodcastsTheme { MiniPlayer(controls, expanded = false, onOpen = {}) } }
+    private fun saysInMini(text: String) = rule.onNode(hasText(text, substring = true) or hasContentDescription(text, substring = true)).assertExists()
+
+    @Test fun theSmallPlayerKnowsThePlaceBeforeTheEpisodeLoads() {
+        player.seekTo(1_680_000)
+        showMini(player)
+        saysInMini("12 min left")
+    }
+
+    @Test fun theSmallPlayerSaysWhyAnEpisodeStopped() {
+        var asked by mutableStateOf(false)
+        val failed = object : ForwardingPlayer(player) {
+            override fun getPlayerError() = PlaybackException("Offline", null, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
+            override fun getPlayWhenReady() = asked
+        }
+        showMini(failed)
+        saysInMini("40 min left")
+        asked = true
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        saysInMini("Check your connection")
     }
 
     @Test fun eachTransportTapRequestsOneHaptic() {
