@@ -506,6 +506,7 @@ fun AppShell(
             onFindShow = { welcome.done(); findShow() },
             onImport = files.importOpml,
             snackbar = welcomeSnackbar,
+            progress = files.progress,
         )
     }
     }

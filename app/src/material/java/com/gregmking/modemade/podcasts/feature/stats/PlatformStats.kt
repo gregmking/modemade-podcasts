@@ -2,6 +2,8 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.design.api.EmptyScene
+import com.gregmking.modemade.design.api.AppLoading
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,7 +64,6 @@ import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import com.gregmking.modemade.podcasts.core.ui.OptionButtons
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
@@ -98,7 +99,7 @@ internal fun LazyListScope.platformStats(period: StatsPeriod, summary: Listening
     val s = summary
     if (s == null) {
         item(key = "loading") {
-            Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            AppLoading(stringResource(R.string.loading_listening), Modifier.fillMaxWidth().fillParentMaxHeight(0.6f), scene = EmptyScene.Shows)
         }
         return
     }

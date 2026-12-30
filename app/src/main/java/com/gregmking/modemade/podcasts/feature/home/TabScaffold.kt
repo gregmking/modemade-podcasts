@@ -1,8 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.ui.RefreshIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -95,7 +94,7 @@ internal fun TabScaffold(
         if (onRefresh != null) {
             val state = rememberPullToRefreshState()
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = { haptics.threshold(); onRefresh() }, modifier = Modifier.fillMaxSize(), state = state,
-                indicator = { Box(Modifier.align(Alignment.TopCenter).padding(top = top)) { PullToRefreshDefaults.LoadingIndicator(state, refreshing) } }) { list() }
+                indicator = { RefreshIndicator(state, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top)) }) { list() }
         } else {
             list()
         }

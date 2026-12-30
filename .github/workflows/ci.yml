@@ -57,7 +57,7 @@ jobs:
           python3 - <<'PYRENDER'
           from pathlib import Path
           for skin in ("material", "nothing"):
-              for scene in ("episode-dark", "narrow-initial", "narrow-controls", "folded", "unfolded", "stats-initial", "stats-end"):
+              for scene in ("episode-dark", "narrow-initial", "narrow-controls", "folded", "unfolded", "stats-initial", "stats-end", "loading-welcome", "loading-pieces"):
                   p = Path("app/build/podcast-renders") / skin / f"{scene}.png"
                   assert p.is_file() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", p
               for page in ("show", "player", "search"):

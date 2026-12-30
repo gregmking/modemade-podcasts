@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.data
 
+import java.util.concurrent.atomic.AtomicInteger
 import android.util.Xml
 import androidx.room.withTransaction
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
@@ -295,9 +296,9 @@ class PodcastRepository @Inject constructor(
     suspend fun restoreState(before: EpisodeEntity) =
         episodes.setState(before.id, before.played, before.positionMs, before.lastPlayedAt)
 
-    /** Follows every show in an OPML file, a few at a time. Shows already followed count as followed. */
-    suspend fun importOpml(feeds: List<OpmlFeed>): ImportSummary {
-        val results = importFeedsBounded(feeds) { follow(it.url) }
+    /** Follows every show in an OPML file, a few at a time. Shows already followed count as followed. [onDone] gets how many were tried so far. */
+    suspend fun importOpml(feeds: List<OpmlFeed>, onDone: (Int) -> Unit = {}): ImportSummary {
+        val results = importFeedsBounded(feeds, onDone) { follow(it.url) }
         return ImportSummary(followed = results.count { it }, failed = results.count { !it })
     }
 
@@ -612,10 +613,12 @@ internal val serialOrder = compareBy<EpisodeEntity>(
  * cancellation propagates, rather than counting as a failed subscription. */
 internal suspend fun importFeedsBounded(
     feeds: List<OpmlFeed>,
+    onDone: (Int) -> Unit = {},
     follow: suspend (OpmlFeed) -> Unit,
 ): List<Boolean> = coroutineScope {
     Opml.validateFeeds(feeds)
     val results = BooleanArray(feeds.size)
+    val done = AtomicInteger()
     val workers = minOf(4, feeds.size)
     (0 until workers).map { worker ->
         async {
@@ -629,6 +632,7 @@ internal suspend fun importFeedsBounded(
                 } catch (_: Exception) {
                     false
                 }
+                onDone(done.incrementAndGet())
             }
         }
     }.awaitAll()

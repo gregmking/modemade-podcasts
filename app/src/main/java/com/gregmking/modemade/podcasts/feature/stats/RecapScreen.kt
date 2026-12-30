@@ -2,6 +2,8 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.design.api.EmptyScene
+import com.gregmking.modemade.design.api.AppLoadingPage
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -24,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -96,7 +97,7 @@ fun RecapScreen(
     CoverTheme(seed = seed) {
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             when {
-                s == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                s == null -> AppLoadingPage(stringResource(R.string.loading_listening), scene = EmptyScene.Shows)
                 s.isEmpty -> Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     CloseButton(onClose, Modifier.align(Alignment.TopEnd))
                     Text(

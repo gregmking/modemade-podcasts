@@ -298,6 +298,13 @@
     <string name="opml_exported">Shows exported</string>
     <string name="opml_export_failed">Couldn’t export your shows</string>
     <string name="opml_importing">Following your shows…</string>
+    <string name="opml_importing_count">Following shows · <xliff:g id="done" example="22">%1$s</xliff:g> of <xliff:g id="total" example="38">%2$s</xliff:g></string>
+
+    <!-- While a page loads -->
+    <string name="loading_show">Getting this show…</string>
+    <string name="loading_episode">Getting this episode…</string>
+    <string name="loading_transcript">Getting the transcript…</string>
+    <string name="loading_listening">Adding up your listening…</string>
 
     <!-- Running time -->
     <string name="running_time_minutes"><xliff:g id="minutes" example="44">%1$d</xliff:g> min</string>

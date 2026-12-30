@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.design.api.AppProgressLine
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
@@ -24,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -264,13 +264,8 @@ internal fun DownloadingRow(
                     color = if (task.status == DownloadStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (task.status == DownloadStatus.Failed) {
                     TextButton(onRetry) { Text(stringResource(R.string.try_again)) }
-                } else if (task.status == DownloadStatus.Running && task.progress > 0f) {
-                    LinearProgressIndicator(
-                        progress = { task.progress },
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    )
                 } else if (task.status == DownloadStatus.Running) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    AppProgressLine(if (task.progress > 0f) ({ task.progress }) else null, Modifier.padding(top = 4.dp))
                 }
             }
             IconButton(onClick = onCancel, shapes = IconButtonDefaults.shapes()) {
