@@ -84,7 +84,7 @@ internal fun newestWords(newest: Freshness): String = when (newest) {
 
 /** The same with nothing before it: "Today" or "Last in 2024". */
 @Composable
-private fun newestAlone(newest: Freshness): String = when (newest) {
+internal fun newestAlone(newest: Freshness): String = when (newest) {
     Freshness.Today -> stringResource(R.string.today)
     Freshness.Yesterday -> stringResource(R.string.yesterday)
     is Freshness.On, is Freshness.Since -> dayWords(newest, "MMMd")

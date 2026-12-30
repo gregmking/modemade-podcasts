@@ -113,7 +113,7 @@ internal fun PlatformBestMatch(show: ShowRowParts, playing: Boolean, onPlay: () 
             Column(Modifier.weight(1f)) {
                 AppStyledText(show.title, type.hero.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = 0.sp), color = c.onSurface, maxLines = 3)
                 show.maker?.let { AppStyledText(it, type.supporting, Modifier.padding(top = 4.dp), c.secondaryText, maxLines = 2) }
-                val facts = listOfNotNull(show.episodes?.let { count(R.plurals.episode_count, it) }, show.newest?.let { newestWords(it) })
+                val facts = listOfNotNull(show.episodes?.let { count(R.plurals.episode_count, it) }, show.newest?.let { if (show.episodes == null) newestAlone(it) else newestWords(it) })
                 if (facts.isNotEmpty()) AppStyledText(if (facts.size == 2) stringResource(R.string.two_facts, facts[0], facts[1]) else facts[0], type.supporting, color = c.secondaryText)
             }
         }
