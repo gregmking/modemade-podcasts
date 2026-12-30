@@ -72,8 +72,9 @@ class BaselineProfileGenerator {
         tap(By.text("Follow"), timeout = 0)
         device.waitForIdle()
         flingList()
+        settle()
         expect(tap(By.descStartsWith("Play"))) { "The show has nothing to play" }
-        device.wait(Until.hasObject(By.desc("Pause")), 15_000)
+        expect(device.wait(Until.hasObject(By.descStartsWith("Pause")), 30_000)) { "The episode didn't start" }
         backToTabs()
     }
 
@@ -174,7 +175,8 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.flingList() {
         for (direction in listOf(Direction.DOWN, Direction.UP)) {
             try {
-                val list = device.findObject(By.scrollable(true)) ?: return
+                // The page, not a row of covers on it: a swipe over what's left of one at the edge is a tap.
+                val list = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.height() } ?: return
                 list.setGestureMargin(device.displayWidth / 5)
                 list.fling(direction)
             } catch (_: StaleObjectException) {
