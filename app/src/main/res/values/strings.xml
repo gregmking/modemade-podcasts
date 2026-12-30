@@ -288,6 +288,8 @@
     <string name="short_today">today</string>
     <string name="short_yesterday">yesterday</string>
     <string name="short_last">last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, on its own. -->
+    <string name="short_last_alone">Last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
 
     <!-- Discover -->
     <string name="discover">Discover</string>

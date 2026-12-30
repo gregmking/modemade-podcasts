@@ -238,6 +238,13 @@ class SearchPagesTest {
         rule.runOnIdle { assertEquals(listOf("categories", "address"), done) }
     }
 
+    @Test fun aDateWithNothingBeforeItStartsWithACapital() {
+        val nothing = BuildConfig.FLAVOR == "nothing"
+        content { CategoryPage(PodcastCategory.Science, null, {}, Section.Ready(listOf(show("Marketplace", "Marketplace", 1), show("Old Tides", "Old Tides", 1_500))), "US", shows, PaddingValues(), pageLinks) {} }
+        rule.onNodeWithText(if (nothing) "Yesterday" else "New yesterday").assertIsDisplayed()
+        rule.onNodeWithText(if (nothing) "Last in " else "Last episode in ", substring = true).assertIsDisplayed()
+    }
+
     @Test fun aShowBeingReadWaits() {
         busy = setOf("Bench Notes")
         category()

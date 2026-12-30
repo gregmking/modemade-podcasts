@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.kxml2.io.KXmlParser
 import java.time.ZonedDateTime
@@ -293,6 +294,16 @@ class FeedParserTest {
         assertThrows(FeedException::class.java) {
             FeedParser.parse(bytes.inputStream(), KXmlParser(), "UTF-8", maxBytes = bytes.size - 1)
         }
+    }
+
+    @Test fun `a daily show's whole archive fits`() {
+        // The Daily's feed was 21 MB in December 2026.
+        val notes = "notes ".repeat(1_200)
+        val archive = "<rss><channel><title>Daily</title>" + (0 until 3_000).joinToString("") { i ->
+            """<item><title>$i</title><guid>$i</guid><description>$notes</description><enclosure url="https://example.com/$i.mp3" type="audio/mpeg"/></item>"""
+        } + "</channel></rss>"
+        assertTrue(archive.length > 21_000_000)
+        assertEquals(3_000, parse(archive).episodes.size)
     }
 
     @Test fun `unread trailing bytes still count toward the body limit`() {
