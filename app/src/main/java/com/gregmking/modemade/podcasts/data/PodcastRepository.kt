@@ -71,6 +71,8 @@ class PodcastRepository @Inject constructor(
 
     fun followedShows(): Flow<List<ShowSummary>> = shows.followed(newSince())
 
+    suspend fun followedByLastPlayed(): List<ShowEntity> = shows.followedByLastPlayed()
+
     /** Every address the shows you follow are known by, past ones included. */
     fun followedFeedUrls(): Flow<Set<String>> = shows.followedAddresses().map { all ->
         all.flatMapTo(HashSet()) { listOf(it.feedUrl) + it.formerUrls.orEmpty().lines().filter(String::isNotEmpty) }
@@ -306,6 +308,9 @@ class PodcastRepository @Inject constructor(
         val created = DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.now(ZoneOffset.UTC))
         return Opml.write(followed.map { OpmlFeed(it.feedUrl, it.title) }, created)
     }
+
+    /** Whether [showId] wasn't checked in the last hour, so it's worth checking when you ask for it. */
+    suspend fun isOld(showId: Long): Boolean = shows.showNow(showId)?.let { System.currentTimeMillis() - it.refreshedAt > OldAfterMs } == true
 
     /** Checks one show's feed for changes. Returns how many new episodes arrived. */
     suspend fun refresh(showId: Long): Int = refreshWithNewIds(showId).size
@@ -572,6 +577,7 @@ class PodcastRepository @Inject constructor(
     )
 
     companion object {
+        private const val OldAfterMs = 60 * 60 * 1000L
         /** How long a new episode stays in New. */
         const val NEW_DAYS = 30L
 

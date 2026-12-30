@@ -14,7 +14,10 @@ The Material and Nothing-inspired debug apps coexist with each other and Earnest
 
 ## Shared behavior to exercise in both flavors
 
-1. First run: direct public RSS feed, subscription, refresh, follow/unfollow, show/episode detail, search and filter; optional Podcast Index discovery only with separately supplied credentials. Confirm offline/error states retain cached episodes.
+1. First run: direct public RSS feed, subscription, refresh, follow/unfollow, show/episode detail, search and filter; Podcast Index search and New and rising only with separately supplied credentials. Confirm offline/error states retain cached episodes.
+   - Search opens on Discover without the keyboard, and tapping the field brings it up. Back goes from results to Discover to the tab, and from a show or category to where it opened.
+   - Leaf through Top shows, follow from each list, open a category and a topic, See all, and play the best match without following it. Turn the network off: each section offers Try again, and the others stay.
+   - Pixel: the field grows from the tab into the page and follows the back gesture. Nothing: the field stays at the bottom, over the keyboard.
 2. Play real authorized podcast audio; verify transport, progress/seek, speed, skips, trim silence, sleep timer, queue add/move/remove/Clear and Undo, resume after app restart, background and lockscreen controls, headset and notification actions.
 3. Download an episode, continue after interrupted network, play offline, remove the download and verify storage lifecycle. Check notifications and concurrent download/transcription work.
 4. Test publisher transcript/chapters, downloaded on-device speech model integrity and transcription, optional AICore availability, and long transcript/large-text control layouts.
@@ -26,7 +29,7 @@ Record device/OS, app build commit, flavor, test result and any defect. Device v
 
 ## Host visual evidence
 
-CI executes the actual ShowScreen and NowPlayingScreen with in-memory Room fixtures in both flavors and light/dark modes, with a generated test-only geometric file cover loaded through the actual image pipeline and a seeded chapter/seek position in the unprepared player. Search captures exercise actual directory result rows, direct-feed, recent-query and category controls with offline test fixtures (no network or credentials). The Show, Now Playing and Podcast Search light/dark PNGs are diagnostic host renders (not device screenshots) in the `podcasts-host-renders` artifact. No synthetic media is packaged or played. Inspect them alongside the approved shared UI showcase.
+CI executes the actual ShowScreen and NowPlayingScreen with in-memory Room fixtures in both flavors and light/dark modes, with a generated test-only geometric file cover loaded through the actual image pipeline and a seeded chapter/seek position in the unprepared player. Search captures exercise the actual Discover, recent, results, nothing found, category and all categories pages, also at font scale 2, RTL and tablet width, with offline test fixtures (no network or credentials). The Show, Now Playing and search light/dark PNGs are diagnostic host renders (not device screenshots) in the `podcasts-host-renders` artifact. No synthetic media is packaged or played. Inspect them alongside the approved shared UI showcase.
 
 ## Managed emulator checks
 

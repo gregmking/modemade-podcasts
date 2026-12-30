@@ -22,7 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
-import com.gregmking.modemade.podcasts.feature.search.DiscoveryCategory
+import com.gregmking.modemade.podcasts.feature.search.PlatformChoiceChips
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assume.assumeTrue
@@ -82,7 +82,7 @@ class SkinControlsTest {
     @Test
     fun oneOfSeveralIsAnnouncedAsAChoice() {
         assumeTrue(BuildConfig.FLAVOR == "nothing")
-        rule.setContent { PodcastsTheme(ThemeMode.Light) { DiscoveryCategory("Science", true) {} } }
+        rule.setContent { PodcastsTheme(ThemeMode.Light) { PlatformChoiceChips("All", listOf("Science"), 0, {}) } }
         rule.onNodeWithText("Science").assertIsSelected()
             .assert(SemanticsMatcher("radio button") { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton })
     }

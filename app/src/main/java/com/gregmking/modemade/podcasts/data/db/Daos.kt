@@ -32,6 +32,15 @@ interface ShowDao {
     @Query("SELECT * FROM shows WHERE followed = 1")
     suspend fun followedNow(): List<ShowEntity>
 
+    /** The shows you follow, the one played last first, then those never played by when you followed them. */
+    @Query(
+        """
+        SELECT s.* FROM shows s LEFT JOIN episodes e ON e.showId = s.id WHERE s.followed = 1
+        GROUP BY s.id ORDER BY MAX(e.lastPlayedAt) DESC, s.followedAt DESC, s.id
+        """,
+    )
+    suspend fun followedByLastPlayed(): List<ShowEntity>
+
     @Query("SELECT COUNT(*) FROM shows")
     suspend fun count(): Int
 

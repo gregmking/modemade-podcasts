@@ -1,7 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
@@ -46,7 +45,6 @@ import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.MagneticSwipeRow
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.SwipeAction
-import com.gregmking.modemade.podcasts.core.ui.highlight
 import com.gregmking.modemade.podcasts.core.ui.publishDate
 import com.gregmking.modemade.podcasts.core.ui.rememberTaskOf
 import com.gregmking.modemade.podcasts.core.ui.rememberStackRowShape
@@ -58,7 +56,7 @@ import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
 /** What a row says about an episode, worked out once. The skin decides how much of it to show, and where. */
 @Immutable
 internal class EpisodeRowParts(
-    val title: AnnotatedString,
+    val title: String,
     /** Whose it is. Null on that show's own page. */
     val show: String?,
     /** When it came out. */
@@ -107,8 +105,6 @@ fun EpisodeRow(
     showsShow: Boolean = true,
     number: Int? = null,
     onMarkOlder: (() -> Unit)? = null,
-    /** Words to pick out in the title, in search. */
-    highlight: List<String> = emptyList(),
 ) {
     val episode = item.episode
     val nowPlaying = LocalNowPlaying.current
@@ -152,7 +148,7 @@ fun EpisodeRow(
     val length = timeLabel(episode)
     val duration = episode.durationMs?.takeIf { it > 0 }
     val parts = EpisodeRowParts(
-        title = highlight(episode.title, highlight, c.primary),
+        title = episode.title,
         show = item.showTitle.takeIf { showsShow },
         date = publishDate(episode.publishedAt),
         number = number,
@@ -240,7 +236,7 @@ private fun EpisodeMenu(item: EpisodeWithShow, open: Boolean, onDismiss: () -> U
 
 /** "47 min", or "12 min left"; trailers and bonuses say so until you start them. */
 @Composable
-private fun timeLabel(episode: EpisodeEntity): String {
+internal fun timeLabel(episode: EpisodeEntity): String {
     val length = episode.durationMs?.let { runningTime(it) }
     val time = when {
         !episode.played && episode.positionMs > 0 && episode.durationMs != null ->

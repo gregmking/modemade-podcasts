@@ -25,14 +25,14 @@ The app includes the public https://github.com/gregmking/modemade-ui Git reposit
 
 Both product flavors still compile one app implementation of the original repository, ViewModels, workers, playback service and data model. The Material flavor preserves the original expressive design, motion and artwork coloration. The Nothing flavor uses the shared independently implemented Nothing skin for primary navigation/header, text, grouped rows, choice/transport, mini-player, seek controls, dialogs/panels and page composition. Its default palette is monochrome/red and does not follow the wallpaper; the Material flavor always does.
 
-A small Material compatibility theme maps the Nothing semantic tokens into composition locals required by retained specialized app UI. The app's Nothing flavor is therefore not Material3-free end to end (the shared design-nothing library itself remains Foundation-only). Deliberately retained compatibility pieces include system volume/Cast controls, rich linked transcript/notes, detailed directory result row content, pull-to-refresh, snackbar and some specialized progress controls, custom charts, magnetic/swipe/reorder/fast-scroll mechanics. Discovery/search loading, recent/category chips and follow/unfollow controls use native Nothing semantic components on the Nothing path; the Material path preserves the original components. Remaining compatibility pieces are retained to protect app behavior and accessibility while the main surfaces are skin-specific. They are candidates for subsequent focused renderer refinement, not duplicate business implementations. Ordinary controls (buttons, dialogs, chips, loading) come from `core/ui/SkinControls.kt` under Material's own names: import those rather than Material's, so each skin draws its own. Icons keep their `ic_` names, which `app/src/nothing/res/values/icons.xml` points at the Nothing set, including in the widget and notifications.
+A small Material compatibility theme maps the Nothing semantic tokens into composition locals required by retained specialized app UI. The app's Nothing flavor is therefore not Material3-free end to end (the shared design-nothing library itself remains Foundation-only). Deliberately retained compatibility pieces include system volume/Cast controls, rich linked transcript/notes, pull-to-refresh, snackbar and some specialized progress controls, custom charts, magnetic/swipe/reorder/fast-scroll mechanics. Remaining compatibility pieces are retained to protect app behavior and accessibility while the main surfaces are skin-specific. They are candidates for subsequent focused renderer refinement, not duplicate business implementations. Ordinary controls (buttons, dialogs, chips, loading) come from `core/ui/SkinControls.kt` under Material's own names: import those rather than Material's, so each skin draws its own. Icons keep their `ic_` names, which `app/src/nothing/res/values/icons.xml` points at the Nothing set, including in the widget and notifications.
 
 ### Where a skin's parts live
 
 Shared code never asks which skin it is in. What differs is a function or constant with the same name in more than one source folder, and the build picks one:
 
 - `app/src/material` and `app/src/nothing` hold what only that skin has: its players, rows, Recap, `SelectedSkin`, notices, icons and launch mark.
-- `app/src/plain` holds the parts built from Modemade's shared controls alone, such as `SkinControls`, `PlatformSheet`, `PlatformSearch` and `SettingRow`. Every skin that isn't Material uses it. Material has its own version of each, with its native components.
+- `app/src/plain` holds the parts built from Modemade's shared controls alone, such as `SkinControls`, `PlatformSheet` and `SettingRow`. Every skin that isn't Material uses it. Material has its own version of each, with its native components.
 
 A new skin gets a flavor, is added to the line in `app/build.gradle.kts` that hands out `src/plain`, and starts with `Platform` functions that may call the shared defaults. It changes only the ones it has a view on.
 
@@ -47,9 +47,21 @@ Every page runs from the top edge to the bottom one inside one `AppScaffold`. Th
 | Shows | `PlatformFeaturedShow`, for a skin that leads with one. The wall of covers follows `Modemade.decisions.coverGrid` |
 | A show | `PlatformShowHead` and the round buttons over it (`PlatformShowAction`) |
 | An episode in a list | `PlatformEpisodeRow`, `PlatformSectionHeading`, and how a swipe moves and what is under it (`PlatformSwipe`) |
+| Discover | `PlatformDiscoverPage` and its sections: `PlatformTopShows`, `PlatformSuggestions`, `PlatformCategories`, `PlatformRising` |
+| Search | `PlatformBestMatch`, `PlatformShowRow`, `PlatformRecentRow`. The field and the page around them are the design system's `AppSearchField` and `AppSearchPage` |
+| A category or a full list | `PlatformListPage` |
 | Everything opened from a tab | `PlatformPage`: Back, a name and a few buttons |
 
 Search sits in a bar over the tabs, or beside them in the dock, as `Modemade.decisions.search` says. A skin that keeps it in the dock has Settings in History. A right swipe queues an episode and a left swipe marks it played; holding a row opens everything else.
+
+### Search and Discover
+
+Search opens on Discover, without the keyboard; tapping the field there starts typing. One `AppSearchState` in `AppShell` holds where you are, so Back goes from results to Discover to the tab. A show, category or list opens over search and returns to it.
+
+- `DiscoverRepository` gets popular shows from Apple's charts for the phone's country (`AppleCharts`) and rising ones from Podcast Index. Each section loads, fails and retries on its own. Without a Podcast Index key the charts still work, and what needs the key is left out.
+- Suggestions and the order of categories are worked out on the phone from the shows you follow. Nothing about what you follow is sent.
+- Private feed addresses never go to a directory, and searching your own episodes sends nothing.
+- `FoundShows` follows and opens shows for every list, and `ShowRowParts` holds what a row says, so the skins only lay it out.
 
 ### Icon, launch and widget
 

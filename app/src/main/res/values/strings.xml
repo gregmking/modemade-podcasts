@@ -39,7 +39,6 @@
 
     <!-- Search -->
     <string name="search_hint">Search podcasts</string>
-    <string name="search_intro">Search for a show by name or host</string>
 
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
@@ -239,6 +238,7 @@
     <string name="view_grid">Grid</string>
     <string name="view_list">List</string>
     <string name="up_to_date">All caught up</string>
+    <string name="show_needs_login">This show needs a login. Open it to sign in.</string>
     <string name="show_load_failed">Couldn’t load this show. Check your connection and try again.</string>
     <string name="not_a_feed">That’s not a podcast feed</string>
 
@@ -248,17 +248,67 @@
     <string name="tab_in_progress">In progress</string>
     <string name="widget_description">See what’s playing and control it from your home screen</string>
     <string name="widget_empty">Play new episodes</string>
-    <string name="search_podcasts">Podcasts</string>
     <string name="search_scope_episodes">Your episodes</string>
     <string name="search_no_episodes">No episodes match “<xliff:g id="query" example="history">%1$s</xliff:g>”</string>
-    <string name="search_your_episodes">From your shows</string>
-    <string name="search_add_by_address">Add by feed address</string>
-    <string name="search_add_by_address_summary">Paste the address of a podcast feed</string>
+    <string name="search_add_by_address">Add a show by address</string>
     <string name="feed_address">Feed address</string>
     <string name="search_add_by_url">Add this feed</string>
-    <string name="search_no_results">No shows match “<xliff:g id="query" example="history">%1$s</xliff:g>”</string>
     <string name="search_failed">Couldn’t search. Check your connection and try again.</string>
     <string name="search_not_configured">Search isn’t set up in this build. You can still paste a show’s feed address.</string>
+
+    <string name="searching">Searching…</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_filter_shows">Shows</string>
+    <string name="search_more_shows">More shows</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_recent_short">Recent</string>
+    <string name="search_remove_recent">Remove <xliff:g id="term" example="history">%1$s</xliff:g></string>
+    <string name="search_nothing">No shows found</string>
+    <string name="search_nothing_detail">Check the spelling, or try the name of someone who makes the show.</string>
+    <string name="search_no_episodes_detail">This looks only in the shows you follow.</string>
+    <string name="search_all_shows">Search all shows</string>
+    <string name="browse_categories">Browse categories</string>
+
+    <!-- A show in a list. "Follow Night Ferry", for a screen reader. -->
+    <string name="follow_show">Follow <xliff:g id="show" example="Night Ferry">%1$s</xliff:g></string>
+    <string name="following_show">Following <xliff:g id="show" example="Night Ferry">%1$s</xliff:g></string>
+    <!-- Joins two things said about a show: "News, new today", "Civic Desk, today", "Paper Trail, 52 min". -->
+    <string name="two_facts"><xliff:g id="first" example="News">%1$s</xliff:g>, <xliff:g id="second" example="new today">%2$s</xliff:g></string>
+    <!-- When a show's newest episode came out, after something else. -->
+    <string name="newest_today">new today</string>
+    <string name="newest_yesterday">new yesterday</string>
+    <string name="newest_on">new on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
+    <string name="newest_last">last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, on its own. -->
+    <string name="newest_today_alone">New today</string>
+    <string name="newest_yesterday_alone">New yesterday</string>
+    <string name="newest_on_alone">New on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
+    <string name="newest_last_alone">Last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, shorter, after who makes the show. -->
+    <string name="short_today">today</string>
+    <string name="short_yesterday">yesterday</string>
+    <string name="short_last">last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+
+    <!-- Discover -->
+    <string name="discover">Discover</string>
+    <string name="top_shows">Top shows</string>
+    <string name="top_shows_in">Top shows in <xliff:g id="country" example="the United States">%1$s</xliff:g></string>
+    <!-- For the countries that need it in a sentence. -->
+    <string name="the_country">the <xliff:g id="country" example="United States">%1$s</xliff:g></string>
+    <string name="ranked_show"><xliff:g id="rank" example="1">%1$d</xliff:g>. <xliff:g id="show" example="Night Ferry">%2$s</xliff:g></string>
+    <string name="because_you_follow">Because you follow <xliff:g id="show" example="Field Notes">%1$s</xliff:g></string>
+    <string name="for_you">For you</string>
+    <string name="categories">Categories</string>
+    <string name="all_categories">All <xliff:g id="count" example="19">%1$d</xliff:g> categories</string>
+    <string name="you_follow_count">You follow <xliff:g id="count" example="3">%1$d</xliff:g></string>
+    <string name="new_and_rising">New and rising</string>
+    <string name="see_all">See all</string>
+    <string name="see_all_count">See all <xliff:g id="count" example="50">%1$d</xliff:g></string>
+    <string name="see_all_of">See all of <xliff:g id="list" example="Top shows">%1$s</xliff:g></string>
+    <string name="loading_shows">Getting shows…</string>
+    <string name="shows_failed">Couldn’t load these shows. Check your connection.</string>
+    <string name="chart_empty_title">No chart here yet</string>
+    <string name="chart_empty_message">Apple doesn’t have one for your country</string>
 
     <!-- Welcome -->
     <string name="welcome_title">Your shows,\nright here.</string>
@@ -429,10 +479,6 @@
     <string name="metered_video">Use mobile data?</string>
     <string name="metered_detail">Streaming video can use a lot of data</string>
     <string name="watch_video">Watch video</string>
-    <string name="recent_queries">Recent searches</string>
-    <string name="trending">Trending</string>
-    <string name="categories">Categories</string>
-    <string name="discovery_empty">Nothing trending right now</string>
     <string name="private_feed">Sign in to this show</string>
     <string name="login_failed">Wrong username or password</string>
     <string name="username">Username</string>
@@ -514,11 +560,120 @@
     <string name="download_failed">Download failed</string>
     <string name="downloads_active">In progress</string>
     <string name="dismiss_failure">Dismiss</string>
-    <string name="category_failure">Couldn’t load categories</string>
-    <string name="trends_failure">Couldn’t load trending shows</string>
-    <string name="no_trends">Nothing in this category yet</string>
     <string name="retry_download">Retry download</string>
     <string name="sleep_stops_at">Stops at %1$s</string>
     <string name="failed_count">%1$s failed</string>
     <string name="queued_count">%1$s queued</string>
+
+    <!-- Podcast categories -->
+    <string name="category_arts">Arts</string>
+    <string name="category_business">Business</string>
+    <string name="category_comedy">Comedy</string>
+    <string name="category_education">Education</string>
+    <string name="category_fiction">Fiction</string>
+    <string name="category_government">Government</string>
+    <string name="category_health_fitness">Health &amp; Fitness</string>
+    <string name="category_history">History</string>
+    <string name="category_kids_family">Kids &amp; Family</string>
+    <string name="category_leisure">Leisure</string>
+    <string name="category_music">Music</string>
+    <string name="category_news">News</string>
+    <string name="category_religion_spirituality">Religion &amp; Spirituality</string>
+    <string name="category_science">Science</string>
+    <string name="category_society_culture">Society &amp; Culture</string>
+    <string name="category_sports">Sports</string>
+    <string name="category_tv_film">TV &amp; Film</string>
+    <string name="category_technology">Technology</string>
+    <string name="category_true_crime">True Crime</string>
+    <string name="topic_books">Books</string>
+    <string name="topic_design">Design</string>
+    <string name="topic_fashion_beauty">Fashion &amp; beauty</string>
+    <string name="topic_food">Food</string>
+    <string name="topic_performing_arts">Performing arts</string>
+    <string name="topic_visual_arts">Visual arts</string>
+    <string name="topic_careers">Careers</string>
+    <string name="topic_entrepreneurship">Entrepreneurship</string>
+    <string name="topic_investing">Investing</string>
+    <string name="topic_management">Management</string>
+    <string name="topic_marketing">Marketing</string>
+    <string name="topic_non_profit">Non-profit</string>
+    <string name="topic_comedy_interviews">Comedy interviews</string>
+    <string name="topic_improv">Improv</string>
+    <string name="topic_stand_up">Stand-up</string>
+    <string name="topic_courses">Courses</string>
+    <string name="topic_how_to">How to</string>
+    <string name="topic_language_learning">Language learning</string>
+    <string name="topic_self_improvement">Self-improvement</string>
+    <string name="topic_comedy_fiction">Comedy fiction</string>
+    <string name="topic_drama">Drama</string>
+    <string name="topic_science_fiction">Science fiction</string>
+    <string name="topic_alternative_health">Alternative health</string>
+    <string name="topic_fitness">Fitness</string>
+    <string name="topic_medicine">Medicine</string>
+    <string name="topic_mental_health">Mental health</string>
+    <string name="topic_nutrition">Nutrition</string>
+    <string name="topic_sexuality">Sexuality</string>
+    <string name="topic_education_for_kids">Education for kids</string>
+    <string name="topic_parenting">Parenting</string>
+    <string name="topic_pets_animals">Pets &amp; animals</string>
+    <string name="topic_stories_for_kids">Stories for kids</string>
+    <string name="topic_animation_manga">Animation &amp; manga</string>
+    <string name="topic_automotive">Automotive</string>
+    <string name="topic_aviation">Aviation</string>
+    <string name="topic_crafts">Crafts</string>
+    <string name="topic_games">Games</string>
+    <string name="topic_hobbies">Hobbies</string>
+    <string name="topic_home_garden">Home &amp; garden</string>
+    <string name="topic_video_games">Video games</string>
+    <string name="topic_music_commentary">Music commentary</string>
+    <string name="topic_music_history">Music history</string>
+    <string name="topic_music_interviews">Music interviews</string>
+    <string name="topic_business_news">Business news</string>
+    <string name="topic_daily_news">Daily news</string>
+    <string name="topic_entertainment_news">Entertainment news</string>
+    <string name="topic_news_commentary">News commentary</string>
+    <string name="topic_politics">Politics</string>
+    <string name="topic_sports_news">Sports news</string>
+    <string name="topic_tech_news">Tech news</string>
+    <string name="topic_buddhism">Buddhism</string>
+    <string name="topic_christianity">Christianity</string>
+    <string name="topic_hinduism">Hinduism</string>
+    <string name="topic_islam">Islam</string>
+    <string name="topic_judaism">Judaism</string>
+    <string name="topic_religion">Religion</string>
+    <string name="topic_spirituality">Spirituality</string>
+    <string name="topic_astronomy">Astronomy</string>
+    <string name="topic_chemistry">Chemistry</string>
+    <string name="topic_earth_sciences">Earth sciences</string>
+    <string name="topic_life_sciences">Life sciences</string>
+    <string name="topic_mathematics">Mathematics</string>
+    <string name="topic_natural_sciences">Natural sciences</string>
+    <string name="topic_nature">Nature</string>
+    <string name="topic_physics">Physics</string>
+    <string name="topic_social_sciences">Social sciences</string>
+    <string name="topic_documentary">Documentary</string>
+    <string name="topic_personal_journals">Personal journals</string>
+    <string name="topic_philosophy">Philosophy</string>
+    <string name="topic_places_travel">Places &amp; travel</string>
+    <string name="topic_relationships">Relationships</string>
+    <string name="topic_baseball">Baseball</string>
+    <string name="topic_basketball">Basketball</string>
+    <string name="topic_cricket">Cricket</string>
+    <string name="topic_fantasy_sports">Fantasy sports</string>
+    <string name="topic_football">Football</string>
+    <string name="topic_golf">Golf</string>
+    <string name="topic_hockey">Hockey</string>
+    <string name="topic_rugby">Rugby</string>
+    <string name="topic_running">Running</string>
+    <string name="topic_soccer">Soccer</string>
+    <string name="topic_swimming">Swimming</string>
+    <string name="topic_tennis">Tennis</string>
+    <string name="topic_volleyball">Volleyball</string>
+    <string name="topic_wilderness">Wilderness</string>
+    <string name="topic_wrestling">Wrestling</string>
+    <string name="topic_after_shows">After shows</string>
+    <string name="topic_film_history">Film history</string>
+    <string name="topic_film_interviews">Film interviews</string>
+    <string name="topic_film_reviews">Film reviews</string>
+    <string name="topic_tv_reviews">TV reviews</string>
 </resources>

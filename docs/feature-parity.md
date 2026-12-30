@@ -11,7 +11,7 @@ Reference: [Earnest v1.4.4](https://github.com/gregmking/Earnest/releases/tag/v1
 
 ## Retained feature groups to verify
 
-- [ ] Podcast Index search/trending/categories (optional credentials), direct public and authenticated private HTTPS feed URLs, New list, season/archive filter, OPML import/export and JSON backups.
+- [ ] Discover (Apple's charts, suggestions from follows, categories and their topics, new and rising shows), Podcast Index search (optional credentials), direct public and authenticated private HTTPS feed URLs, New list, season/archive filter, OPML import/export and JSON backups.
 - [ ] Saved episodes, offline downloads, Wi-Fi auto-download and inactive-show pause, optional per-show new-episode notifications.
 - [ ] Audio/video podcasts and HLS, fullscreen and picture-in-picture, background audio.
 - [ ] Publisher transcripts, private on-device transcription, transcript search and quote sharing; Podcasting 2.0/Podlove/ID3/notes/inferred chapters and chapter art; optional on-device ad-break detection.
@@ -39,6 +39,6 @@ The API 34 managed Pixel 6 ran all nine existing instrumented ExpressiveUiTest c
 ## Known verification limits
 
 - The app has separate storage and application identity. New JSON exports use the Modemade Podcasts format; selecting a compatible Earnest backup explicitly is supported. No silent import occurs.
-- Podcast Index discovery requires independently provisioned build credentials; no credentials ship in generic CI builds. Direct feeds and OPML remain available.
+- Podcast Index search and new and rising shows require independently provisioned build credentials; no credentials ship in generic CI builds. Charts, direct feeds and OPML remain available.
 - Android Auto, Cast, native on-device transcription, optional AICore and model downloads, background service/PiP, notifications and signed style switching need suitable hardware and user data before device parity can be claimed.
 - JVM/Robolectric, host renders and the managed emulator checks do not substitute for physical hardware execution. The unchecked gates above intentionally remain open when a feature requires real device, network, media, credentials or hardware verification.

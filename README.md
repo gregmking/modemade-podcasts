@@ -41,7 +41,7 @@ You can switch looks at any time by installing the other file over the one you h
 
 ## Privacy
 
-There are no accounts, ads or analytics. The app connects to publishers for feeds and episodes, and to Podcast Index when you search for shows. Transcripts made on your phone stay there. See the [privacy notes](PRIVACY.md).
+There are no accounts, ads or analytics. The app connects to publishers for feeds and episodes, to Apple Podcasts for charts of popular shows, and to Podcast Index when you search for shows or browse Discover. Transcripts made on your phone stay there. See the [privacy notes](PRIVACY.md).
 
 ## Build it yourself
 
