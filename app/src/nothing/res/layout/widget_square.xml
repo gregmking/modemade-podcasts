@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An instrument: whose show it is, the minutes left, and where that is in the episode. -->
+<!-- A home screen widget is RemoteViews, where only android:tint works; AppCompat's app:tint lint (via ML Kit) doesn't apply. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:clipToOutline="true">
+    android:background="@drawable/modemade_widget_card"
+    android:clipToOutline="true"
+    tools:ignore="UseAppTint">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingStart="18dp"
-        android:paddingEnd="12dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="14dp">
 
         <TextView
             android:id="@+id/widget_show"
@@ -21,51 +22,11 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:fontFamily="@font/modemade_widget_title"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="@string/app_name"
-            android:textColor="@color/widget_title"
+            android:text="@string/launcher_name"
+            android:textColor="@color/modemade_widget_title"
             android:textSize="15sp" />
-
-        <LinearLayout
-            android:id="@+id/widget_minutes_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/widget_minutes"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/modemade_widget_number"
-                android:includeFontPadding="false"
-                android:letterSpacing="-0.07"
-                android:maxLines="1"
-                android:textColor="@color/widget_title"
-                android:textSize="56dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:fontFamily="@font/modemade_widget_number"
-                android:includeFontPadding="false"
-                android:letterSpacing="-0.03"
-                android:singleLine="true"
-                android:text="@string/min_left"
-                android:textColor="@color/widget_title"
-                android:textSize="14dp" />
-        </LinearLayout>
-
-        <ImageView
-            android:id="@+id/widget_progress"
-            android:layout_width="match_parent"
-            android:layout_height="16dp"
-            android:layout_marginTop="24dp"
-            android:contentDescription="@null"
-            android:importantForAccessibility="no"
-            android:scaleType="fitXY"
-            android:visibility="gone" />
 
         <TextView
             android:id="@+id/widget_hint"
@@ -74,9 +35,71 @@
             android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:fontFamily="@font/modemade_widget_text"
+            android:includeFontPadding="false"
             android:maxLines="3"
             android:text="@string/widget_empty"
-            android:textColor="@color/widget_subtitle"
+            android:textColor="@color/modemade_widget_subtitle"
             android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/widget_minutes_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="13dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/widget_minutes"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:autoSizeMaxTextSize="56dp"
+                android:autoSizeMinTextSize="28dp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="@font/modemade_widget_number"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/modemade_widget_title" />
+
+            <TextView
+                android:id="@+id/widget_minutes_unit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/modemade_widget_number"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_minutes_unit"
+                android:textAllCaps="true"
+                android:textColor="@color/modemade_widget_subtitle"
+                android:textSize="18dp" />
+        </LinearLayout>
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_progress"
+        android:layout_width="96dp"
+        android:layout_height="8dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginBottom="28dp"
+        android:layout_marginStart="16dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitStart"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/widget_play_pause"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginBottom="10dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/modemade_widget_play_small"
+        android:contentDescription="@string/play"
+        android:padding="14dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_play_arrow_fill"
+        android:tint="@color/modemade_widget_play_fg" />
 </FrameLayout>

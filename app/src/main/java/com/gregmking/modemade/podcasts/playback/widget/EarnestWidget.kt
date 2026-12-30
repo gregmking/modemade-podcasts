@@ -8,35 +8,36 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
-import android.util.LruCache
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import androidx.compose.ui.graphics.Color as ComposeColor
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import androidx.media3.common.util.Util
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.gregmking.modemade.design.api.WidgetCover
-import com.gregmking.modemade.design.api.WidgetInk
-import com.gregmking.modemade.design.api.WidgetPalette
+import com.gregmking.modemade.design.api.WidgetLook
+import com.gregmking.modemade.design.api.WidgetLooks
+import com.gregmking.modemade.design.api.WidgetPaint
+import com.gregmking.modemade.design.api.WidgetRole
+import com.gregmking.modemade.design.api.setPictures
+import com.gregmking.modemade.design.api.widgetInk
 import com.gregmking.modemade.podcasts.MainActivity
 import com.gregmking.modemade.podcasts.core.design.SelectedSkin
 import com.gregmking.modemade.podcasts.core.ui.runningTime
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.playback.Commands
 import com.gregmking.modemade.podcasts.playback.PlaybackService
+import com.gregmking.modemade.podcasts.playback.UpNextEdit
+import com.gregmking.modemade.podcasts.playback.UpNextRequest
+import com.gregmking.modemade.podcasts.playback.episodeId
+import com.gregmking.modemade.podcasts.playback.resolveUpNext
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,8 +56,8 @@ data class WidgetState(
     val playing: Boolean,
     val skipBack: Int = SettingsRepository.DEFAULT_SKIP_BACK,
     val skipForward: Int = SettingsRepository.DEFAULT_SKIP_FORWARD,
-    /** The chapter you're in, where the episode has them. */
-    val chapter: String? = null,
+    /** Where the episode's chapters start, from 0 to 1 of the way through, where it has them. */
+    val chapters: List<Float> = emptyList(),
     /** Where the episode was at [at], on the clock that counts from when the phone started. */
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
@@ -66,28 +67,40 @@ data class WidgetState(
     fun still() = copy(positionMs = 0L, at = 0L)
 }
 
-/** The widget's layouts, from the size (dp) each needs. A skin may lay out any of them its own way. */
-internal enum class WidgetSize(val layout: Int, val minWidth: Float, val minHeight: Float) {
-    /** The cover, or the time left, on its own. */
-    Square(R.layout.widget_square, 110f, 110f),
+/**
+ * The widget's layouts, from the size (dp) each needs. Every skin lays out all of them its own way. [ring] and
+ * [progress] are how wide (dp) the episode's progress is drawn: around the cover, or on its own.
+ */
+internal enum class WidgetSize(val layout: Int, val minWidth: Float, val minHeight: Float, val ring: Int = 0, val progress: Int = 0) {
+    /** Two cells wide: the cover and Play. */
+    Compact(R.layout.widget_compact, 130f, 56f, ring = 80),
 
-    /** One low row with only Play beside the title. */
-    Narrow(R.layout.widget_compact, 110f, 56f),
+    /** Three: the episode between them. */
+    Row(R.layout.widget_row, 230f, 56f, ring = 80),
 
-    /** One low row, like the mini player. */
-    Compact(R.layout.widget_compact, 230f, 56f),
+    /** Four, with a skip and how far along it is. The size it starts at. */
+    Strip(R.layout.widget_strip, 310f, 56f, ring = 80, progress = 132),
 
-    /** One row with what's left in it: the size it starts at. */
-    Strip(R.layout.widget_strip, 290f, 84f),
+    /** Mostly the cover, or the time left. */
+    Square(R.layout.widget_square, 140f, 140f, progress = 96),
 
-    /** Keep both skip controls at the original breakpoint by reducing just the art. */
-    Medium(R.layout.widget_standard, 250f, 132f),
+    /** The same, where a button that says the time left fits beside the skip. */
+    Roomy(R.layout.widget_square, 174f, 140f, progress = 96),
+
+    /** A small cover above the controls. */
+    Standard(R.layout.widget_standard, 230f, 166f, ring = 80, progress = 246),
+
+    /** The same, too low for the progress. */
+    Low(R.layout.widget_standard, 230f, 146f, ring = 80),
 
     /** Cover beside the controls. */
-    Standard(R.layout.widget_standard, 288f, 132f),
+    Wide(R.layout.widget_wide, 330f, 140f, progress = 176),
+
+    /** The same, with a second line for the title. */
+    Broad(R.layout.widget_wide, 330f, 164f, progress = 176),
 
     /** Cover above the controls. */
-    Tall(R.layout.widget_tall, 210f, 210f),
+    Tall(R.layout.widget_tall, 200f, 260f, progress = 328),
 }
 
 /**
@@ -123,7 +136,7 @@ class EarnestWidget : AppWidgetProvider() {
         private const val ART_URL = "art_url"
         private const val SKIP_BACK = "skip_back"
         private const val SKIP_FORWARD = "skip_forward"
-        private const val CHAPTER = "chapter"
+        private const val CHAPTERS = "chapters"
         private const val POSITION = "position"
         private const val DURATION = "duration"
         private const val PREVIEW_AT = "preview_at"
@@ -134,6 +147,12 @@ class EarnestWidget : AppWidgetProvider() {
         internal const val PLAY_PAUSE = "com.gregmking.modemade.podcasts.widget.PLAY_PAUSE"
         internal const val BACK = "com.gregmking.modemade.podcasts.widget.BACK"
         internal const val FORWARD = "com.gregmking.modemade.podcasts.widget.FORWARD"
+
+        /** Plays the episode [EPISODE] from the ones coming up. */
+        internal const val PLAY_UP_NEXT = "com.gregmking.modemade.podcasts.widget.PLAY_UP_NEXT"
+        internal const val EPISODE = "episode"
+
+        private val looks = WidgetLooks(SelectedSkin, WidgetCover.Episode)
 
         internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -146,7 +165,7 @@ class EarnestWidget : AppWidgetProvider() {
                 putString(ART_URL, state.artUrl)
                 putInt(SKIP_BACK, state.skipBack)
                 putInt(SKIP_FORWARD, state.skipForward)
-                putString(CHAPTER, state.chapter)
+                putString(CHAPTERS, state.chapters.joinToString(","))
                 putLong(POSITION, state.positionMs)
                 putLong(DURATION, state.durationMs)
             }
@@ -181,7 +200,7 @@ class EarnestWidget : AppWidgetProvider() {
             val set = AppWidgetManager.getInstance(context).setWidgetPreview(
                 ComponentName(context, EarnestWidget::class.java),
                 AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
-                layout(context, WidgetSize.Strip, state.copy(playing = false), art?.let { Look.of(context, it) }),
+                layout(context, WidgetSize.Strip, state.copy(playing = false), art?.let { looks.load(context, it) }),
             )
             if (set) prefs.edit { putLong(PREVIEW_AT, now) }
         }
@@ -198,7 +217,7 @@ class EarnestWidget : AppWidgetProvider() {
                 playing = false,
                 skipBack = prefs.getInt(SKIP_BACK, SettingsRepository.DEFAULT_SKIP_BACK),
                 skipForward = prefs.getInt(SKIP_FORWARD, SettingsRepository.DEFAULT_SKIP_FORWARD),
-                chapter = prefs.getString(CHAPTER, null),
+                chapters = prefs.getString(CHAPTERS, null).orEmpty().split(",").mapNotNull(String::toFloatOrNull),
                 positionMs = prefs.getLong(POSITION, 0L),
                 durationMs = prefs.getLong(DURATION, 0L),
             )
@@ -206,140 +225,131 @@ class EarnestWidget : AppWidgetProvider() {
         }
 
         private fun views(context: Context, state: WidgetState, art: File?): RemoteViews {
-            val look = art?.let { Look.of(context, it) }
+            val look = art?.let { looks.load(context, it) }
             return RemoteViews(WidgetSize.entries.associate { SizeF(it.minWidth, it.minHeight) to layout(context, it, state, look) })
         }
 
         /**
-         * Fills in whichever layout the skin has for [size]. Android skips what a layout doesn't have,
-         * so one that leaves something out needs nothing said here.
+         * Fills in the skin's layout for [size]. Android skips what a layout doesn't have, so one that
+         * leaves something out needs nothing said here.
          */
-        internal fun layout(context: Context, size: WidgetSize, state: WidgetState, look: Look?) = RemoteViews(context.packageName, size.layout).apply {
-            if (size.layout == R.layout.widget_standard) {
-                // RemoteViews can be reapplied to the same host view after a resize.
-                val artSize = if (size == WidgetSize.Medium) 52f else 88f
-                setViewLayoutWidth(R.id.widget_art_frame, artSize, TypedValue.COMPLEX_UNIT_DIP)
-                setViewLayoutHeight(R.id.widget_art_frame, artSize, TypedValue.COMPLEX_UNIT_DIP)
-            }
-            val empty = context.getString(R.string.widget_empty).takeIf { state.title == null }
-            val timed = state.title != null && state.durationMs > 0L
+        internal fun layout(context: Context, size: WidgetSize, state: WidgetState, look: WidgetLook?) = RemoteViews(context.packageName, size.layout).apply {
+            val hasEpisode = state.title != null
+            val timed = hasEpisode && state.durationMs > 0L
             val now = SystemClock.elapsedRealtime()
             val position = (state.positionMs + if (state.playing) now - state.at else 0L).coerceIn(0L, state.durationMs.coerceAtLeast(0L))
-            val left = if (timed) state.durationMs - position else 0L
+            val time = if (timed) context.runningTime(state.durationMs - position) else null
+            val left = time?.let { context.getString(R.string.time_left, it) }
 
-            val title = state.title ?: context.getString(R.string.launcher_name)
+            val title = state.title ?: context.getString(R.string.widget_empty)
+            val show = if (hasEpisode) state.show?.takeIf { it.isNotBlank() } else context.getString(R.string.launcher_name)
             text(R.id.widget_title, title)
-            text(R.id.widget_subtitle, empty ?: state.show)
-            text(R.id.widget_now, state.chapter?.takeIf { state.title != null } ?: title)
-            text(R.id.widget_show, state.show?.takeIf { state.title != null && it.isNotBlank() } ?: title)
-            text(R.id.widget_left, empty ?: context.runningTime(left).takeIf { timed }?.let { context.getString(R.string.time_left, it) })
-            // Where the time would be, without an episode.
-            text(R.id.widget_hint, empty)
-            text(R.id.widget_pill_text, if (timed) context.runningTime(left) else context.getString(if (state.playing) R.string.pause else R.string.play))
-
+            if (size.layout == R.layout.widget_wide) setInt(R.id.widget_title, "setMaxLines", if (size == WidgetSize.Broad && context.resources.configuration.fontScale <= TWO_LINES_UP_TO) 2 else 1)
+            text(R.id.widget_left, left ?: show)
+            text(R.id.widget_about, listOfNotNull(show, left).joinToString())
+            text(R.id.widget_show, show ?: title)
+            // Where the minutes would be, without them.
+            text(R.id.widget_hint, title.takeUnless { timed || show == null })
             setViewVisibility(R.id.widget_minutes_row, if (timed) View.VISIBLE else View.GONE)
-            setTextViewText(R.id.widget_minutes, String.format(context.resources.configuration.locales[0], "%d", minutes(left)))
-            // Three figures and what they count still fit on one line.
-            setTextViewTextSize(R.id.widget_minutes, TypedValue.COMPLEX_UNIT_DIP, if (minutes(left) > 99) 38f else 56f)
-            setViewVisibility(R.id.widget_time, if (timed) View.VISIBLE else View.GONE)
-            setChronometerCountDown(R.id.widget_time, true)
-            setChronometer(R.id.widget_time, now + left, null, timed && state.playing)
-            setViewVisibility(R.id.widget_progress, if (timed) View.VISIBLE else View.GONE)
-            if (timed && (size == WidgetSize.Square || size == WidgetSize.Strip)) {
-                val density = context.resources.displayMetrics.density
-                val width = ((if (size == WidgetSize.Square) SQUARE_PROGRESS_DP else STRIP_PROGRESS_DP) * density).roundToInt()
-                fun picture(palette: WidgetPalette?) = Icon.createWithBitmap(SelectedSkin.widgetProgress(width, (16 * density).roundToInt(), density,
-                    position.toFloat() / state.durationMs, palette?.ink ?: ownInk(context)))
-                setIcon(R.id.widget_progress, "setImageIcon", picture(look?.light), picture(look?.dark))
-            }
+            setTextViewText(R.id.widget_minutes, minutes(context, state.durationMs - position))
+            // Not every size has room to write it.
+            setContentDescription(android.R.id.background, listOfNotNull(title, show, left).joinToString())
 
-            setViewVisibility(R.id.widget_art, if (look != null) View.VISIBLE else View.GONE)
-            setViewVisibility(R.id.widget_art_placeholder, if (look != null) View.GONE else View.VISIBLE)
-            if (look != null) setImageViewBitmap(R.id.widget_art, when (size) {
-                WidgetSize.Square -> look.whole
-                WidgetSize.Tall -> look.large
-                else -> look.row
-            })
-            // The square one may have no title of its own to read out.
-            if (size == WidgetSize.Square) setContentDescription(android.R.id.background, listOfNotNull(title, empty ?: state.show).joinToString())
+            cover(size, look)
+            progress(context, size, state, look, if (timed) position.toFloat() / state.durationMs else -1f)
             colors(look)
 
             // Rounder while paused than while playing, where the skin has two shapes for it.
-            val shape = if (state.playing) R.drawable.widget_play_playing_bg else R.drawable.widget_play_bg
+            SelectedSkin.widgetPlayShape(state.playing)?.let { shape ->
+                setInt(R.id.widget_play_pause, "setBackgroundResource", shape)
+                setInt(R.id.widget_pill, "setBackgroundResource", shape)
+                // It takes the room of the skip while there's nothing to skip in.
+                if (size == WidgetSize.Strip) setViewLayoutWidth(R.id.widget_play_pause, if (hasEpisode) 64f else 72f, TypedValue.COMPLEX_UNIT_DIP)
+            }
             val icon = if (state.playing) R.drawable.ic_pause_fill else R.drawable.ic_play_arrow_fill
             val press = context.getString(if (state.playing) R.string.pause else R.string.play)
-            setInt(R.id.widget_play_pause, "setBackgroundResource", shape)
             setImageViewResource(R.id.widget_play_pause, icon)
             setContentDescription(R.id.widget_play_pause, press)
             setImageViewResource(R.id.widget_pill_icon, icon)
-            setContentDescription(R.id.widget_pill, listOfNotNull(press, context.runningTime(left).takeIf { timed }?.let { context.getString(R.string.time_left, it) }).joinToString())
+            // In minutes, as hours and minutes together are too long.
+            text(R.id.widget_pill_text, if (timed && size == WidgetSize.Roomy) context.getString(R.string.running_time_minutes, ((state.durationMs - position + 30_000) / 60_000).coerceAtLeast(1).toInt()) else null)
+            setContentDescription(R.id.widget_pill, listOfNotNull(press, left).joinToString())
 
             // Anywhere but the buttons opens Now Playing, or the app when there's nothing to show.
-            setOnClickPendingIntent(android.R.id.background, openApp(context, nowPlaying = state.title != null))
+            setOnClickPendingIntent(android.R.id.background, openApp(context, nowPlaying = hasEpisode))
             setOnClickPendingIntent(R.id.widget_play_pause, button(context, PLAY_PAUSE, 1))
             setOnClickPendingIntent(R.id.widget_pill, button(context, PLAY_PAUSE, 1))
-            skip(context, R.id.widget_forward, FORWARD, 2, R.plurals.skip_forward, state.skipForward, state)
-            skip(context, R.id.widget_back, BACK, 3, R.plurals.skip_back, state.skipBack, state)
-            if (size.layout == R.layout.widget_compact) {
-                val visibility = if (size == WidgetSize.Narrow) View.GONE else View.VISIBLE
-                setViewVisibility(R.id.widget_forward, visibility)
-                setViewVisibility(R.id.widget_art_frame, visibility)
-            }
+            skip(context, R.id.widget_forward, R.id.widget_forward_seconds, FORWARD, 2, R.plurals.skip_forward, state.skipForward, hasEpisode)
+            skip(context, R.id.widget_back, R.id.widget_back_seconds, BACK, 3, R.plurals.skip_back, state.skipBack, hasEpisode)
+            if (size == WidgetSize.Strip || size.layout == R.layout.widget_square) setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
         }
 
-        private const val SQUARE_PROGRESS_DP = 131
-        private const val STRIP_PROGRESS_DP = 62
+        private fun RemoteViews.cover(size: WidgetSize, look: WidgetLook?) {
+            setViewVisibility(R.id.widget_art, if (look != null) View.VISIBLE else View.GONE)
+            for (id in intArrayOf(R.id.widget_art_placeholder, R.id.widget_art_shape)) setViewVisibility(id, if (look != null) View.GONE else View.VISIBLE)
+            if (look != null) setImageViewBitmap(R.id.widget_art, when (size) {
+                WidgetSize.Square, WidgetSize.Roomy -> look.whole
+                WidgetSize.Wide, WidgetSize.Broad, WidgetSize.Tall -> look.large
+                else -> look.row
+            })
+        }
 
-        private fun minutes(ms: Long) = ((ms + 30_000) / 60_000).coerceAtLeast(1).toInt()
+        /** How far along it is, from 0 to 1, or a negative [fraction] when there's no telling. */
+        private fun RemoteViews.progress(context: Context, size: WidgetSize, state: WidgetState, look: WidgetLook?, fraction: Float) {
+            val density = context.resources.displayMetrics.density
+            fun px(dp: Int) = (dp * density).roundToInt()
+            fun ink(dark: Boolean) = SelectedSkin.widgetInk(context, look, dark)
+
+            fun ring(dark: Boolean) = if (size.ring == 0) null else SelectedSkin.widgetRing(px(size.ring), density, fraction, ink(dark))
+            val (ringLight, ringDark) = ring(dark = false) to ring(dark = true)
+            setViewVisibility(R.id.widget_ring, if (ringLight != null) View.VISIBLE else View.GONE)
+            if (ringLight != null && ringDark != null) setPictures(R.id.widget_ring, ringLight, ringDark)
+
+            // A ring already says it.
+            val drawn = fraction >= 0f && size.progress > 0 && !(size == WidgetSize.Strip && ringLight != null)
+            setViewVisibility(R.id.widget_progress, if (drawn) View.VISIBLE else View.GONE)
+            if (!drawn) return
+            val height = if (size.layout == R.layout.widget_square) LINE_DP else SelectedSkin.widgetProgressHeight
+            fun picture(dark: Boolean) = SelectedSkin.widgetProgress(px(size.progress), px(height), density, fraction, ink(dark), marks = state.chapters)
+            setPictures(R.id.widget_progress, picture(dark = false), picture(dark = true))
+        }
+
+        /** Larger text than this leaves no room for the progress under two lines. */
+        private const val TWO_LINES_UP_TO = 1.2f
+
+        /** The square one has only room for a line of dots under the minutes. */
+        private const val LINE_DP = 8
+
+        internal fun minutes(context: Context, ms: Long) = figure(context, ((ms + 30_000) / 60_000).coerceAtLeast(1))
+
+        private fun figure(context: Context, value: Long): String = String.format(context.resources.configuration.locales[0], "%d", value)
 
         private fun RemoteViews.text(id: Int, text: String?) {
             setTextViewText(id, text.orEmpty())
             setViewVisibility(id, if (text.isNullOrEmpty()) View.GONE else View.VISIBLE)
         }
 
-        private fun RemoteViews.skip(context: Context, id: Int, action: String, code: Int, label: Int, seconds: Int, state: WidgetState) {
+        private fun RemoteViews.skip(context: Context, id: Int, number: Int, action: String, code: Int, label: Int, seconds: Int, enabled: Boolean) {
+            setTextViewText(number, figure(context, seconds.toLong()))
             setContentDescription(id, context.resources.getQuantityString(label, seconds, seconds))
             setOnClickPendingIntent(id, button(context, action, code))
             // Nothing to skip in.
-            setBoolean(id, "setEnabled", state.title != null)
+            setBoolean(id, "setEnabled", enabled)
         }
 
-        private fun ownInk(context: Context) = WidgetInk(
-            played = ComposeColor(context.getColor(R.color.widget_play_bg)),
-            rest = ComposeColor(context.getColor(R.color.widget_rest)),
-            now = ComposeColor(context.getColor(R.color.widget_place)),
-        )
-
-        /** The cover's colors where the skin takes any, else its own: a launcher may reuse the views it drew last. */
-        private fun RemoteViews.colors(look: Look?) {
-            val light = look?.light
-            val dark = look?.dark
-            fun tint(id: Int, method: String, own: Int, role: WidgetPalette.() -> ComposeColor) {
-                if (light != null && dark != null) setColorStateList(id, method, light.role().list(), dark.role().list())
-                else setColorStateList(id, method, own)
-            }
-            fun text(id: Int, own: Int, role: WidgetPalette.() -> ComposeColor) {
-                if (light != null && dark != null) setColorInt(id, "setTextColor", light.role().toArgb(), dark.role().toArgb())
-                else setColor(id, "setTextColor", own)
-            }
-            if (light != null && dark != null) setColorStateList(android.R.id.background, "setBackgroundTintList", light.container.list(), dark.container.list())
-            else setColorStateList(android.R.id.background, "setBackgroundTintList", null)
-            for (id in intArrayOf(R.id.widget_title, R.id.widget_now, R.id.widget_show, R.id.widget_minutes, R.id.widget_time)) text(id, R.color.widget_title) { title }
-            for (id in intArrayOf(R.id.widget_subtitle, R.id.widget_left, R.id.widget_hint)) text(id, R.color.widget_subtitle) { this.text }
-            text(R.id.widget_pill_text, R.color.widget_play_fg) { onAccent }
-            tint(R.id.widget_pill, "setBackgroundTintList", R.color.widget_play_bg) { accent }
-            tint(R.id.widget_pill_icon, "setImageTintList", R.color.widget_play_fg) { onAccent }
-            tint(R.id.widget_play_pause, "setBackgroundTintList", R.color.widget_play_bg) { accent }
-            tint(R.id.widget_play_pause, "setImageTintList", R.color.widget_play_fg) { onAccent }
-            for (id in intArrayOf(R.id.widget_back, R.id.widget_forward)) {
-                tint(id, "setBackgroundTintList", R.color.widget_skip_bg) { quiet }
-                tint(id, "setImageTintList", R.color.widget_icon) { onQuiet }
-            }
+        private fun RemoteViews.colors(look: WidgetLook?) = WidgetPaint(this, SelectedSkin, look).run {
+            card(android.R.id.background)
+            for (id in intArrayOf(R.id.widget_title, R.id.widget_show, R.id.widget_minutes)) text(id, WidgetRole.Title)
+            for (id in intArrayOf(R.id.widget_left, R.id.widget_about, R.id.widget_hint, R.id.widget_minutes_unit)) text(id, WidgetRole.Text)
+            button(R.id.widget_play_pause, WidgetRole.Accent, WidgetRole.OnAccent)
+            ground(R.id.widget_pill, WidgetRole.Accent)
+            icon(R.id.widget_pill_icon, WidgetRole.OnAccent)
+            text(R.id.widget_pill_text, WidgetRole.OnAccent)
+            for (id in intArrayOf(R.id.widget_back, R.id.widget_forward)) button(id, WidgetRole.Quiet, WidgetRole.OnQuiet)
+            for (id in intArrayOf(R.id.widget_back_seconds, R.id.widget_forward_seconds)) text(id, WidgetRole.OnQuiet)
         }
 
-        private fun ComposeColor.list() = ColorStateList.valueOf(toArgb())
-
-        private fun openApp(context: Context, nowPlaying: Boolean): PendingIntent = PendingIntent.getActivity(
+        internal fun openApp(context: Context, nowPlaying: Boolean): PendingIntent = PendingIntent.getActivity(
             context, if (nowPlaying) 10 else 11,
             Intent(context, MainActivity::class.java)
                 .setAction(if (nowPlaying) MainActivity.ACTION_OPEN_NOW_PLAYING else Intent.ACTION_MAIN)
@@ -347,17 +357,17 @@ class EarnestWidget : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        internal fun button(context: Context, action: String, code: Int): PendingIntent {
+        internal fun button(context: Context, action: String, code: Int, episodeId: Long? = null): PendingIntent {
             require(WidgetAction.from(action) != null)
             return PendingIntent.getBroadcast(
-                context, code, Intent(context, EarnestWidgetActionReceiver::class.java).setAction(action),
+                context, code, Intent(context, EarnestWidgetActionReceiver::class.java).setAction(action).apply { if (episodeId != null) putExtra(EPISODE, episodeId) },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         }
     }
 }
 
-/** Only app-created widget/PiP PendingIntents reach this non-exported receiver. */
+/** Presses on [EarnestWidget] and [UpNextWidget]. Only app-created widget/PiP PendingIntents reach this non-exported receiver. */
 class EarnestWidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = WidgetAction.from(intent.action) ?: return
@@ -365,7 +375,7 @@ class EarnestWidgetActionReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         EarnestWidget.scope.launch {
             try {
-                press(app, action)
+                press(app, action, intent.getLongExtra(EarnestWidget.EPISODE, 0L))
             } catch (e: Exception) {
                 Log.w("EarnestWidget", "Widget action failed", e)
             } finally {
@@ -374,11 +384,11 @@ class EarnestWidgetActionReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun press(context: Context, action: WidgetAction) = withContext(Dispatchers.Main) {
+    private suspend fun press(context: Context, action: WidgetAction, episodeId: Long) = withContext(Dispatchers.Main) {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val controller = MediaController.Builder(context, token).buildAsync().await()
         try {
-            executeWidgetAction(action, object : WidgetTransport {
+            executeWidgetAction(action, episodeId, object : WidgetTransport {
                 override val hasMedia get() = controller.mediaItemCount > 0
                 override val hasSavedEpisode get() = EarnestWidget.hasSavedEpisode(context)
                 override val showPlay get() = Util.shouldShowPlayButton(controller)
@@ -391,6 +401,9 @@ class EarnestWidgetActionReceiver : BroadcastReceiver() {
                 override fun forward() = controller.seekForward()
                 override suspend fun play() = command(Commands.PLAY)
                 override fun pause() = controller.pause()
+                override suspend fun playUpNext(episodeId: Long) {
+                    controller.resolveUpNext(UpNextRequest(UpNextEdit.Play, controller.currentMediaItem?.episodeId, listOf(episodeId)))
+                }
             })
         } finally {
             controller.release()
@@ -399,7 +412,7 @@ class EarnestWidgetActionReceiver : BroadcastReceiver() {
 }
 
 internal enum class WidgetAction(val broadcast: String) {
-    PlayPause(EarnestWidget.PLAY_PAUSE), Back(EarnestWidget.BACK), Forward(EarnestWidget.FORWARD);
+    PlayPause(EarnestWidget.PLAY_PAUSE), Back(EarnestWidget.BACK), Forward(EarnestWidget.FORWARD), PlayUpNext(EarnestWidget.PLAY_UP_NEXT);
 
     companion object {
         fun from(action: String?) = entries.firstOrNull { it.broadcast == action }
@@ -418,43 +431,21 @@ internal interface WidgetTransport {
     /** Returns once playback has been told to start: the service may stop as soon as we let go. */
     suspend fun play()
     fun pause()
+    /** Does nothing when the episode is no longer coming up. */
+    suspend fun playUpNext(episodeId: Long)
 }
 
-internal suspend fun executeWidgetAction(action: WidgetAction, transport: WidgetTransport) {
+internal suspend fun executeWidgetAction(action: WidgetAction, episodeId: Long, transport: WidgetTransport) {
     // Re-read live session state after the awaited restore, as the restored item may now exist.
     if (!transport.hasMedia) transport.restore()
     when (action) {
         WidgetAction.Back -> transport.back()
         WidgetAction.Forward -> transport.forward()
+        WidgetAction.PlayUpNext -> if (episodeId > 0L) transport.playUpNext(episodeId)
         WidgetAction.PlayPause -> when {
             !transport.hasSavedEpisode && !transport.hasMedia -> transport.playNew()
             transport.showPlay -> transport.play()
             else -> transport.pause()
         }
-    }
-}
-
-/** A cover as the widgets show it, with the colors the skin takes from it, if it takes any. */
-internal class Look(val whole: Bitmap, val row: Bitmap, val large: Bitmap, val light: WidgetPalette?, val dark: WidgetPalette?) {
-    companion object {
-        private const val WHOLE_DP = 200
-        private const val ROW_DP = 88
-        private val recent = LruCache<String, Look>(2)
-
-        fun of(context: Context, file: File): Look? {
-            val density = context.resources.displayMetrics.density
-            val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            val key = "${file.path}|$density|$rtl"
-            recent.get(key)?.let { return it }
-            return BitmapFactory.decodeFile(file.path)?.let { of(it, density, rtl) }?.also { recent.put(key, it) }
-        }
-
-        fun of(cover: Bitmap, density: Float, rtl: Boolean) = Look(
-            whole = SelectedSkin.widgetCover(cover, (WHOLE_DP * density).roundToInt(), WidgetCover.Episode, density, rtl),
-            row = SelectedSkin.widgetCover(cover, (ROW_DP * density).roundToInt(), WidgetCover.Row, density, rtl),
-            large = cover,
-            light = SelectedSkin.widgetPalette(cover, dark = false),
-            dark = SelectedSkin.widgetPalette(cover, dark = true),
-        )
     }
 }

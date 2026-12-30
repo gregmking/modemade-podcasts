@@ -10,18 +10,24 @@ import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import com.gregmking.modemade.podcasts.data.art.CoverFiles
 import com.gregmking.modemade.podcasts.data.backup.LibrarySnapshot
 import com.gregmking.modemade.podcasts.data.backup.RestoreLibraryWorker
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
+import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.refresh.EpisodeNotifier
 import com.gregmking.modemade.podcasts.data.refresh.RefreshWorker
 import com.gregmking.modemade.podcasts.di.ApplicationScope
 import com.gregmking.modemade.podcasts.playback.widget.EarnestWidget
+import com.gregmking.modemade.podcasts.playback.widget.UpNextWidget
+import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.AudioCleanup
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
@@ -32,6 +38,9 @@ class EarnestApplication : Application(), SingletonImageLoader.Factory, Configur
     @Inject lateinit var downloads: DownloadRepository
     @Inject lateinit var notifier: EpisodeNotifier
     @Inject lateinit var library: LibrarySnapshot
+    @Inject lateinit var repository: PodcastRepository
+    @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var covers: CoverFiles
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     @OptIn(UnstableApi::class)
@@ -52,6 +61,8 @@ class EarnestApplication : Application(), SingletonImageLoader.Factory, Configur
         }
         audioCleanup.start()
         EarnestWidget.refreshPreview(this)
+        // The player's service keeps the other one.
+        scope.launch(Dispatchers.IO) { UpNextWidget.items(settings, repository).collectLatest { UpNextWidget.updateAll(this@EarnestApplication, it, covers) } }
         // Housekeeping that nothing on screen waits for: off the main thread, so the first frame
         // (or the playback service, when that's what started the process) isn't held up by
         // system calls, drawing the shortcut icons and starting WorkManager.

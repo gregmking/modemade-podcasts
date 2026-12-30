@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A home screen widget is RemoteViews, where only android:tint works; AppCompat's app:tint lint (via ML Kit) doesn't apply. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/modemade_widget_card"
+    android:clipToOutline="true"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:id="@+id/widget_art_placeholder"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:adjustViewBounds="true"
+                    android:background="@drawable/modemade_widget_quiet"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:padding="17dp"
+                    android:src="@drawable/ic_podcasts"
+                    android:tint="@color/modemade_widget_icon" />
+
+                <ImageView
+                    android:id="@+id/widget_art"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/modemade_widget_title"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/widget_empty"
+                    android:textColor="@color/modemade_widget_title"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/widget_about"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/modemade_widget_text"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/launcher_name"
+                    android:textColor="@color/modemade_widget_subtitle"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/widget_progress"
+                android:layout_width="match_parent"
+                android:layout_height="16dp"
+                android:layout_gravity="center_vertical"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:layoutDirection="ltr"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/widget_back_frame"
+                android:layout_width="48dp"
+                android:layout_height="56dp"
+                android:layout_weight="4">
+
+                <ImageButton
+                    android:id="@+id/widget_back"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/modemade_widget_quiet_start"
+                    android:contentDescription="@string/skip_back_setting"
+                    android:paddingVertical="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_skip_back"
+                    android:tint="@color/modemade_widget_icon" />
+
+                <TextView
+                    android:id="@+id/widget_back_seconds"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="@font/modemade_widget_title"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/modemade_widget_icon"
+                    android:textSize="8dp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/widget_play_pause"
+                android:layout_width="48dp"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="18"
+                android:background="@drawable/modemade_widget_play"
+                android:contentDescription="@string/play"
+                android:paddingHorizontal="0dp"
+                android:paddingVertical="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_play_arrow_fill"
+                android:tint="@color/modemade_widget_play_fg" />
+
+            <FrameLayout
+                android:id="@+id/widget_forward_frame"
+                android:layout_width="48dp"
+                android:layout_height="56dp"
+                android:layout_weight="4">
+
+                <ImageButton
+                    android:id="@+id/widget_forward"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/modemade_widget_quiet_end"
+                    android:contentDescription="@string/skip_forward_setting"
+                    android:paddingVertical="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_skip_forward"
+                    android:tint="@color/modemade_widget_icon" />
+
+                <TextView
+                    android:id="@+id/widget_forward_seconds"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="@font/modemade_widget_title"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/modemade_widget_icon"
+                    android:textSize="8dp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
