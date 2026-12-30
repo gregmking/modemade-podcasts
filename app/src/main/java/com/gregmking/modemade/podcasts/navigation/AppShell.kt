@@ -307,7 +307,7 @@ fun AppShell(
         }
     }
 
-    val foundShows = rememberFoundShows(place = { listOf(backStack.lastOrNull(), search.isOpen, search.isTyping, playerOpen) }, playerActions, snackbar,
+    val foundShows = rememberFoundShows(place = { listOf(backStack.lastOrNull(), search.isOpen, search.isTyping, playerOpen) }, nowPlaying = { nowPlaying.episodeId }, playerActions, snackbar,
         onOpenShow = { pushResult(ShowRoute(it)) })
     val discoverPageLinks = DiscoverPageLinks(back = ::pop, search = ::searchAgain)
     val renderNavigation: @Composable (PaddingValues) -> Unit = { padding ->

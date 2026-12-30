@@ -238,6 +238,7 @@
     <string name="view_grid">Grid</string>
     <string name="view_list">List</string>
     <string name="up_to_date">All caught up</string>
+    <string name="show_needs_login">This show needs a login. Open it to sign in.</string>
     <string name="show_load_failed">Couldn’t load this show. Check your connection and try again.</string>
     <string name="not_a_feed">That’s not a podcast feed</string>
 

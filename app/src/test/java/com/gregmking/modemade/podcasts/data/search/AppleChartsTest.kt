@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.data.search
 
 import kotlinx.coroutines.runBlocking
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -17,13 +18,13 @@ import org.junit.rules.TemporaryFolder
 import java.io.IOException
 
 /** Answers every request from [answer] without reaching the network, and keeps their addresses in [asked]. */
-internal class FakeWeb(private val answer: (String) -> Pair<Int, String>) {
+internal class FakeWeb(private val headers: Map<String, String> = emptyMap(), private val answer: (String) -> Pair<Int, String>) {
     val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
     val client: OkHttpClient = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
         val url = chain.request().url.toString()
         asked += url
         val (code, body) = answer(url)
-        Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("")
+        Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("").headers(headers.toHeaders())
             .body(body.toResponseBody("text/javascript".toMediaType())).build()
     }).build()
 }

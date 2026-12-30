@@ -49,9 +49,14 @@ class FoundShowsTest {
     @Volatile private var titles = listOf("Monday")
     @Volatile private var offline = false
 
-    private val web = FakeWeb { url ->
+    @Volatile private var private = false
+    @Volatile private var stalled = false
+    private val stall = CountDownLatch(1)
+
+    private val web = FakeWeb(mapOf("WWW-Authenticate" to "Basic realm=\"feeds\"")) { url ->
+        if (stalled) stall.await(20, TimeUnit.SECONDS)
         if ("slow" in url) slow.await(10, TimeUnit.SECONDS)
-        if (offline) 500 to "" else 200 to feed(url)
+        if (private) 401 to "" else if (offline) 500 to "" else 200 to feed(url)
     }
 
     /** The later in the list, the newer. */
@@ -69,11 +74,11 @@ class FoundShowsTest {
         scope.launch { vm.eventFlow.collect { events += it } }
     }
 
-    @After fun tearDown() { slow.countDown(); scope.cancel(); db.close() }
+    @After fun tearDown() { slow.countDown(); stall.countDown(); scope.cancel(); db.close() }
 
-    private fun await(what: String, check: () -> Boolean) {
-        repeat(500) {
-            shadowOf(Looper.getMainLooper()).idle()
+    private fun await(what: String, tries: Int = 500, check: () -> Boolean) {
+        repeat(tries) {
+            shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS)
             if (check()) return
             Thread.sleep(10)
         }
@@ -86,9 +91,9 @@ class FoundShowsTest {
         return (events.removeAt(0) as ShowEvent.Open).showId
     }
 
-    private fun playLatest(url: String): String {
+    private fun playLatest(url: String, tries: Int = 500): String {
         vm.start(url, ShowTask.PlayLatest)
-        await("$url plays") { events.isNotEmpty() && vm.busy.value.isEmpty() }
+        await("$url plays", tries) { events.isNotEmpty() && vm.busy.value.isEmpty() }
         val id = (events.removeAt(0) as ShowEvent.Play).episodeId
         return runBlocking { repository.episode(id).first()!!.title }
     }
@@ -126,6 +131,50 @@ class FoundShowsTest {
         slow.countDown()
         await("both are done") { vm.busy.value.isEmpty() }
         assertEquals(1, events.size)
+    }
+
+    @Test fun `Latest doesn't cut off what you play or do since`() {
+        for (since in listOf({ vm.moveOn() }, { vm.playbackChanged() })) {
+            vm.start("https://slow.example/feed", ShowTask.PlayLatest)
+            await("it loads") { vm.busy.value.isNotEmpty() }
+            since()
+            slow.countDown()
+            await("it's done") { vm.busy.value.isEmpty() }
+        }
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun `a show tapped while its Latest loads opens after that`() {
+        val url = "https://slow.example/feed"
+        vm.start(url, ShowTask.PlayLatest)
+        vm.start(url, ShowTask.Open)
+        slow.countDown()
+        await("both happen") { events.size == 2 }
+        assertTrue(events[0] is ShowEvent.Play && events[1] is ShowEvent.Open)
+    }
+
+    @Test fun `Latest doesn't wait long for a stalled connection`() {
+        val url = "https://slowly.example/feed"
+        slow.countDown()
+        val id = open(url)
+        runBlocking { db.shows().setRefreshedAt(id, 1) }
+        stalled = true
+        assertEquals("Monday", playLatest(url, tries = 900))
+        assertTrue("Still being read", web.asked.size == 2)
+    }
+
+    @Test fun `each private feed gets its own question, but not once you went elsewhere`() {
+        private = true
+        for (name in listOf("a", "b")) vm.start("https://$name.example/feed", ShowTask.Follow)
+        await("both ask") { vm.prompts.value.size == 2 }
+        vm.answered(vm.prompts.value[0])
+        vm.answered(vm.prompts.value[0])
+        vm.start("https://slow.example/feed", ShowTask.Follow)
+        vm.moveOn()
+        slow.countDown()
+        await("it says so") { events.isNotEmpty() }
+        assertEquals(ShowEvent.NeedsLogin, events.single())
+        assertTrue(vm.prompts.value.isEmpty())
     }
 
     @Test fun `following goes on after you went elsewhere`() {

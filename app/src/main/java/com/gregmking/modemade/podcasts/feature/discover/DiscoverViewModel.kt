@@ -55,6 +55,8 @@ class DiscoverViewModel @Inject constructor(private val repository: DiscoverRepo
 
     /** Asks for what isn't here yet, or has become old, and isn't on its way. What is here stays until there's something newer. */
     fun refresh() {
+        // Chosen without knowing what's in the chart, the other parts may repeat it.
+        if (_top.value == Section.Failed && loadingTop?.isActive != true) { loadingSuggestions?.cancel(); loadingRising?.cancel(); loadingSuggestions = null; loadingRising = null; risingAt = 0 }
         val top = loadingTop?.takeIf { it.isActive } ?: viewModelScope.launch { _top.load { repository.topShows() } }.also { loadingTop = it }
         // The other parts leave out what's already on the page.
         suspend fun shown(): List<SearchResult> { top.join(); return _top.value.orNull().orEmpty().take(TopShown) }
