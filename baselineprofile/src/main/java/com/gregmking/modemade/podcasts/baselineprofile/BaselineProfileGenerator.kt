@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.util.regex.Pattern
+import kotlin.math.abs
 
 /**
  * Records the code Modemade Podcasts runs on its common paths (start-up, the tabs, adding and following a
@@ -73,9 +74,25 @@ class BaselineProfileGenerator {
         device.waitForIdle()
         flingList()
         settle()
-        expect(tap(By.descStartsWith("Play"))) { "The show has nothing to play" }
+        expect(tapEpisodePlay()) { "The show has nothing to play" }
         expect(device.wait(Until.hasObject(By.descStartsWith("Pause")), 30_000)) { "The episode didn't start" }
         backToTabs()
+    }
+
+    /** Plays the episode nearest the middle: one at the top can lie under the page's buttons, which would take the tap. */
+    private fun MacrobenchmarkScope.tapEpisodePlay(): Boolean {
+        device.wait(Until.hasObject(By.descStartsWith("Play")), 5_000)
+        repeat(5) {
+            try {
+                val middle = device.displayHeight / 2
+                val play = device.findObjects(By.descStartsWith("Play")).minByOrNull { abs(it.visibleCenter.y - middle) } ?: return false
+                play.click()
+                return true
+            } catch (_: StaleObjectException) {
+                Thread.sleep(200)
+            }
+        }
+        return false
     }
 
     /** A field with these words, or an icon that goes by them, depending on the skin. */
