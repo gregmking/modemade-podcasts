@@ -13,6 +13,7 @@
     <item name="widget_pill_text" type="id" />
     <item name="widget_art_shape" type="id" />
     <item name="widget_ring" type="id" />
+    <item name="widget_line_buttons" type="id" />
     <item name="widget_progress" type="id" />
     <item name="up_next_about_1" type="id" />
     <item name="up_next_about_2" type="id" />

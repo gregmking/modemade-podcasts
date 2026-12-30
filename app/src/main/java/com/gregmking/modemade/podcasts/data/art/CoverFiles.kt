@@ -19,7 +19,7 @@ import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
- * Small copies of artwork as files, for what's drawn outside the app: the home screen widget and
+ * Copies of artwork as files, for what's drawn outside the app: the home screen widget and
  * Android Auto. Kept in the cache, so Android clears them when it needs the room.
  */
 @Singleton
@@ -72,9 +72,10 @@ class CoverFiles @Inject constructor(
     }
 
     private fun fileFor(url: String) =
-        File(folder, MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) } + ".jpg")
+        File(folder, MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) } + "-$SIZE_PX.jpg")
 
     private companion object {
-        const val SIZE_PX = 320
+        /** Sharp on the largest widget, and part of the name, so a copy from when they were smaller is made again. */
+        const val SIZE_PX = 720
     }
 }

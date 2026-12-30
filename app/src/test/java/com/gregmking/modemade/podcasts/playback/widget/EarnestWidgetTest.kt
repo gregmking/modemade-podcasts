@@ -25,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.pow
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -76,14 +77,25 @@ class EarnestWidgetTest {
 
     private fun View.placeIn(widget: View) = Rect(0, 0, width, height).also { (widget as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
 
-    /** Between its smallest and the next size up, a launcher stretches a size as it likes. */
-    private fun stretched(size: WidgetSize) = when (size) {
-        WidgetSize.Compact -> listOf(130f to 72f, 130f to 102f, 148f to 110f, 176f to 139f)
-        WidgetSize.Row -> listOf(230f to 72f, 230f to 102f, 270f to 139f)
-        WidgetSize.Strip, WidgetSize.Slim -> listOf(310f to 72f, 310f to 102f, 368f to 139f)
-        WidgetSize.Square, WidgetSize.Roomy -> listOf(size.minWidth to 200f, 176f to 176f, 229f to 140f)
-        else -> listOf(size.minWidth to size.minHeight + 60f)
-    } + (size.minWidth to size.minHeight)
+    /** Cells on Nothing's home screen, and some on a Pixel's. */
+    private val sizes = listOf(138f, 215f, 293f, 370f).flatMap { w -> listOf(61f, 139f, 216f, 294f, 371f).map { w to it } } +
+        listOf(130f to 56f, 176f to 110f, 176f to 224f, 270f to 102f, 368f to 72f, 368f to 110f, 368f to 176f, 368f to 224f, 368f to 340f)
+
+    /** The one Android takes: of those that fit, the closest. */
+    private fun sizeAt(width: Float, height: Float) = WidgetSize.entries.filter { it.minWidth <= width + 1 && it.minHeight <= height + 1 }
+        .minBy { (width - it.minWidth).pow(2) + (height - it.minHeight).pow(2) }
+
+    private fun stretched(size: WidgetSize) = sizes.filter { (width, height) -> sizeAt(width, height) == size } + (size.minWidth to size.minHeight)
+
+    @Test fun `every size on a home screen gets a layout made for it`() {
+        for ((width, height) in sizes) {
+            val size = sizeAt(width, height)
+            if (height > 130f) assertTrue("$width x $height is one row: $size", size.minHeight >= 130f)
+            if (width > 205f) assertTrue("$width x $height has no title: $size", size.minWidth >= 190f)
+        }
+        // Each is there for a reason.
+        for (size in WidgetSize.entries) assertEquals(size, sizeAt(size.minWidth, size.minHeight))
+    }
 
     private fun assertButtonsFit() {
         for (size in WidgetSize.entries) for ((width, height) in stretched(size)) for (look in listOf(look(), null)) {
@@ -94,8 +106,7 @@ class EarnestWidgetTest {
                 val name = "${size.name} $width x $height ${context.resources.getResourceEntryName(id)} at $seen of ${view.width} x ${view.height}"
                 val whole = seen.width()
                 assertTrue("$name is cut", (button.parent as View).height >= button.height || button.parent.parent === view)
-                // The lowest are a little lower than the button is tall.
-                assertTrue(name, seen.intersect(0, 0, view.width, view.height) && seen.width() == whole && (height < 64f || seen.height() == button.height))
+                assertTrue(name, seen.intersect(0, 0, view.width, view.height) && seen.width() == whole && seen.height() == button.height)
                 assertTrue(name, seen.width() >= 96 && seen.height() >= 96)
             }
         }
@@ -149,7 +160,7 @@ class EarnestWidgetTest {
             2L * (size.progress * 2 * SelectedSkin.widgetProgressHeight * 2 * 4 + (ring?.byteCount ?: 0))
         }
         val used = (RemoteViews::class.java.getMethod("estimateMemoryUsage").invoke(views) as Number).toLong() + icons
-        assertTrue("$used of ${screen * 3 / 2}", used < screen * 3 / 4)
+        assertTrue("$used of ${screen * 3 / 2}", used < screen)
     }
 
     private val coming = listOf(

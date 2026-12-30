@@ -15,6 +15,7 @@ import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import androidx.media3.common.util.Util
@@ -26,6 +27,7 @@ import com.gregmking.modemade.design.api.WidgetLook
 import com.gregmking.modemade.design.api.WidgetLooks
 import com.gregmking.modemade.design.api.WidgetPaint
 import com.gregmking.modemade.design.api.WidgetRole
+import com.gregmking.modemade.design.api.fitButton
 import com.gregmking.modemade.design.api.setPictures
 import com.gregmking.modemade.design.api.widgetInk
 import com.gregmking.modemade.podcasts.MainActivity
@@ -68,36 +70,50 @@ data class WidgetState(
 }
 
 /**
- * The widget's layouts, from the size (dp) each needs. Every skin lays out all of them its own way. [ring] and
- * [progress] are how wide (dp) the episode's progress is drawn: around the cover, or on its own.
+ * The widget's layouts, from the size (dp) each needs. Every skin lays out all of them its own way. Android takes the
+ * closest that fits, so one can stand for two sizes. A cell is about 61 x 61 on Nothing's home screen, where each more
+ * adds 77.5, and larger on a Pixel. [ring] and [progress] are how wide (dp) the episode's progress is drawn: around the
+ * cover, or on its own. In a [low] one the buttons are as tall as there's room for; in a [tight] one, two cells high,
+ * everything is a little smaller.
  */
-internal enum class WidgetSize(val layout: Int, val minWidth: Float, val minHeight: Float, val ring: Int = 0, val progress: Int = 0) {
+internal enum class WidgetSize(
+    val layout: Int, val minWidth: Float, val minHeight: Float, val ring: Int = 0, val progress: Int = 0, val low: Boolean = false,
+    val tight: Boolean = false,
+) {
     /** Two cells wide: the cover and Play. */
-    Compact(R.layout.widget_compact, 130f, 56f, ring = 80),
+    LowCompact(R.layout.widget_compact, 130f, 56f, ring = 80, low = true),
+    Compact(R.layout.widget_compact, 130f, 72f, ring = 80),
 
     /** Three: the episode between them. */
-    Row(R.layout.widget_row, 230f, 56f, ring = 80),
+    LowRow(R.layout.widget_row, 205f, 56f, ring = 80, low = true),
+    Row(R.layout.widget_row, 205f, 72f, ring = 80),
 
     /** Four, with a skip and how far along it is. The size it starts at. */
     Strip(R.layout.widget_strip, 310f, 72f, ring = 80, progress = 132),
 
     /** The same, too low for the progress. */
-    Slim(R.layout.widget_strip, 310f, 56f, ring = 80),
+    LowStrip(R.layout.widget_strip, 310f, 56f, ring = 80, low = true),
 
     /** Mostly the cover, or the time left. */
-    Square(R.layout.widget_square, 140f, 140f, progress = 96),
+    Square(R.layout.widget_square, 130f, 134f, progress = 52, tight = true),
 
     /** The same, where a button that says the time left fits beside the skip. */
-    Roomy(R.layout.widget_square, 174f, 140f, progress = 96),
+    Roomy(R.layout.widget_square, 174f, 150f, progress = 96),
+
+    /** The same, larger. Without it Android takes [Low] for three cells by three. */
+    LargeSquare(R.layout.widget_square, 190f, 190f, progress = 96),
 
     /** A small cover above the controls. */
     Standard(R.layout.widget_standard, 230f, 166f, ring = 80, progress = 246),
 
-    /** The same, too low for the progress. */
-    Low(R.layout.widget_standard, 230f, 146f, ring = 80),
+    /** The same, smaller, and too low for the progress. */
+    Low(R.layout.widget_standard, 205f, 132f, ring = 80, tight = true),
 
     /** Cover beside the controls. */
-    Wide(R.layout.widget_wide, 330f, 142f, progress = 176),
+    Wide(R.layout.widget_wide, 330f, 150f, progress = 176),
+
+    /** The same, a cell lower. */
+    LowWide(R.layout.widget_wide, 330f, 132f, progress = 176, tight = true),
 
     /** The same, with a second line for the title. */
     Broad(R.layout.widget_wide, 330f, 164f, progress = 176),
@@ -250,10 +266,12 @@ class EarnestWidget : AppWidgetProvider() {
             val title = state.title ?: context.getString(R.string.widget_empty)
             val show = if (hasEpisode) state.show?.takeIf { it.isNotBlank() } else context.getString(R.string.launcher_name)
             text(R.id.widget_title, title)
+            // In larger text the smallest have room for a single line.
+            val single = (size.low || size.tight) && context.resources.configuration.fontScale > TWO_LINES_UP_TO
             if (size.layout == R.layout.widget_wide) setInt(R.id.widget_title, "setMaxLines", if (size == WidgetSize.Broad && context.resources.configuration.fontScale <= ROOM_UP_TO) 2 else 1)
-            text(R.id.widget_left, left ?: show)
-            text(R.id.widget_about, listOfNotNull(show, left).joinToString())
-            text(R.id.widget_show, show ?: title)
+            text(R.id.widget_left, (left ?: show).takeUnless { single })
+            text(R.id.widget_about, listOfNotNull(show, left).joinToString().takeUnless { single })
+            text(R.id.widget_show, (show ?: title).takeUnless { single && timed })
             // Where the minutes would be, without them.
             text(R.id.widget_hint, title.takeUnless { timed || show == null })
             setViewVisibility(R.id.widget_minutes_row, if (timed) View.VISIBLE else View.GONE)
@@ -270,7 +288,7 @@ class EarnestWidget : AppWidgetProvider() {
                 setInt(R.id.widget_play_pause, "setBackgroundResource", shape)
                 setInt(R.id.widget_pill, "setBackgroundResource", shape)
                 // It takes the room of the skip while there's nothing to skip in.
-                if (size.layout == R.layout.widget_strip) setViewLayoutWidth(R.id.widget_play_pause, if (hasEpisode) 64f else 72f, TypedValue.COMPLEX_UNIT_DIP)
+                if (size == WidgetSize.Strip) setViewLayoutWidth(R.id.widget_play_pause, if (hasEpisode) 64f else 72f, TypedValue.COMPLEX_UNIT_DIP)
             }
             val icon = if (state.playing) R.drawable.ic_pause_fill else R.drawable.ic_play_arrow_fill
             val press = context.getString(if (state.playing) R.string.pause else R.string.play)
@@ -278,7 +296,7 @@ class EarnestWidget : AppWidgetProvider() {
             setContentDescription(R.id.widget_play_pause, press)
             setImageViewResource(R.id.widget_pill_icon, icon)
             // In minutes, as hours and minutes together are too long.
-            text(R.id.widget_pill_text, if (timed && size == WidgetSize.Roomy) context.getString(R.string.running_time_minutes, ((state.durationMs - position + 30_000) / 60_000).coerceAtLeast(1).toInt()) else null)
+            text(R.id.widget_pill_text, if (timed && (size == WidgetSize.Roomy || size == WidgetSize.LargeSquare)) context.getString(R.string.running_time_minutes, ((state.durationMs - position + 30_000) / 60_000).coerceAtLeast(1).toInt()) else null)
             setContentDescription(R.id.widget_pill, listOfNotNull(press, left).joinToString())
 
             // Anywhere but the buttons opens Now Playing, or the app when there's nothing to show.
@@ -288,14 +306,48 @@ class EarnestWidget : AppWidgetProvider() {
             skip(context, R.id.widget_forward, R.id.widget_forward_seconds, FORWARD, 2, R.plurals.skip_forward, state.skipForward, hasEpisode)
             skip(context, R.id.widget_back, R.id.widget_back_seconds, BACK, 3, R.plurals.skip_back, state.skipBack, hasEpisode)
             if (size.layout == R.layout.widget_strip || size.layout == R.layout.widget_square) setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
+            val density = context.resources.displayMetrics.density
+            when {
+                size.low -> fitLow(density)
+                size == WidgetSize.Square -> fitSquare()
+                size.tight -> fitTwoCells(density)
+            }
+        }
+
+        /** One cell high there's less room than the buttons would take, and what there is differs by phone. */
+        private fun RemoteViews.fitLow(density: Float) {
+            val edge = (LOW_EDGE_DP * density).roundToInt()
+            setViewPadding(R.id.widget_line, edge, edge, edge, edge)
+            setViewLayoutHeight(R.id.widget_line_buttons, ViewGroup.LayoutParams.MATCH_PARENT.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+            fitButton(R.id.widget_play_pause, density)
+            val around = (12 * density).roundToInt()
+            setViewPadding(R.id.widget_forward, 0, around, 0, around)
+        }
+
+        /** Two cells high there's room for the cover and the buttons, but only just. */
+        private fun RemoteViews.fitTwoCells(density: Float) {
+            for (set in listOf(::setViewLayoutWidth, ::setViewLayoutHeight)) set(R.id.widget_art_box, 52f, TypedValue.COMPLEX_UNIT_DIP)
+            for (id in intArrayOf(R.id.widget_back_frame, R.id.widget_play_pause, R.id.widget_forward_frame)) setViewLayoutHeight(id, 48f, TypedValue.COMPLEX_UNIT_DIP)
+            val around = (11 * density).roundToInt()
+            for (id in intArrayOf(R.id.widget_back, R.id.widget_play_pause, R.id.widget_forward)) setViewPadding(id, 0, around, 0, around)
+        }
+
+        /** The minutes stay above Play, and the line of dots beside it. */
+        private fun RemoteViews.fitSquare() {
+            fun margin(id: Int, side: Int, value: Float) = setViewLayoutMargin(id, side, value, TypedValue.COMPLEX_UNIT_DIP)
+            margin(R.id.widget_minutes_row, RemoteViews.MARGIN_TOP, 6f)
+            setViewLayoutHeight(R.id.widget_minutes, 40f, TypedValue.COMPLEX_UNIT_DIP)
+            margin(R.id.widget_minutes_unit, RemoteViews.MARGIN_TOP, 5f)
+            setViewLayoutWidth(R.id.widget_progress, 52f, TypedValue.COMPLEX_UNIT_DIP)
+            margin(R.id.widget_progress, RemoteViews.MARGIN_BOTTOM, 14f)
         }
 
         private fun RemoteViews.cover(size: WidgetSize, look: WidgetLook?) {
             setViewVisibility(R.id.widget_art, if (look != null) View.VISIBLE else View.GONE)
             for (id in intArrayOf(R.id.widget_art_placeholder, R.id.widget_art_shape)) setViewVisibility(id, if (look != null) View.GONE else View.VISIBLE)
-            if (look != null) setImageViewBitmap(R.id.widget_art, when (size) {
-                WidgetSize.Square, WidgetSize.Roomy -> look.whole
-                WidgetSize.Wide, WidgetSize.Broad, WidgetSize.Tall, WidgetSize.Large -> look.large
+            if (look != null) setImageViewBitmap(R.id.widget_art, when (size.layout) {
+                R.layout.widget_square -> look.whole
+                R.layout.widget_wide, R.layout.widget_tall -> look.large
                 else -> look.row
             })
         }
@@ -315,13 +367,22 @@ class EarnestWidget : AppWidgetProvider() {
             val drawn = fraction >= 0f && size.progress > 0 && !(size == WidgetSize.Strip && (ringLight != null || context.resources.configuration.fontScale > ROOM_UP_TO))
             setViewVisibility(R.id.widget_progress, if (drawn) View.VISIBLE else View.GONE)
             if (!drawn) return
-            val height = if (size.layout == R.layout.widget_square) LINE_DP else SelectedSkin.widgetProgressHeight
+            val height = when {
+                size.layout == R.layout.widget_square -> LINE_DP
+                // Under two lines, two cells high, there's room for a line and not for a graph.
+                size.tight -> minOf(SelectedSkin.widgetProgressHeight, 16)
+                else -> SelectedSkin.widgetProgressHeight
+            }
             fun picture(dark: Boolean) = SelectedSkin.widgetProgress(px(size.progress), px(height), density, fraction, ink(dark), marks = state.chapters)
             setPictures(R.id.widget_progress, picture(dark = false), picture(dark = true))
         }
 
         /** Larger text than this leaves no room for the progress under two lines, or for a second line of the title. */
         private const val ROOM_UP_TO = 1.2f
+
+        /** Larger text than this leaves the smallest sizes no room for a second line. */
+        private const val TWO_LINES_UP_TO = 1.3f
+        private const val LOW_EDGE_DP = 4
 
         /** The square one has only room for a line of dots under the minutes. */
         private const val LINE_DP = 8
