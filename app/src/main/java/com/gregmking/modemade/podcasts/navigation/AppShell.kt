@@ -75,6 +75,7 @@ import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.notice
 import com.gregmking.modemade.podcasts.data.backup.Transfer
+import com.gregmking.modemade.podcasts.data.backup.TransferProgress
 import com.gregmking.modemade.podcasts.data.backup.TransferResult
 import com.gregmking.modemade.podcasts.feature.discover.CategoriesScreen
 import com.gregmking.modemade.podcasts.feature.discover.CategoryScreen
@@ -491,12 +492,17 @@ fun AppShell(
     // The welcome covers the app's snackbars, so it has its own.
     val welcomeSnackbar = remember { SnackbarHostState() }
     val files = rememberTransferActions(transfers, welcomeSnackbar)
+    // A finished import, which the welcome goes on showing while it fades out.
+    var imported by remember { mutableStateOf<TransferProgress?>(null) }
     // A backup, restore or import can finish long after you've left the screen that started it.
     LaunchedEffect(transfers, resources) {
         transfers.results.collect { result ->
             // An import that followed nothing leaves you on the welcome, to try another way in.
             val stays = welcomed == false && !(result is TransferResult.Imported && result.followed > 0)
-            if (result is TransferResult.Imported && !stays) welcome.done()
+            if (result is TransferResult.Imported && !stays) {
+                if (welcomed == false) imported = (result.followed + result.failed).let { TransferProgress(it, it) }
+                welcome.done()
+            }
             val host = if (stays) welcomeSnackbar else snackbar
             // Not waited for, so a message that's still up doesn't hold back the next result.
             scope.launch { host.showSnackbar(resources.message(result)) }
@@ -513,11 +519,11 @@ fun AppShell(
     AnimatedVisibility(visible = welcomed == false, enter = fadeIn(), exit = fadeOut(Motion.fade())) {
         BackHandler { welcome.done() }
         WelcomeScreen(
-            importing = files.running == Transfer.ImportOpml,
+            importing = imported != null || files.running == Transfer.ImportOpml,
             onFindShow = { welcome.done(); findShow() },
             onImport = files.importOpml,
             snackbar = welcomeSnackbar,
-            progress = files.progress,
+            progress = imported ?: files.progress,
         )
     }
     }

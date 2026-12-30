@@ -35,9 +35,9 @@ object FeedParser {
     private const val PSC = "http://podlove.org/simple-chapters"
     private const val MEDIA = "http://search.yahoo.com/mrss/"
 
-    // Generous limits for large archives: 16 MiB of decoded XML, up to 20,000 items.
+    // Generous limits for large archives: 32 MiB of decoded XML, up to 20,000 items.
     // Also bound object/field counts because tiny tags can expand into many in-memory objects.
-    internal const val MAX_FEED_BYTES = 16 * 1024 * 1024
+    internal const val MAX_FEED_BYTES = 32 * 1024 * 1024
     internal const val MAX_ITEMS = 20_000
     internal const val MAX_FIELD_CHARS = 256 * 1024
     private const val MAX_EVENTS = 500_000

@@ -39,7 +39,7 @@ import com.gregmking.modemade.podcasts.core.ui.segmentShape
 internal fun PlatformShowRow(show: ShowRowParts, index: Int, count: Int, modifier: Modifier) {
     val type = Modemade.tokens.typography
     val c = Modemade.tokens.colors
-    val newest = show.newest?.takeIf { show.place != ShowListPlace.Discover }?.let { newestWords(it) }
+    val newest = show.newest?.takeIf { show.place != ShowListPlace.Discover }?.let { if (show.maker == null) newestAlone(it) else newestWords(it) }
     val details = listOfNotNull(show.maker, newest).let { if (it.size == 2) stringResource(R.string.two_facts, it[0], it[1]) else it.firstOrNull() }
     Row(
         modifier.padding(bottom = if (index == count - 1) 0.dp else SegmentGap).fillMaxWidth().clip(segmentShape(index, count)).background(c.row)
@@ -80,4 +80,13 @@ internal fun newestWords(newest: Freshness): String = when (newest) {
     Freshness.Yesterday -> stringResource(R.string.short_yesterday)
     is Freshness.On, is Freshness.Since -> dayWords(newest, "MMMd")
     is Freshness.Last -> stringResource(R.string.short_last, newest.year)
+}
+
+/** The same with nothing before it: "Today" or "Last in 2024". */
+@Composable
+private fun newestAlone(newest: Freshness): String = when (newest) {
+    Freshness.Today -> stringResource(R.string.today)
+    Freshness.Yesterday -> stringResource(R.string.yesterday)
+    is Freshness.On, is Freshness.Since -> dayWords(newest, "MMMd")
+    is Freshness.Last -> stringResource(R.string.short_last_alone, newest.year)
 }

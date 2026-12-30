@@ -97,17 +97,20 @@ class LibraryTransfers @Inject constructor(
     private fun start(transfer: Transfer, work: suspend () -> TransferResult?) {
         if (!_running.compareAndSet(null, transfer)) return
         scope.launch {
-            val result = try {
-                work()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
+            try {
+                val result = try {
+                    work()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                // The result first, so nothing shows the transfer as over before knowing how it went.
+                finished.send(result ?: TransferResult.Failed(transfer))
             } finally {
                 _progress.value = null
                 _running.value = null
             }
-            finished.send(result ?: TransferResult.Failed(transfer))
         }
     }
 }
