@@ -97,6 +97,10 @@ class EarnestWidgetTest {
         for (size in WidgetSize.entries) assertEquals(size, sizeAt(size.minWidth, size.minHeight))
     }
 
+    @Test fun `what a small size changes doesn't stay in the next`() {
+        for ((layout, same) in WidgetSize.entries.groupBy { it.drawn }) assertEquals("$layout", 1, same.distinctBy { it.low || it.tight }.size)
+    }
+
     private fun assertButtonsFit() {
         for (size in WidgetSize.entries) for ((width, height) in stretched(size)) for (look in listOf(look(), null)) {
             val view = EarnestWidget.layout(context, size, state, look).draw(width, height)

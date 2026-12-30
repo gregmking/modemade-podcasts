@@ -122,7 +122,18 @@ internal enum class WidgetSize(
     Tall(R.layout.widget_tall, 200f, 260f, progress = 256),
 
     /** The same, wide. Without it a launcher takes [Broad] for four cells by three. */
-    Large(R.layout.widget_tall, 330f, 260f, progress = 328),
+    Large(R.layout.widget_tall, 330f, 260f, progress = 328);
+
+    /** What Android knows it by. Those whose parts are made smaller have a name of their own: see the resource. */
+    val drawn: Int get() = if (!low && !tight) layout else when (layout) {
+        R.layout.widget_compact -> R.layout.widget_compact_small
+        R.layout.widget_row -> R.layout.widget_row_small
+        R.layout.widget_strip -> R.layout.widget_strip_small
+        R.layout.widget_square -> R.layout.widget_square_small
+        R.layout.widget_standard -> R.layout.widget_standard_small
+        R.layout.widget_wide -> R.layout.widget_wide_small
+        else -> layout
+    }
 }
 
 /**
@@ -255,7 +266,7 @@ class EarnestWidget : AppWidgetProvider() {
          * Fills in the skin's layout for [size]. Android skips what a layout doesn't have, so one that
          * leaves something out needs nothing said here.
          */
-        internal fun layout(context: Context, size: WidgetSize, state: WidgetState, look: WidgetLook?) = RemoteViews(context.packageName, size.layout).apply {
+        internal fun layout(context: Context, size: WidgetSize, state: WidgetState, look: WidgetLook?) = RemoteViews(context.packageName, size.drawn).apply {
             val hasEpisode = state.title != null
             val timed = hasEpisode && state.durationMs > 0L
             val now = SystemClock.elapsedRealtime()
