@@ -17,7 +17,8 @@ class OpmlImportTest {
         val active = AtomicInteger()
         val peak = AtomicInteger()
         val feeds = (0..23).map { OpmlFeed("https://example.com/$it", null) }
-        val results = importFeedsBounded(feeds) {
+        val told = mutableListOf<Int>()
+        val results = importFeedsBounded(feeds, { told += it }) {
             val count = active.incrementAndGet()
             peak.updateAndGet { old -> maxOf(old, count) }
             try {
@@ -27,6 +28,8 @@ class OpmlImportTest {
         }
         assertEquals((0..23).map { it % 3 != 0 }, results)
         assertTrue(peak.get() in 1..4)
+        // Shows that couldn't be read count too, or the count would never get to the end.
+        assertEquals((1..24).toList(), told)
     }
 
     @Test fun invalidDirectImportNeverStartsAnyFollow() = runBlocking {

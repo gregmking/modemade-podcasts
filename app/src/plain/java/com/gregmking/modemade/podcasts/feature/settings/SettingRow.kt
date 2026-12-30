@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.design.api.AppBusyMark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
@@ -25,8 +26,11 @@ internal fun SettingRow(
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
     tone: SettingTone = SettingTone.Accent,
+    /** While it's being done, a sign of that takes the icon's place, filled by [progress] if that's known. */
+    busy: Boolean = false,
+    progress: (() -> Float)? = null,
 ) {
-    val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { AppSettingBadge(tone) { SkinGlyph(drawable) } } }
+    val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { AppSettingBadge(tone) { if (busy) AppBusyMark(progress = progress, size = 20.dp) else SkinGlyph(drawable) } } }
     val pos = GroupPosition(index, count)
     val gap = Modifier.padding(bottom = if (index < count - 1) SegmentGap else 0.dp)
     if (checked == null) {

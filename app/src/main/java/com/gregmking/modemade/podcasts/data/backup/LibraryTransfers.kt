@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.data.backup
 
+import kotlinx.coroutines.flow.update
 import android.content.Context
 import android.net.Uri
 import android.util.Xml
@@ -26,6 +27,11 @@ import javax.inject.Singleton
 /** Something being written to or read from a file you picked. */
 enum class Transfer { BackUp, Restore, ImportOpml, ExportOpml }
 
+/** [done] shows of [total]. */
+data class TransferProgress(val done: Int, val total: Int) {
+    val fraction: Float get() = if (total > 0) done / total.toFloat() else 0f
+}
+
 /** How a [Transfer] went, for a snackbar. */
 sealed interface TransferResult {
     data class BackedUp(val contents: BackupContents) : TransferResult
@@ -51,6 +57,11 @@ class LibraryTransfers @Inject constructor(
     private val _running = MutableStateFlow<Transfer?>(null)
     val running: StateFlow<Transfer?> = _running.asStateFlow()
 
+    private val _progress = MutableStateFlow<TransferProgress?>(null)
+
+    /** How far the running transfer is, when that can be told. */
+    val progress: StateFlow<TransferProgress?> = _progress.asStateFlow()
+
     private val finished = Channel<TransferResult>(Channel.BUFFERED)
 
     /** Each result once, kept until something is there to show it. */
@@ -67,7 +78,10 @@ class LibraryTransfers @Inject constructor(
         if (feeds.isEmpty()) {
             TransferResult.NoFeeds
         } else {
-            val summary = podcasts.importOpml(feeds)
+            val summary = run {
+                _progress.value = TransferProgress(0, feeds.size)
+                podcasts.importOpml(feeds) { done -> _progress.update { TransferProgress(maxOf(done, it?.done ?: 0), feeds.size) } }
+            }
             TransferResult.Imported(summary.followed, summary.failed)
         }
     }
@@ -90,6 +104,7 @@ class LibraryTransfers @Inject constructor(
             } catch (_: Exception) {
                 null
             } finally {
+                _progress.value = null
                 _running.value = null
             }
             finished.send(result ?: TransferResult.Failed(transfer))

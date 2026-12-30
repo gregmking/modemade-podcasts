@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.design.api.AppBusyMark
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.LocalContentColor
 import com.gregmking.modemade.design.api.AppSettingBadge
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SettingTone
@@ -42,12 +45,17 @@ internal fun SettingRow(
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
     tone: SettingTone = SettingTone.Accent,
+    /** While it's being done, a sign of that takes the icon's place, filled by [progress] if that's known. */
+    busy: Boolean = false,
+    progress: (() -> Float)? = null,
 ) {
     val haptics = rememberHaptics()
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     val colors = segmentedColors()
     val modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)
-    val leading: (@Composable () -> Unit)? = icon?.let { { AppSettingBadge(tone) { Icon(painterResource(it), contentDescription = null) } } }
+    val leading: (@Composable () -> Unit)? = icon?.let { { AppSettingBadge(tone) {
+        if (busy) AppBusyMark(progress = progress, size = 20.dp, color = LocalContentColor.current) else Icon(painterResource(it), contentDescription = null)
+    } } }
     val supporting: (@Composable () -> Unit)? = subtitle?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } }
     val headline: @Composable () -> Unit = { Text(title, style = Modemade.tokens.typography.rowTitle) }
     when {

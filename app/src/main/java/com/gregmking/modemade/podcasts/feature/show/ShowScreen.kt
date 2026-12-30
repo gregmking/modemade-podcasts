@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.show
 
+import com.gregmking.modemade.design.api.AppLoadingPage
+import com.gregmking.modemade.podcasts.core.ui.RefreshIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppPageTop
@@ -16,7 +18,6 @@ import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.ShowSide
 import com.gregmking.modemade.podcasts.core.design.rememberCoverSeed
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.verticalScroll
@@ -63,7 +64,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
@@ -312,7 +312,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
         val current = state
         if (current == null || show == null) {
             Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = if (current == null) Alignment.Center else Alignment.TopCenter) {
-                if (current == null) LoadingIndicator()
+                if (current == null) AppLoadingPage(stringResource(R.string.loading_show), scene = EmptyScene.Shows, top = 0.dp, bottom = contentPadding.calculateBottomPadding())
                 else EmptyState(stringResource(R.string.show_missing_title), stringResource(R.string.show_missing_message), scene = EmptyScene.Shows)
             }
             return@AppPageTop
@@ -320,7 +320,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
         if (aboutOpen) AboutShow(show, current) { aboutOpen = false }
         val pull = rememberPullToRefreshState()
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize(), state = pull,
-            indicator = { Box(Modifier.align(Alignment.TopCenter).padding(top = top)) { PullToRefreshDefaults.LoadingIndicator(pull, refreshing) } }) {
+            indicator = { RefreshIndicator(pull, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top)) }) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
                     state = listState,

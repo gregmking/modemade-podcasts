@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.episode
 
+import com.gregmking.modemade.design.api.AppLoadingPage
+import com.gregmking.modemade.podcasts.core.ui.DownloadMark
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.SegmentInnerCorner
 import com.gregmking.modemade.podcasts.core.design.EpisodeButtonsReach
@@ -29,14 +31,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import com.gregmking.modemade.podcasts.core.ui.IconToggleButton
 import androidx.compose.material3.ListItemDefaults
-import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -226,22 +226,7 @@ fun EpisodeScreen(
                             onClick = { actions.cancelDownload(ep.id) },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (downloadProgress > 0f) {
-                                    CircularProgressIndicator(
-                                        progress = { downloadProgress },
-                                        strokeWidth = 2.5.dp,
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                } else {
-                                    CircularProgressIndicator(strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
-                                }
-                                Icon(
-                                    painterResource(AppIcons.Close),
-                                    contentDescription = stringResource(R.string.cancel_download),
-                                    modifier = Modifier.size(12.dp),
-                                )
-                            }
+                            DownloadMark(downloadProgress, stringResource(R.string.cancel_download))
                         }
                         // One tap away from deleting the file, so it asks first.
                         ep.isDownloaded -> IconButton(
@@ -311,7 +296,7 @@ fun EpisodeScreen(
             return@PlatformPage
         }
         if (e == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            AppLoadingPage(stringResource(R.string.loading_episode), scene = EmptyScene.Shows, top = 0.dp, bottom = contentPadding.calculateBottomPadding())
             return@PlatformPage
         }
         val episode = e.episode

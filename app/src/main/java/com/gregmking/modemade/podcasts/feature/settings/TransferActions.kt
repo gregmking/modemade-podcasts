@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import androidx.compose.ui.res.stringResource
+import com.gregmking.modemade.podcasts.data.backup.TransferProgress
 import android.content.ActivityNotFoundException
 import android.content.res.Resources
 import android.net.Uri
@@ -32,6 +34,7 @@ import javax.inject.Inject
 @HiltViewModel
 class TransfersViewModel @Inject constructor(private val transfers: LibraryTransfers) : ViewModel() {
     val running = transfers.running
+    val progress = transfers.progress
     val results = transfers.results
     fun backUp(uri: Uri) = transfers.backUp(uri)
     fun restore(uri: Uri) = transfers.restore(uri)
@@ -47,6 +50,8 @@ class TransferActions(
     val restore: () -> Unit,
     val importOpml: () -> Unit,
     val exportOpml: () -> Unit,
+    /** How far [running] is, when that can be told. */
+    val progress: TransferProgress? = null,
 )
 
 @Composable
@@ -55,13 +60,14 @@ fun rememberTransferActions(
     snackbar: SnackbarHostState = LocalSnackbarHostState.current,
 ): TransferActions {
     val running by vm.running.collectAsStateWithLifecycle()
+    val progress by vm.progress.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupFile.MIME)) { uri -> uri?.let(vm::backUp) }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::restore) }
     val saveOpml = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-opml")) { uri -> uri?.let(vm::exportOpml) }
     val openOpml = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importOpml) }
-    return remember(running, resources, snackbar) {
+    return remember(running, progress, resources, snackbar) {
         // A phone without a file picker can't do any of these.
         fun pick(transfer: Transfer, launch: () -> Unit): () -> Unit = {
             try {
@@ -77,9 +83,16 @@ fun rememberTransferActions(
             // Other apps label OPML files every way there is; let the person pick any file.
             importOpml = pick(Transfer.ImportOpml) { openOpml.launch(arrayOf("text/x-opml", "text/xml", "application/xml", "application/octet-stream", "*/*")) },
             exportOpml = pick(Transfer.ExportOpml) { saveOpml.launch("modemade-podcasts-subscriptions.opml") },
+            progress = progress,
         )
     }
 }
+
+/** What an import is doing: "Following shows · 22 of 38", once it knows how many there are. */
+@Composable
+internal fun importingLabel(progress: TransferProgress?): String =
+    if (progress == null) stringResource(R.string.opml_importing)
+    else stringResource(R.string.opml_importing_count, formatNumber(progress.done), formatNumber(progress.total))
 
 /** What to say about a finished transfer. */
 internal fun Resources.message(result: TransferResult): String = when (result) {

@@ -1,5 +1,13 @@
 package com.gregmking.modemade.podcasts.core.ui
 
+import com.gregmking.modemade.design.api.AppBusyMark
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -112,4 +120,17 @@ fun FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> 
 @Composable
 fun LoadingIndicator(modifier: Modifier = Modifier, color: Color = LoadingIndicatorDefaults.indicatorColor) {
     M3LoadingIndicator(modifier, color)
+}
+
+/** What comes down when a list is pulled. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) =
+    Box(modifier) { PullToRefreshDefaults.LoadingIndicator(state, refreshing) }
+
+/** How far a download is, around the cross that stops it. [progress] is 0 until there's something to measure. */
+@Composable
+fun DownloadMark(progress: Float, cancel: String) = Box(contentAlignment = Alignment.Center) {
+    AppBusyMark(progress = if (progress > 0f) ({ progress }) else null, size = 28.dp)
+    Icon(painterResource(AppIcons.Close), cancel, Modifier.size(12.dp))
 }
