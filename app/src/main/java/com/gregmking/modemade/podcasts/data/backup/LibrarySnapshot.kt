@@ -122,7 +122,7 @@ class LibrarySnapshot @Inject constructor(
                     startPlaybackRestore()
                     writeMarker(stateFile, PENDING)
                 } else finishRestore(marker(tokenFile))
-                restoredMark.delete()
+                if (restored) restoredMark.delete()
             }
             if (state() == DONE) {
                 marker(tokenFile)?.let { settings.finishCloudPlaybackRestore(it); AtomicFile(tokenFile).delete() }
@@ -138,7 +138,9 @@ class LibrarySnapshot @Inject constructor(
             if (state() != DONE || restoredMark.exists()) return@withContext
             val unread = settleUnread()
             val here = backup.collect()
-            write(file, if (unread == null) here else here.plusUnread(unread))
+            val contents = if (unread == null) here else here.plusUnread(unread)
+            // Android may have begun to put the file back while the library was read.
+            synchronized(markLock) { if (!restoredMark.exists()) write(file, contents) }
         }
     }
 
@@ -316,13 +318,18 @@ class LibrarySnapshot @Inject constructor(
         /** There from before Android puts the first file back until [begin] has dealt with it. Never backed up. */
         fun restoredMark(context: Context) = File(context.noBackupFilesDir, "files-restored")
 
+        /** Held to leave the mark, and to write the file only while there is none. */
+        private val markLock = Any()
+
         /** Whether this process is the one Android puts the files back in. */
         @Volatile var restoringHere = false
 
         /** Call before each file Android puts back. */
         fun restoring(context: Context) {
-            restoringHere = true
-            restoredMark(context).writeText("")
+            synchronized(markLock) {
+                restoringHere = true
+                restoredMark(context).writeText("")
+            }
         }
     }
 }
