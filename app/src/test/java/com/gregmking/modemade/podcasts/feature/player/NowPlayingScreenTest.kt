@@ -57,10 +57,7 @@ import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
-import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.ads.AdModel
-import com.gregmking.modemade.podcasts.data.ads.AdRepository
 import com.gregmking.modemade.podcasts.data.ai.ChapterModel
 import com.gregmking.modemade.podcasts.data.ai.OnDeviceAi
 import com.gregmking.modemade.podcasts.data.ai.TranscriptAnalyzer
@@ -158,12 +155,11 @@ class NowPlayingScreenTest {
         val podcasts = PodcastRepository(db, OkHttpClient())
         val transcripts = TranscriptRepository(db.transcripts(), OkHttpClient())
         val ai = object : OnDeviceAi() { override suspend fun available() = false }
-        val ads = AdRepository(db.chapters(), db.transcripts(), db.episodes(), db.ads(), AdModel(ai), settings)
-        val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ads, ChapterModel(ai), settings)
+        val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ChapterModel(ai))
         val downloads = DownloadRepository(context, db.episodes(), db.shows(), EpisodeAudio(context, OkHttpClient()), settings, MainScope())
-        val vm = PlayerViewModel(PlayerConnection(context, MainScope()), podcasts, transcripts, analyzer, settings, ads, downloads, ListeningStats(db), EpisodeLevels())
+        val vm = PlayerViewModel(PlayerConnection(context, MainScope()), podcasts, transcripts, analyzer, settings, downloads, EpisodeLevels())
         val transcriptVm = TranscriptViewModel(
-            transcripts, podcasts, Transcriptions(context), SpeechModels(context, OkHttpClient()), settings, ads, analyzer,
+            transcripts, podcasts, Transcriptions(context), SpeechModels(context, OkHttpClient()), settings, analyzer,
         )
         rule.setContent {
             CompositionLocalProvider(
@@ -356,26 +352,6 @@ class NowPlayingScreenTest {
         show()
         chapter("Leaving the inland road").assertIsDisplayed().performClick()
         rule.onNodeWithText("Chapters").assertIsDisplayed()
-    }
-
-    @Test fun `an ad break offers Skip ad and Not an ad`() {
-        runBlocking {
-            val id = player.currentMediaItem!!.mediaId.toLong()
-            db.chapters().replace(
-                id,
-                listOf(
-                    ChapterEntity(id, 0, "Leaving the inland road", null, null),
-                    ChapterEntity(id, 600_000, "Sponsor: Acme", null, null),
-                    ChapterEntity(id, 660_000, "The harbor", null, null),
-                ),
-            )
-        }
-        show()
-        rule.runOnIdle { player.seekTo(610_000) }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Skip ad").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Skip ad").assertIsDisplayed()
-        rule.onNodeWithText("Not an ad").assertIsDisplayed().performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Skip ad").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test fun `chapters can be stepped through`() {

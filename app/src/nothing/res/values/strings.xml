@@ -23,7 +23,6 @@
     <string name="trim_silence_summary">Skip long pauses in speech</string>
     <string name="enhance_dialogue_summary">Make voices clearer and even out the volume</string>
     <string name="keep_playing_summary">Play the next episode from New automatically</string>
-    <string name="skip_ad_summary">Show a skip button when an ad is detected</string>
     <string name="remove_played_downloads_summary">Remove 24 hours after playing. Saved episodes are kept.</string>
     <string name="show_auto_download_paused">Auto-download is paused until you play older episodes</string>
     <string name="sleep_timer_summary">Stop playback after a set time</string>

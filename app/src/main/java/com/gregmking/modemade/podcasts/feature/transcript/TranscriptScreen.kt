@@ -57,7 +57,6 @@ fun TranscriptScreen(
             delay(500)
         }
     }
-    val ads by vm.ads.collectAsStateWithLifecycle()
     var searchOpen by rememberSaveable(episodeId) { mutableStateOf(false) }
     BackHandler(enabled = searchOpen) { searchOpen = false }
     MeteredTranscribeDialog(vm)
@@ -85,7 +84,6 @@ fun TranscriptScreen(
             onTranscribe = { vm.transcribe() },
             onStop = vm::stop,
             modifier = Modifier.fillMaxSize(),
-            ads = ads,
             searchOpen = searchOpen,
             onCloseSearch = { searchOpen = false },
         )

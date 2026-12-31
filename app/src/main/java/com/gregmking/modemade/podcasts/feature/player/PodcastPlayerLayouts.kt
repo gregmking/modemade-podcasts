@@ -95,7 +95,6 @@ private fun Controls(parts: PodcastPlayerParts) = Column(Modifier.fillMaxWidth()
             parts.chapterLink(Modifier.fillMaxWidth().heightIn(min = 48.dp)).wrapContentHeight(), TextRole.Body, maxLines = 2)
     }
     parts.Problem()
-    parts.AdButtons()
     Column {
         parts.Seek()
         PlaybackTimeRow(

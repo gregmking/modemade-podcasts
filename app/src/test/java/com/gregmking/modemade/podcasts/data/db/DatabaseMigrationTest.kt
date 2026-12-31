@@ -84,7 +84,6 @@ class DatabaseMigrationTest {
             try {
                 val transcript = migrated.transcripts().transcriptNow(10L)!!
                 assertTrue(transcript.complete)
-                assertTrue(transcript.adsChecked)
                 assertFalse(transcript.chaptersChecked)
                 val ep = migrated.episodes().episodeNow(10L)!!
                 assertFalse(ep.isSaved)
@@ -147,6 +146,38 @@ class DatabaseMigrationTest {
                 assertNull(show.formerUrls)
                 assertNull(show.etag)
                 assertNull(show.lastModified)
+            } finally {
+                migrated.close()
+            }
+        } finally {
+            dbFile.delete()
+        }
+    }
+
+    @Test fun `migrates v10 to v11, dropping ad marks and keeping transcripts`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbFile = File(context.cacheDir, "migration-v10-v11-test.db").apply { delete() }
+        try {
+            createSchemaDatabase(dbFile, version = 10)
+            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+                old.execSQL("UPDATE transcripts SET chaptersChecked = 1")
+                old.execSQL("INSERT INTO transcript_lines (episodeId, position, startMs, endMs, speaker, text) VALUES (10, 0, 0, 5000, NULL, 'Hello')")
+                old.execSQL("INSERT INTO ad_marks (episodeId, startMs, endMs, kind) VALUES (10, 0, 30000, 'model')")
+                old.execSQL("INSERT INTO listening_sessions (playedAt, showTitle, msPlayed, trimmedMs, adsSkippedMs) VALUES (1000, 'Primary Technology', 60000, 0, 30000)")
+            }
+            val migrated = Room.databaseBuilder(context, EarnestDatabase::class.java, dbFile.absolutePath)
+                .allowMainThreadQueries()
+                .build()
+            try {
+                val transcript = migrated.transcripts().transcriptNow(10L)!!
+                assertTrue(transcript.complete)
+                assertTrue(transcript.timed)
+                assertTrue(transcript.chaptersChecked)
+                assertEquals(listOf("Hello"), migrated.transcripts().linesNow(10L).map { it.text })
+                assertEquals(30_000L, migrated.stats().allNow().single().adsSkippedMs)
+                migrated.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE name = 'ad_marks'").use {
+                    assertEquals(0, it.count)
+                }
             } finally {
                 migrated.close()
             }

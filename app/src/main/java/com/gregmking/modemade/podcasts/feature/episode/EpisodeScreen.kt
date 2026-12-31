@@ -146,7 +146,7 @@ class EpisodeViewModel @AssistedInject constructor(
         }
     }
 
-    /** Runs Tier 2 on-device ad & chapter analysis while the episode page is in the foreground. */
+    /** Makes chapters from the transcript, if the episode has none, while the episode page is in the foreground. */
     fun analyzeTranscript() {
         viewModelScope.launch { analyzer.analyze(episodeId) }
     }

@@ -29,24 +29,22 @@ class SettingsSnapshotTest {
         before.setTrimSilence(true)
         before.setThemeMode(ThemeMode.Dark)
         before.setSkipForwardSeconds(60)
-        before.setSkipAdButton(false)
 
         // As Settings first sees it on a later open: the saved choices, never the defaults.
         val opened = SettingsRepository(store, scope).snapshot.filterNotNull().first()
         assertEquals(false, opened.keepPlaying)
         assertEquals(ThemeMode.Dark, opened.themeMode)
         assertEquals(60, opened.skipForwardSeconds)
-        assertEquals(false, opened.skipAdButton)
         assertEquals(true, SettingsRepository(store, scope).trimSilence.first())
 
         before.setKeepPlaying(true)
         assertEquals(true, before.snapshot.filterNotNull().first { it.keepPlaying }.keepPlaying)
     }
-    @Test fun `a backup with the removed wallpaper colors choice still restores the rest`() = runBlocking {
+    @Test fun `a backup with choices that were removed since still restores the rest`() = runBlocking {
         val repo = SettingsRepository(store, scope)
-        repo.restoreChoices(mapOf("nothing_wallpaper_colors" to true, "theme" to "Dark"))
+        repo.restoreChoices(mapOf("nothing_wallpaper_colors" to true, "skip_ad_button" to true, "theme" to "Dark"))
         assertEquals(ThemeMode.Dark, repo.themeMode.first())
-        assertEquals(false, "nothing_wallpaper_colors" in repo.choices())
+        assertEquals(setOf("theme"), repo.choices().keys)
     }
     @Test fun `conditional claim checks and retires the exact restore snapshot atomically`() = runBlocking {
         val repo = SettingsRepository(store, scope)

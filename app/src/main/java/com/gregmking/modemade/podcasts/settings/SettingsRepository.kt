@@ -45,7 +45,6 @@ class SettingsRepository @Inject constructor(
                 skipBackSeconds = normalizeSkip(prefs[SKIP_BACK], DEFAULT_SKIP_BACK),
                 skipForwardSeconds = normalizeSkip(prefs[SKIP_FORWARD], DEFAULT_SKIP_FORWARD),
                 keepPlaying = prefs[KEEP_PLAYING] ?: true,
-                skipAdButton = prefs.skipAdButton(),
                 autoDownload = prefs[AUTO_DOWNLOAD] ?: false,
                 downloadOnWifiOnly = prefs[DOWNLOAD_WIFI_ONLY] ?: true,
                 removePlayedDownloads = prefs[REMOVE_PLAYED_DOWNLOADS] ?: true,
@@ -148,16 +147,6 @@ class SettingsRepository @Inject constructor(
     suspend fun setKeepPlaying(on: Boolean) {
         store.edit { it[KEEP_PLAYING] = on }
     }
-
-    /** Whether detected ad breaks show a Skip ad button (and let Skip forward jump past them). */
-    val skipAdButton: Flow<Boolean> = store.data.map { it.skipAdButton() }.distinctUntilChanged()
-
-    suspend fun setSkipAdButton(on: Boolean) {
-        store.edit { it[SKIP_AD_BUTTON] = on }
-    }
-
-    private fun Preferences.skipAdButton(): Boolean =
-        this[SKIP_AD_BUTTON] ?: (this[ADS] != "Off")
 
     /**
      * When History was last cleared: it lists only what's played after. The episodes keep their own
@@ -315,7 +304,6 @@ class SettingsRepository @Inject constructor(
             p[SKIP_BACK]?.let { put(SKIP_BACK.name, normalizeSkip(it, DEFAULT_SKIP_BACK)) }
             p[SKIP_FORWARD]?.let { put(SKIP_FORWARD.name, normalizeSkip(it, DEFAULT_SKIP_FORWARD)) }
             p[KEEP_PLAYING]?.let { put(KEEP_PLAYING.name, it) }
-            put(SKIP_AD_BUTTON.name, p.skipAdButton())
             p[AUTO_DOWNLOAD]?.let { put(AUTO_DOWNLOAD.name, it) }
             p[DOWNLOAD_WIFI_ONLY]?.let { put(DOWNLOAD_WIFI_ONLY.name, it) }
             p[REMOVE_PLAYED_DOWNLOADS]?.let { put(REMOVE_PLAYED_DOWNLOADS.name, it) }
@@ -334,7 +322,6 @@ class SettingsRepository @Inject constructor(
             (values[SKIP_BACK.name] as? Number)?.toInt()?.let { p[SKIP_BACK] = normalizeSkip(it, DEFAULT_SKIP_BACK) }
             (values[SKIP_FORWARD.name] as? Number)?.toInt()?.let { p[SKIP_FORWARD] = normalizeSkip(it, DEFAULT_SKIP_FORWARD) }
             (values[KEEP_PLAYING.name] as? Boolean)?.let { p[KEEP_PLAYING] = it }
-            (values[SKIP_AD_BUTTON.name] as? Boolean)?.let { p[SKIP_AD_BUTTON] = it }
             (values[AUTO_DOWNLOAD.name] as? Boolean)?.let { p[AUTO_DOWNLOAD] = it }
             (values[DOWNLOAD_WIFI_ONLY.name] as? Boolean)?.let { p[DOWNLOAD_WIFI_ONLY] = it }
             (values[REMOVE_PLAYED_DOWNLOADS.name] as? Boolean)?.let { p[REMOVE_PLAYED_DOWNLOADS] = it }
@@ -374,8 +361,6 @@ class SettingsRepository @Inject constructor(
         // Keep the successful restore identity after leases finish: DataStore Flow is conflated.
         private val CLOUD_RESTORE_TOKEN = stringPreferencesKey("cloud_restore_token")
         private val THEME = stringPreferencesKey("theme")
-        private val ADS = stringPreferencesKey("ads")
-        private val SKIP_AD_BUTTON = booleanPreferencesKey("skip_ad_button")
         private val SHOWS_SORT = stringPreferencesKey("shows_sort")
         private val SHOWS_GRID = booleanPreferencesKey("shows_grid")
         private val WELCOMED = booleanPreferencesKey("welcomed")
@@ -399,7 +384,6 @@ data class SettingsSnapshot(
     val skipBackSeconds: Int,
     val skipForwardSeconds: Int,
     val keepPlaying: Boolean,
-    val skipAdButton: Boolean,
     val autoDownload: Boolean = false,
     val downloadOnWifiOnly: Boolean = true,
     val removePlayedDownloads: Boolean = true,
