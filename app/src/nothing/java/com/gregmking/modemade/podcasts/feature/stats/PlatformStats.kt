@@ -2,6 +2,8 @@ package com.gregmking.modemade.podcasts.feature.stats
 
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
+import com.gregmking.modemade.common.ListenPatterns
+import com.gregmking.modemade.common.StatsPeriod
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppLoading
 import androidx.compose.foundation.layout.Arrangement
@@ -46,9 +48,7 @@ import com.gregmking.modemade.podcasts.core.ui.FillArtwork
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.runningTime
-import com.gregmking.modemade.podcasts.data.ListenPatterns
 import com.gregmking.modemade.podcasts.data.ListeningSummary
-import com.gregmking.modemade.podcasts.data.StatsPeriod
 import java.time.DayOfWeek
 import java.time.Month
 import java.time.format.DateTimeFormatter

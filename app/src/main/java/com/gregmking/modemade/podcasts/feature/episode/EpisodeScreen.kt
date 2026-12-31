@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.episode
 
 import com.gregmking.modemade.design.api.AppLoadingPage
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.podcasts.core.ui.DownloadMark
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.SegmentInnerCorner
@@ -8,7 +9,6 @@ import com.gregmking.modemade.podcasts.core.design.EpisodeButtonsReach
 import com.gregmking.modemade.podcasts.core.design.EpisodeInset
 import com.gregmking.modemade.podcasts.core.design.EpisodeNotesInset
 import com.gregmking.modemade.podcasts.core.design.ShowSide
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.icon
 import com.gregmking.modemade.podcasts.core.ui.label
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus

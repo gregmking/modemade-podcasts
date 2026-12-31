@@ -2,6 +2,7 @@
 
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.common.StatsPeriod
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -21,7 +22,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.data.ListeningSummary
-import com.gregmking.modemade.podcasts.data.StatsPeriod
 
 /**
  * Your listening: minutes listened, time saved by trimming silence and skipping ads, top shows,
