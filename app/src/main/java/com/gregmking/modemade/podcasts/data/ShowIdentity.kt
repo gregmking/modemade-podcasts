@@ -74,6 +74,13 @@ internal fun haveAllTheSameEpisodes(a: List<EpisodeMark>, b: List<EpisodeMark>):
     return shared * 2 > maxOf(one.size, two.size) && one.all { it.key in two || it.value.kept } && two.all { it.key in one || it.value.kept }
 }
 
+/**
+ * Whether every episode of [others] is in [all] too, so that nothing is lost by going on with the feed of [all].
+ * Where that's so for neither, there's no feed that has them all.
+ */
+internal fun hasEveryEpisodeOf(all: List<EpisodeMark>, others: List<EpisodeMark>): Boolean =
+    all.mapTo(HashSet(), ::released).containsAll(others.map(::released))
+
 /** The episodes of each in the time both cover, or null when there's no such time. */
 private fun whereBothAre(a: List<EpisodeMark>, b: List<EpisodeMark>): List<List<EpisodeMark>>? {
     val dated = listOf(a, b).map { list -> list.filter { it.publishedAt > 0L } }

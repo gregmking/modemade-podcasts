@@ -93,6 +93,11 @@ class LibraryDuplicates @Inject constructor(
         val held = downloading + playback.queue + listOfNotNull(playback.last)
         val into = db.shows().showNow(intoId) ?: return null
         val from = db.shows().showNow(fromId) ?: return null
+        // Where the show is from now on: at the address that has all there is, as long as that still works. Episodes
+        // that are only at the other one would go, and it would never be read again.
+        val (intoMarks, fromMarks) = db.episodes().marks(intoId) to db.episodes().marks(fromId)
+        val feed = listOfNotNull(into.takeIf { hasEveryEpisodeOf(intoMarks, fromMarks) }, from.takeIf { hasEveryEpisodeOf(fromMarks, intoMarks) })
+            .firstOrNull { System.currentTimeMillis() - it.refreshedAt < TimeUnit.DAYS.toMillis(1) } ?: return null
         val here = db.episodes().forShowNow(intoId)
         val byGuid = here.associateByTo(HashMap()) { it.guid }
         val byFile = here.filter { it.publishedAt > 0L }.associateByTo(HashMap()) { it.publishedAt to audioKey(it.audioUrl) }
@@ -118,8 +123,6 @@ class LibraryDuplicates @Inject constructor(
         val withTranscript = db.transcripts().episodesWithTranscript(listOf(intoId, fromId)).toSet()
         val updates = alone.mapTo(mutableListOf()) { it.copy(showId = intoId) }
         val gone = HashMap<Long, Long>()
-        // The one with newer episodes is where the show is now.
-        val newer = if ((incoming.maxOfOrNull { it.publishedAt } ?: 0L) > (here.maxOfOrNull { it.publishedAt } ?: 0L)) from else into
         val files = mutableListOf<String>()
         for ((a, b) in pairs) {
             val keepB = when {
@@ -141,16 +144,16 @@ class LibraryDuplicates @Inject constructor(
                 else -> both
             }
             // By the id that the feed it's read from now has for it, which a backup goes by too.
-            updates += state.copy(showId = intoId, guid = if (newer === into) a.guid else b.guid)
+            updates += state.copy(showId = intoId, guid = if (feed === into) a.guid else b.guid)
         }
         gone.keys.chunked(900).forEach { db.episodes().delete(it) }
         if (updates.isNotEmpty()) db.episodes().update(updates)
 
         val following = listOf(into, from).filter { it.followed }
-        db.stats().moveShow(from = fromId, to = intoId, feedUrl = newer.feedUrl)
+        db.stats().moveShow(from = fromId, to = intoId, feedUrl = feed.feedUrl)
         db.shows().delete(fromId)
         db.shows().update(
-            newer.copy(
+            feed.copy(
                 id = intoId,
                 followed = following.isNotEmpty(),
                 followedAt = following.mapNotNull { it.followedAt }.minOrNull() ?: into.followedAt,
@@ -161,8 +164,8 @@ class LibraryDuplicates @Inject constructor(
                 introSeconds = into.introSeconds.takeIf { it > 0 } ?: from.introSeconds,
                 outroSeconds = into.outroSeconds.takeIf { it > 0 } ?: from.outroSeconds,
                 formerUrls = listOf(into, from).flatMap { listOf(it.feedUrl) + it.formerUrls.orEmpty().lines() }
-                    .filter { it.isNotEmpty() && it != newer.feedUrl }.distinct().joinToString("\n"),
-                guid = newer.guid ?: into.guid ?: from.guid,
+                    .filter { it.isNotEmpty() && it != feed.feedUrl }.distinct().joinToString("\n"),
+                guid = feed.guid ?: into.guid ?: from.guid,
                 appleId = into.appleId ?: from.appleId,
                 // Read in full next time, which settles the episodes' details on that feed's own.
                 etag = null,

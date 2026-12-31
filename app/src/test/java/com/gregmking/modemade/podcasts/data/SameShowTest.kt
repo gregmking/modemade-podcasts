@@ -69,6 +69,8 @@ class SameShowTest {
     private val feeds = mutableMapOf<String, String>()
     /** Where an address sends on to, and how. One that points to itself only answers with the code. */
     private val redirects = mutableMapOf<String, Pair<Int, String>>()
+    /** Addresses that take longer than anyone waits. */
+    private val slow = mutableSetOf<String>()
     private val asked = CopyOnWriteArrayList<String>()
     private lateinit var db: EarnestDatabase
     private lateinit var repository: PodcastRepository
@@ -81,6 +83,7 @@ class SameShowTest {
         db = Room.inMemoryDatabaseBuilder(context, EarnestDatabase::class.java).allowMainThreadQueries().build()
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             asked += chain.request().url.toString()
+            if (chain.request().url.toString() in slow) Thread.sleep(6_500)
             answer(chain.request(), null)
         }.build()
         repository = PodcastRepository(db, client)
@@ -247,14 +250,100 @@ class SameShowTest {
         val here = repository.follow(paid)
         redirects[paid] = 503 to paid
         db.shows().setRefreshedAt(here, 1)
-        assertEquals(here, tap(listing(guid = id, newestAt = System.currentTimeMillis())))
+        val public = tap(listing(guid = id, newestAt = System.currentTimeMillis()))
+        assertNotEquals("It opens next to it", here, public)
         assertEquals(paid, show(here).feedUrl)
         assertTrue(episodes(here).all { "adfree.example" in it.audioUrl })
-        // Gone for good, the public one is what's left.
-        redirects.remove(paid)
-        feeds.remove(paid)
-        tap(listing(guid = id, newestAt = System.currentTimeMillis()))
+        assertEquals(0, join())
+    }
+
+    @Test fun `a show whose host is gone for good moves to its new one, if you follow it`() = runBlocking {
+        feeds[mine] = rss(items(9, daysAgo = 20), guid = id)
+        feeds[apple] = rss(items(14, count = 10, daysAgo = 15, host = "newhost.example"), guid = id)
+        val here = repository.follow(mine)
+        feeds.remove(mine)
+        db.shows().setRefreshedAt(here, 1)
+        assertEquals(here, tap(listing(guid = id)))
         assertEquals(apple, show(here).feedUrl)
+    }
+
+    @Test fun `one failure doesn't turn a paid show you only looked at into the public one`() = runBlocking {
+        val paid = "https://members.example.com/feed/8f3a11"
+        feeds[paid] = rss(items(9, daysAgo = 20, host = "adfree.example"), guid = id)
+        val here = repository.openShow(paid)
+        feeds.remove(paid)
+        db.shows().setRefreshedAt(here, 1)
+        feeds[apple] = rss(items(11), guid = id)
+        assertNotEquals(here, tap(listing(guid = id)))
+        assertEquals(paid, show(here).feedUrl)
+    }
+
+    @Test fun `a new host opens next to a show whose old one died in some other way`() = runBlocking {
+        val new = rss(items(14, count = 10, daysAgo = 15, host = "newhost.example"), guid = id)
+        for (parked in listOf(false, true)) for (wasKnown in listOf(false, true)) {
+            db.clearAllTables()
+            redirects.remove(mine)
+            feeds[mine] = rss(items(9, daysAgo = 20), guid = id)
+            val old = repository.follow(mine)
+            if (wasKnown) assertEquals(old, tap(listing(guid = id)))
+            if (parked) feeds[mine] = "<html><body>Domain for sale</body></html>" else redirects[mine] = 403 to mine
+            feeds[apple] = new
+            // Not yet: it may only be out for a day.
+            assertEquals(old, tap(listing(guid = id)))
+            db.shows().setRefreshedAt(old, 1)
+            val works = tap(listing(guid = id))
+            assertNotEquals(old, works)
+            assertEquals("e14", episodes(works).first().guid)
+            assertEquals("What you had is still there", mine, show(old).feedUrl)
+            assertEquals("Again it's the same one", works, tap(listing(guid = id)))
+            assertEquals(works, repository.follow(apple))
+            // By a third address, which only an id tells, there's still no third copy.
+            feeds["https://index.example.com/feed"] = new
+            assertEquals(works, tap(listing("https://index.example.com/feed", guid = id)))
+            assertEquals(2, db.shows().count())
+        }
+    }
+
+    @Test fun `a show that is only slow stays where it is`() = runBlocking {
+        feeds[mine] = rss(items(60, count = 60), guid = id)
+        val here = repository.openShow(mine)
+        db.shows().setRefreshedAt(here, 1)
+        slow += mine
+        feeds[apple] = rss(items(61, count = 10, daysAgo = -1) , guid = id)
+        assertEquals(here, tap(listing(guid = id)))
+        assertEquals(mine, show(here).feedUrl)
+        assertEquals(60, episodes(here).size)
+    }
+
+    @Test fun `joining goes on with the feed that has every episode`() = runBlocking {
+        for (first in listOf(10, 60)) {
+            db.clearAllTables()
+            twice(rss(items(60, count = first)), rss(items(60, count = 70 - first)))
+            assertEquals(1, join())
+            val show = db.shows().followedNow().single()
+            assertEquals(if (first == 60) mine else apple, show.feedUrl)
+            repository.refresh(show.id)
+            assertEquals(60, episodes(show.id).size)
+        }
+    }
+
+    @Test fun `copies stay apart when neither feed has every episode, or the one that does can't be read`() = runBlocking {
+        val (a, b) = twice(rss(items(59, daysAgo = 1, count = 59)), rss(items(60, count = 10)))
+        assertEquals(0, join())
+        feeds[apple] = rss(items(60, count = 60))
+        repository.refresh(b)
+        db.shows().setRefreshedAt(b, 1)
+        assertEquals(0, join())
+        db.shows().setRefreshedAt(b, System.currentTimeMillis())
+        assertEquals(1, join())
+        assertEquals(apple, show(a).feedUrl)
+    }
+
+    @Test fun `joining copies with the same episodes goes on with the feed that still works`() = runBlocking {
+        val (a, _) = twice(rss(items(9)), rss(items(9)))
+        db.shows().setRefreshedAt(a, 1)
+        assertEquals(1, join())
+        assertEquals(apple, show(a).feedUrl)
     }
 
     @Test fun `a show opens though the directory's address asks for a sign-in`() = runBlocking {
@@ -271,7 +360,9 @@ class SameShowTest {
         assertEquals(0, join())
         repository.finish(episodes(b).first { it.guid == "bonus" }.id)
         assertEquals(1, join())
-        assertTrue(episodes(db.shows().followedNow().single().id).first { it.guid == "bonus" }.played)
+        val show = db.shows().followedNow().single()
+        assertTrue(episodes(show.id).first { it.guid == "bonus" }.played)
+        assertEquals("The next one still comes", apple, show.feedUrl)
     }
 
     @Test fun `an episode waiting in Up next stays unplayed`() = runBlocking {

@@ -134,7 +134,16 @@ class LibrarySnapshot @Inject constructor(
      * shows can't be joined yet. What was left for a show that has been read since is put in its place first.
      */
     suspend fun isSettled(): Boolean = lock.withLock {
-        withContext(Dispatchers.IO) { (state() == DONE && !backup.isRestoring).also { if (it) settleUnread() } }
+        withContext(Dispatchers.IO) {
+            try {
+                (state() == DONE && !backup.isRestoring).also { if (it) settleUnread() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't put back what was left", e)
+                false
+            }
+        }
     }
 
     private fun write(to: File, contents: BackupContents) {
