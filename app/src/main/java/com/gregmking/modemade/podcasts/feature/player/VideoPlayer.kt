@@ -1,5 +1,10 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.PlaybackTimeRow
 import com.gregmking.modemade.design.api.AppArtworkTheme
 import com.gregmking.modemade.design.api.AppSeekBar
@@ -41,16 +46,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.podcasts.core.ui.FilledIconButton
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -100,7 +99,6 @@ import kotlinx.coroutines.delay
  * Compose rounded clipping, transitions and PlayerSheet swipe-down stay crisp. Pass [active] = false
  * while [FullscreenVideoOverlay] is open so only one VideoTexture attaches to [player] at a time.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun InlineVideoFrame(
@@ -159,11 +157,8 @@ fun InlineVideoFrame(
                     )
                     FilledTonalIconButton(
                         onClick = { haptics(UiHaptic.Press); onFullscreen() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = Color.Black.copy(alpha = 0.52f),
-                            contentColor = Color.White,
-                        ),
+                        container = Color.Black.copy(alpha = 0.52f),
+                        ink = Color.White,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(48.dp),
                     ) {
                         Icon(painterResource(AppIcons.Fullscreen), contentDescription = stringResource(R.string.fullscreen), modifier = Modifier.size(22.dp))
@@ -178,7 +173,6 @@ fun InlineVideoFrame(
  * Edge-to-edge fullscreen video view over Now Playing, with auto-hiding M3E transport controls,
  * seek bar, audio switcher and immersive system bars.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun FullscreenVideoOverlay(
@@ -249,8 +243,8 @@ fun FullscreenVideoOverlay(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (show.isNotEmpty()) Text(show, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title, style = SkinText.name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (show.isNotEmpty()) Text(show, style = Modemade.tokens.typography.caption, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Surface(
                         onClick = { haptics(UiHaptic.Select); onSwitchToAudio() },
@@ -264,13 +258,12 @@ fun FullscreenVideoOverlay(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(painterResource(AppIcons.Headphones), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.mode_audio), style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.mode_audio), style = Modemade.tokens.typography.label)
                         }
                     }
                     IconButton(
                         onClick = { haptics(UiHaptic.Press); onExit() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
+                        ink = Color.White,
                     ) {
                         Icon(painterResource(AppIcons.FullscreenExit), contentDescription = stringResource(R.string.exit_fullscreen))
                     }
@@ -295,7 +288,8 @@ fun FullscreenVideoOverlay(
                             enabled = playPause.isEnabled,
                             shape = RoundedCornerShape(corner),
                             interactionSource = source,
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.White, contentColor = Color.Black),
+                            container = Color.White,
+                            ink = Color.Black,
                             modifier = Modifier.size(88.dp, 76.dp),
                         ) {
                             PlayPauseIcon(!playPause.showPlay, Modifier.size(38.dp))
@@ -325,7 +319,7 @@ fun FullscreenVideoOverlay(
                             onPreviewChange = { scrub = it }, onTouchChange = { scrubbing = it },
                         )
                     }
-                    val timeStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+                    val timeStyle = Modemade.tokens.typography.label.copy(fontFeatureSettings = "tnum")
                     PlaybackTimeRow(
                         elapsed = { Text(clockTime(position), style = timeStyle, color = Color.White) },
                         remaining = { if (duration > 0) Text("\u2212" + clockTime((duration - position).coerceAtLeast(0)), style = timeStyle, color = Color.White.copy(alpha = 0.8f)) },
@@ -337,15 +331,14 @@ fun FullscreenVideoOverlay(
 }
 
 /** A skip button over the video. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OverlaySkip(seconds: Int, forward: Boolean, label: String, enabled: Boolean, onClick: () -> Unit) {
     val haptics = rememberUiHaptics()
     FilledTonalIconButton(
         onClick = { haptics(UiHaptic.Select); onClick() },
         enabled = enabled,
-        shapes = IconButtonDefaults.shapes(),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White.copy(alpha = 0.2f), contentColor = Color.White),
+        container = Color.White.copy(alpha = 0.2f),
+        ink = Color.White,
         modifier = Modifier.size(60.dp),
     ) {
         SkipIcon(seconds, forward, contentDescription = label, size = 30.dp)

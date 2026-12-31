@@ -1,9 +1,9 @@
 package com.gregmking.modemade.podcasts.feature
 
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.design.api.Modemade
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,7 +21,6 @@ import com.gregmking.modemade.common.StatsPeriod
 import com.gregmking.modemade.common.StatsRange
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.data.ListeningSummary
 import com.gregmking.modemade.podcasts.data.db.ListenTotals
 import com.gregmking.modemade.podcasts.data.db.TopShow
@@ -64,7 +63,7 @@ class ListeningPagesTest {
 
     private fun recap(mode: ThemeMode, name: String) {
         var at by mutableIntStateOf(0)
-        rule.setContent { PodcastsTheme(mode) { Surface(color = MaterialTheme.colorScheme.page) { key(at) { RecapPager(2025, summary, {}, {}, at) } } } }
+        rule.setContent { PodcastsTheme(mode) { Surface(color = Modemade.tokens.colors.page) { key(at) { RecapPager(2025, summary, {}, {}, at) } } } }
         rule.onNodeWithContentDescription("Close Recap").assertIsDisplayed()
         val pages = if (BuildConfig.FLAVOR == "nothing") 7 else 8
         repeat(pages) { i -> rule.runOnIdle { at = i }; save("recap-$name-$i") }
@@ -81,7 +80,7 @@ class ListeningPagesTest {
     @Test @Config(qualifiers = "w411dp-h2600dp-240dpi") fun statsLight() = stats(ThemeMode.Light, "light")
 
     private fun stats(mode: ThemeMode, name: String) {
-        rule.setContent { PodcastsTheme(mode) { Surface(color = MaterialTheme.colorScheme.page) { StatsContent(StatsPeriod.Year, summary, listOf(2025), PaddingValues(), {}, {}, {}, {}) } } }
+        rule.setContent { PodcastsTheme(mode) { Surface(color = Modemade.tokens.colors.page) { StatsContent(StatsPeriod.Year, summary, listOf(2025), PaddingValues(), {}, {}, {}, {}) } } }
         rule.onNodeWithText("Your listening").assertIsDisplayed()
         assertTrue(rule.onAllNodes(hasText("Paper Trail", substring = true)).fetchSemanticsNodes().isNotEmpty())
         save("stats-$name")

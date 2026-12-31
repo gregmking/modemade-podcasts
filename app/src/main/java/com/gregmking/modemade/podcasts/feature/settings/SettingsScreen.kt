@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.podcasts.core.design.SelectedSkin
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.podcasts.core.design.SkinLibraries
@@ -46,10 +48,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +69,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.SkipIcon
@@ -94,7 +91,6 @@ private fun feedbackUrl(): String {
 }
 
 /** Settings: Playback, your shows, Downloads, Storage, Appearance and About. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     contentPadding: PaddingValues,
@@ -251,7 +247,7 @@ fun SettingsScreen(
             SettingRow(
                 icon = AppIcons.Feedback, title = stringResource(R.string.send_feedback), subtitle = stringResource(R.string.send_feedback_summary),
                 index = first, count = first + 3, onClick = { uriHandler.openSafely(feedbackUrl()) },
-                trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = Modemade.tokens.colors.secondaryText) },
                 tone = SettingTone.Neutral,
             )
         }
@@ -260,7 +256,7 @@ fun SettingsScreen(
             SettingRow(
                 icon = AppIcons.Privacy, title = stringResource(R.string.privacy_policy), subtitle = null,
                 index = first + 1, count = first + 3, onClick = { uriHandler.openSafely(PRIVACY_POLICY_URL) },
-                trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = Modemade.tokens.colors.secondaryText) },
                 tone = SettingTone.Neutral,
             )
         }
@@ -268,7 +264,7 @@ fun SettingsScreen(
             SettingRow(
                 icon = AppIcons.Description, title = stringResource(R.string.licenses), subtitle = null,
                 index = first + 2, count = first + 3, onClick = onLicenses,
-                trailing = { Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                trailing = { Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = Modemade.tokens.colors.secondaryText) },
                 tone = SettingTone.Neutral,
             )
         }
@@ -300,7 +296,6 @@ internal fun SkipRow(seconds: Int, forward: Boolean, onChange: (Int) -> Unit, in
  * A setting with a few choices, side by side under its title as a connected button group: the
  * chosen one morphs to a full pill and the pressed one widens slightly.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OptionsRow(
     icon: @Composable () -> Unit,
@@ -377,7 +372,7 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     Icon(
                         painterResource(AppIcons.KeyboardArrowDown),
                         contentDescription = stringResource(if (expanded) R.string.hide else R.string.show),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = Modemade.tokens.colors.secondaryText,
                         modifier = Modifier.rotate(rotation),
                     )
                 },
@@ -390,8 +385,8 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 val text by produceState("", license) { value = withContext(Dispatchers.IO) { license.read() } }
                 Text(
                     text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = Modemade.tokens.typography.caption,
+                    color = Modemade.tokens.colors.secondaryText,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 )
             }

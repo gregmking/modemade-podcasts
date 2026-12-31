@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.AppListGroup
@@ -18,8 +19,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -40,7 +39,6 @@ import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SpeedControls(
     speed: Float,

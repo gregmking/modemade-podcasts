@@ -1,13 +1,12 @@
 package com.gregmking.modemade.podcasts.core.design
 
+import com.gregmking.modemade.podcasts.core.ui.currentInk
 import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.BuildConfig
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import android.app.Application
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -67,7 +66,7 @@ class NothingAppearanceTest {
         var ratio = 0.0
         rule.setContent {
             PodcastsTheme(mode) {
-                ratio = ColorUtils.calculateContrast(LocalContentColor.current.toArgb(), MaterialTheme.colorScheme.page.toArgb())
+                ratio = ColorUtils.calculateContrast(currentInk().toArgb(), Modemade.tokens.colors.page.toArgb())
             }
         }
         for (next in listOf(ThemeMode.Light, ThemeMode.Dark)) {
@@ -98,8 +97,8 @@ class NothingAppearanceTest {
         var ratio = 0.0
         rule.setContent {
             PodcastsTheme(mode) {
-                val c = MaterialTheme.colorScheme
-                ratio = ColorUtils.calculateContrast(c.onSecondaryContainer.toArgb(), c.secondaryContainer.toArgb())
+                val c = Modemade.tokens.colors
+                ratio = ColorUtils.calculateContrast(c.onRaised.toArgb(), c.raised.toArgb())
             }
         }
         for (next in listOf(ThemeMode.Light, ThemeMode.Dark)) {

@@ -1,5 +1,11 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.SheetRowColor
+import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import kotlinx.coroutines.delay
 import com.gregmking.modemade.podcasts.core.ui.PlatformSheet
@@ -19,11 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,7 +56,8 @@ import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.MagneticSwipeRow
-import com.gregmking.modemade.podcasts.core.ui.SwipeActions
+import com.gregmking.modemade.podcasts.core.ui.SwipeAction
+import com.gregmking.modemade.podcasts.core.ui.SwipeKind
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.rememberStackRowShape
 import com.gregmking.modemade.podcasts.core.ui.runningTime
@@ -92,7 +94,6 @@ private fun rememberUpNext(player: Player): List<MediaItem> {
  * What plays after this episode, in order. Tap one to play it now, drag its handle to move it,
  * swipe it away to take it out.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
     val queue = rememberUpNext(player)
@@ -133,7 +134,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(if (shown.isEmpty()) R.string.nothing_up_next else R.string.up_next),
-                style = MaterialTheme.typography.titleLarge,
+                style = Modemade.tokens.typography.title,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (shown.isNotEmpty()) {
@@ -161,7 +162,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                     val moveUp = stringResource(R.string.move_up)
                     val moveDown = stringResource(R.string.move_down)
                     val removeLabel = stringResource(R.string.remove_from_queue)
-                    val remove = SwipeActions.remove(AppIcons.RemoveFromQueue, stringResource(R.string.swipe_remove)) { player.removeUpNext(id) }
+                    val remove = SwipeAction(AppIcons.RemoveFromQueue, stringResource(R.string.swipe_remove), SwipeKind.Remove) { player.removeUpNext(id) }
                     MagneticSwipeRow(
                         stack = stack,
                         index = i,
@@ -203,7 +204,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 // TalkBack moves rows with their Move up and Move down actions instead.
-                                Icon(painterResource(AppIcons.DragHandle), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(painterResource(AppIcons.DragHandle), contentDescription = null, tint = Modemade.tokens.colors.secondaryText)
                             }
                         }
                     }
@@ -217,8 +218,8 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
 @Composable
 private fun UpNextRow(item: MediaItem, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier, handle: @Composable () -> Unit) {
     val metadata = item.mediaMetadata
-    val c = MaterialTheme.colorScheme
-    Surface(shape = shape, color = c.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
+    val c = Modemade.tokens.colors
+    Surface(shape = shape, color = SheetRowColor, modifier = modifier.fillMaxWidth()) {
         Row(
             Modifier.clickable(onClick = onClick).heightIn(min = 72.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -226,11 +227,11 @@ private fun UpNextRow(item: MediaItem, shape: Shape, onClick: () -> Unit, modifi
         ) {
             Artwork(metadata.artworkUri?.toString(), 48.dp)
             Column(Modifier.weight(1f)) {
-                Text(metadata.title?.toString().orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(metadata.title?.toString().orEmpty(), style = SkinText.rowName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(metadata.artist?.toString(), metadata.durationMs?.let { runningTime(it) }).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = c.onSurfaceVariant,
+                    style = Modemade.tokens.typography.supporting,
+                    color = c.secondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

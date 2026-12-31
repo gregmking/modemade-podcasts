@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature
 
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.design.api.Modemade
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,12 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertCountEquals
@@ -28,7 +24,7 @@ import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.DownloadMark
 import com.gregmking.modemade.podcasts.core.ui.LoadingIndicator
-import com.gregmking.modemade.podcasts.core.ui.RefreshIndicator
+import com.gregmking.modemade.podcasts.core.ui.PullToRefresh
 import com.gregmking.modemade.podcasts.data.backup.TransferProgress
 import com.gregmking.modemade.podcasts.feature.settings.SettingRow
 import com.gregmking.modemade.podcasts.feature.settings.importingLabel
@@ -59,17 +55,15 @@ class LoadingTest {
         save("loading-welcome")
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test fun smallSigns() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             PodcastsTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                Surface(Modifier.fillMaxSize(), color = Modemade.tokens.colors.page) {
                     Column(Modifier.padding(24.dp), Arrangement.spacedBy(24.dp)) {
                         LoadingIndicator()
                         DownloadMark(0.6f, "Cancel download")
-                        val pull = rememberPullToRefreshState()
-                        PullToRefreshBox(true, {}, Modifier.fillMaxWidth().height(120.dp), pull, indicator = { RefreshIndicator(pull, true, Modifier.align(Alignment.TopCenter)) }) {}
+                        PullToRefresh(true, {}, Modifier.fillMaxWidth().height(120.dp)) {}
                         SettingRow(AppIcons.UploadFile, "Import shows", importingLabel(TransferProgress(22, 38)), 0, 1, null, busy = true, progress = { 22 / 38f })
                         TranscribingProgress(TranscriptionStatus.Running(TranscriptionWorker.Stage.entries.first { it != TranscriptionWorker.Stage.Unpack }, 0.4f), {})
                     }

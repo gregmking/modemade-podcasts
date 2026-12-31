@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppMediaTile
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.SearchPlacement
@@ -44,8 +45,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -399,8 +398,8 @@ private fun emptyTab(@StringRes tab: Int, @StringRes title: Int, @StringRes mess
 private fun FilterEmpty() {
     Text(
         stringResource(R.string.no_matches),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = Modemade.tokens.typography.body,
+        color = Modemade.tokens.colors.secondaryText,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp),
         textAlign = TextAlign.Center,
     )

@@ -1,5 +1,10 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppProgressLine
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.core.design.PageSide
@@ -20,14 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +45,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.count
@@ -78,7 +75,6 @@ class SavedViewModel @Inject constructor(repository: PodcastRepository) : ViewMo
 }
 
 /** Episodes the user bookmarked to keep or listen to later. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SavedScreen(
     contentPadding: PaddingValues,
@@ -155,7 +151,6 @@ class DownloadsViewModel @Inject constructor(
 }
 
 /** Episodes downloaded for offline playback, plus any downloads currently in progress. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DownloadsScreen(
     contentPadding: PaddingValues,
@@ -179,7 +174,7 @@ fun DownloadsScreen(
     PlatformPage(stringResource(R.string.downloads), kept, large = true, onBack = onBack,
         modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
         actions = {
-            if (s != null && !empty) IconButton(onClick = { confirmClear = true }, shapes = IconButtonDefaults.shapes()) {
+            if (s != null && !empty) IconButton(onClick = { confirmClear = true }) {
                 Icon(painterResource(AppIcons.DeleteSweep), contentDescription = stringResource(R.string.remove_all_downloads))
             }
         }) {
@@ -224,7 +219,6 @@ fun DownloadsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DownloadingRow(
     active: ActiveDownloadItem,
@@ -236,7 +230,7 @@ internal fun DownloadingRow(
 ) {
     Surface(
         shape = segmentShape(index, count),
-        color = MaterialTheme.colorScheme.listItem,
+        color = Modemade.tokens.colors.surface,
         modifier = modifier.fillMaxWidth().padding(bottom = SegmentGap),
     ) {
         Row(
@@ -248,27 +242,27 @@ internal fun DownloadingRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     active.item.showTitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = SkinText.tag,
+                    color = Modemade.tokens.colors.accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     active.item.episode.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = SkinText.rowName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val task = active.task
-                Text(stringResource(task.status.label), style = MaterialTheme.typography.bodyMedium,
-                    color = if (task.status == DownloadStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(task.status.label), style = Modemade.tokens.typography.supporting,
+                    color = if (task.status == DownloadStatus.Failed) Modemade.tokens.colors.error else Modemade.tokens.colors.secondaryText)
                 if (task.status == DownloadStatus.Failed) {
                     TextButton(onRetry) { Text(stringResource(R.string.try_again)) }
                 } else if (task.status == DownloadStatus.Running) {
                     AppProgressLine(if (task.progress > 0f) ({ task.progress }) else null, Modifier.padding(top = 4.dp))
                 }
             }
-            IconButton(onClick = onCancel, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onCancel) {
                 Icon(painterResource(AppIcons.Close), contentDescription = stringResource(if (active.task.status == DownloadStatus.Failed) R.string.dismiss_failure else R.string.cancel_download))
             }
         }

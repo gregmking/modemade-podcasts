@@ -1,8 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.show
 
+import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppLoadingPage
-import com.gregmking.modemade.podcasts.core.ui.RefreshIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import com.gregmking.modemade.podcasts.core.ui.PullToRefresh
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppPageTop
 import com.gregmking.modemade.design.api.AppPanel
@@ -20,7 +21,6 @@ import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.ShowSide
 import com.gregmking.modemade.podcasts.core.design.rememberCoverSeed
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.res.stringArrayResource
@@ -65,11 +65,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -94,7 +90,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.design.api.UiHaptic
 import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
@@ -152,7 +147,6 @@ fun ShowScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingValues, onBack: () -> Unit, onOpenEpisode: (Long) -> Unit, vm: ShowViewModel) {
     val prompt by vm.prompt.collectAsStateWithLifecycle()
@@ -229,20 +223,20 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 PlatformShowAction(UiSymbol.Back, stringResource(R.string.back), pictureUrl) { if (searching) closeSearch() else onBack() }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (searching) {
-                        val onSurface = MaterialTheme.colorScheme.onSurface
+                        val onSurface = Modemade.tokens.colors.onPage
                         BasicTextField(
                             state = searchField,
                             lineLimits = TextFieldLineLimits.SingleLine,
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = onSurface),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            textStyle = Modemade.tokens.typography.body.copy(color = onSurface),
+                            cursorBrush = SolidColor(Modemade.tokens.colors.accent),
                             modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                             decorator = { inner ->
                                 Box(contentAlignment = Alignment.CenterStart) {
                                     if (searchField.text.isEmpty()) {
                                         Text(
                                             stringResource(R.string.show_search),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = Modemade.tokens.typography.body,
+                                            color = Modemade.tokens.colors.secondaryText,
                                         )
                                     }
                                     inner()
@@ -251,8 +245,8 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                         )
                     } else Text(
                         show?.title.orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = SkinText.name,
+                        color = Modemade.tokens.colors.onPage,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.alpha(titleAlpha).then(if (titleInBar) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {}),
@@ -320,9 +314,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
             return@AppPageTop
         }
         if (aboutOpen) AboutShow(show, current) { aboutOpen = false }
-        val pull = rememberPullToRefreshState()
-        PullToRefreshBox(isRefreshing = refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize(), state = pull,
-            indicator = { RefreshIndicator(pull, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top)) }) {
+        PullToRefresh(refreshing, vm::refresh, Modifier.fillMaxSize(), top) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
                     state = listState,
@@ -337,16 +329,16 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                     if (refreshFailed) item(key = "failed") {
                         Text(
                             stringResource(R.string.show_load_failed),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
+                            style = Modemade.tokens.typography.supporting,
+                            color = Modemade.tokens.colors.error,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
                     if (current.show.followed && current.show.autoDownloadPaused) item(key = "auto-download-paused") {
                         Text(
                             stringResource(R.string.show_auto_download_paused),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = Modemade.tokens.typography.supporting,
+                            color = Modemade.tokens.colors.secondaryText,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
                     }
@@ -366,7 +358,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                     if (current.episodes.isEmpty()) {
                         item("no-matches") {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                Text(stringResource(R.string.no_matches), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.no_matches), style = Modemade.tokens.typography.body, color = Modemade.tokens.colors.secondaryText)
                                 if (search.isNotEmpty() || season != null || current.hidePlayed) {
                                     TextButton({
                                         haptics(UiHaptic.Select)
@@ -440,7 +432,7 @@ private fun AboutShow(show: ShowEntity, state: ShowState, onDismiss: () -> Unit)
         if (facts.isNotEmpty()) AppText(facts.joinToString(" · "), tone = TextTone.Secondary)
         show.description?.let { html ->
             val text = remember(html) { AnnotatedString.fromHtml(html.trim()) }
-            Text(text, style = Modemade.tokens.typography.body, color = MaterialTheme.colorScheme.onSurface)
+            Text(text, style = Modemade.tokens.typography.body, color = Modemade.tokens.colors.onPage)
         }
     }
 }

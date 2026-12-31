@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +88,7 @@ fun ChapterRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 chapter.url?.let { url ->
                     val links = LocalUriHandler.current
-                    IconButton(onClick = { links.openSafely(url) }, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { links.openSafely(url) }) {
                         Icon(painterResource(AppIcons.OpenInNew), contentDescription = stringResource(R.string.chapter_link), tint = content)
                     }
                 }

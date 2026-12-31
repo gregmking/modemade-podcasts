@@ -11,12 +11,8 @@ import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +26,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.data.downloads.DownloadTask
 import com.gregmking.modemade.podcasts.feature.player.PlayerActions
@@ -45,6 +39,7 @@ import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.MagneticSwipeRow
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.SwipeAction
+import com.gregmking.modemade.podcasts.core.ui.SwipeKind
 import com.gregmking.modemade.podcasts.core.ui.publishDate
 import com.gregmking.modemade.podcasts.core.ui.rememberTaskOf
 import com.gregmking.modemade.podcasts.core.ui.rememberStackRowShape
@@ -111,7 +106,6 @@ fun EpisodeRow(
     val actions = LocalPlayerActions.current
     val task = LocalDownloads.current.rememberTaskOf(episode.id)
     val haptics = rememberUiHaptics()
-    val c = MaterialTheme.colorScheme
     val current = nowPlaying.isCurrent(episode.id)
     val playing = current && nowPlaying.playing
     var menuOpen by remember { mutableStateOf(false) }
@@ -122,9 +116,7 @@ fun EpisodeRow(
     val markPlayed = SwipeAction(
         if (episode.played) AppIcons.CheckCircle else AppIcons.CheckCircleFilled,
         stringResource(if (episode.played) R.string.swipe_unplayed else R.string.played),
-        c.secondaryContainer,
-        c.onSecondaryContainer,
-        removes = false,
+        SwipeKind.Other,
     ) { actions.setPlayed(episode.id, !episode.played) }
     // Queues the episode, or takes it back out if it's already up next. Not for the one playing,
     // which can't be queued behind itself.
@@ -132,9 +124,7 @@ fun EpisodeRow(
     val queue = if (current) null else SwipeAction(
         if (queued) AppIcons.RemoveFromQueue else AppIcons.AddToQueue,
         stringResource(if (queued) R.string.swipe_unqueue else R.string.swipe_queue),
-        c.primary,
-        c.onPrimary,
-        removes = false,
+        SwipeKind.Main,
     ) { if (queued) actions.removeFromUpNext(episode.id) else actions.addToUpNext(episode.id) }
     val queueLabel = stringResource(if (queued) R.string.remove_from_queue else R.string.add_to_queue)
     val playedLabel = stringResource(if (episode.played) R.string.mark_unplayed else R.string.mark_played)
@@ -252,18 +242,11 @@ internal fun timeLabel(episode: EpisodeEntity): String {
 }
 
 /** How far into an episode you are; nothing for one not started, played, or of unknown length. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EpisodeProgress(episode: EpisodeEntity, modifier: Modifier = Modifier, thickness: Dp = 4.dp) {
+fun EpisodeProgress(episode: EpisodeEntity, modifier: Modifier = Modifier) {
     if (episode.played || episode.positionMs <= 0 || episode.durationMs == null || episode.durationMs <= 0) return
     // Flat: this only shows for an episode that isn't playing, and a wave means playing.
-    LinearProgressIndicator(
-        progress = { (episode.positionMs.toFloat() / episode.durationMs).coerceIn(0f, 1f) },
-        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-        gapSize = 0.dp,
-        drawStopIndicator = {},
-        modifier = modifier.height(thickness),
-    )
+    PlatformEpisodeProgress({ (episode.positionMs.toFloat() / episode.durationMs).coerceIn(0f, 1f) }, modifier)
 }
 
 /**

@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.navigation
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.motion.PredictiveBack
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -17,13 +19,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
+import com.gregmking.modemade.podcasts.core.ui.foldSeparates
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -64,7 +65,6 @@ import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.design.api.libraryPaneWidth
 import com.gregmking.modemade.design.api.rememberAppSearchState
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.design.api.UiHaptic
 import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
@@ -125,7 +125,6 @@ import com.gregmking.modemade.design.api.AppMessageBar
  * transitions with predictive back, edge-to-edge content, the mini player above the bar, and
  * Now Playing over everything.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppShell(
     /** Opens Now Playing each time it goes up. */
@@ -243,8 +242,8 @@ fun AppShell(
     // Page transitions: forward pages fade and grow in, back pages shrink away; during a
     // predictive back swipe the page follows the gesture.
     // Effects springs only: a page scaling with overshoot reads as a bounce, not a fade-through.
-    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val fastEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val effects = Motion.color<Float>()
+    val fastEffects = Motion.fade<Float>()
 
     // Each tab's place in its list, kept while the tab itself is off the stack.
     val lists = Tab.entries.map { key(it) { rememberLazyListState() } }
@@ -320,15 +319,15 @@ fun AppShell(
             popTransitionSpec = {
                 fadeIn(effects) togetherWith scaleOut(effects, targetScale = 0.96f)
             },
-            // Android's predictive back design guidance for full-screen pages; see Motion.PredictiveBack.
+            // Android's predictive back design guidance for full-screen pages; see PredictiveBack.
             predictivePopTransitionSpec = { _ ->
-                val back = Motion.PredictiveBack
+                val back = PredictiveBack
                 (fadeIn(back.fadeIn()) + scaleIn(back.scale(), initialScale = back.ENTER_SCALE)) togetherWith
                     scaleOut(back.scale(), targetScale = back.EXIT_SCALE)
             },
             // The leaving page's fade lives here, so it can let touches through once faded.
             entryDecorators = listOf(
-                rememberExitFadeNavEntryDecorator(fastEffects, Motion.PredictiveBack.fadeOut()),
+                rememberExitFadeNavEntryDecorator(fastEffects, PredictiveBack.fadeOut()),
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
@@ -377,7 +376,7 @@ fun AppShell(
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val pane = libraryPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
                         val split = showAlongsideLibrary(maxWidth, maxHeight,
-                            currentWindowAdaptiveInfoV2().windowPosture.hingeList.any { it.isSeparating })
+                            foldSeparates())
                         Row(Modifier.fillMaxSize()) {
                             if (split && pane != null) {
                                 Box(Modifier.width(pane)) {
@@ -393,7 +392,7 @@ fun AppShell(
                                         },
                                     )
                                 }
-                                VerticalDivider()
+                                Box(Modifier.fillMaxHeight().width(1.dp).background(Modemade.tokens.colors.line))
                             }
                             Box(Modifier.weight(1f)) {
                                 ShowScreen(route.showId, padding, onBack = ::pop, onOpenEpisode = { id -> push(EpisodeRoute(id)) })

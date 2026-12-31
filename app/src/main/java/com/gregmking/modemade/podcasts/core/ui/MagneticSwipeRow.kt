@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -32,7 +31,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -173,23 +171,18 @@ class SwipeAction(
     @DrawableRes val icon: Int,
     /** One word for what it does, such as "Queue". */
     val label: String,
-    val containerColor: Color,
-    val contentColor: Color,
-    val removes: Boolean,
+    /** The skin picks its colors by this. */
+    val kind: SwipeKind,
     val onSwipe: () -> Unit,
 )
 
-object SwipeActions {
-    /** Takes the row out of its list: error colors, as Material keeps them for removals. */
-    @Composable
-    fun remove(@DrawableRes icon: Int, label: String, onRemove: () -> Unit) = SwipeAction(
-        icon,
-        label,
-        MaterialTheme.colorScheme.errorContainer,
-        MaterialTheme.colorScheme.onErrorContainer,
-        removes = true,
-        onSwipe = onRemove,
-    )
+/** What a swipe does to its row. */
+enum class SwipeKind {
+    /** What the list is mostly swiped for. */
+    Main,
+    Other,
+    /** Takes the row out of its list. */
+    Remove,
 }
 
 /**
@@ -327,7 +320,7 @@ fun MagneticSwipeRow(
                         snapSpring.snapTo(0f)
                         settleOffset.snapTo(currentShown)
                         if (commit && !detached) haptics(UiHaptic.Detach)
-                        if (commit && action != null && !action.removes) {
+                        if (commit && action != null && action.kind != SwipeKind.Remove) {
                             // Act, then spring home with the fling's speed, like a released switch.
                             action.onSwipe()
                             detached = false

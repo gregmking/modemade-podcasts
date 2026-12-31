@@ -1,15 +1,16 @@
 package com.gregmking.modemade.podcasts.feature.search
 
+import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.autofill.ContentType
 import com.gregmking.modemade.design.api.AppTextField
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,7 +24,6 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.data.network.FeedLogin
 import com.gregmking.modemade.podcasts.data.network.LoginRequired
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit: (FeedLogin) -> Unit) {
     val user = remember(request) { TextFieldState() }
@@ -39,7 +39,7 @@ internal fun FeedLoginDialog(request: LoginRequired, dismiss: () -> Unit, submit
     val form: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(request.space.origin)
-                if (request.rejected) Text(stringResource(R.string.login_failed), color = MaterialTheme.colorScheme.error)
+                if (request.rejected) Text(stringResource(R.string.login_failed), color = Modemade.tokens.colors.error)
                 AppTextField(user, stringResource(R.string.username), Modifier.semantics { contentType = ContentType.Username },
                     error = if (':' in name) stringResource(R.string.invalid_user) else null,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),

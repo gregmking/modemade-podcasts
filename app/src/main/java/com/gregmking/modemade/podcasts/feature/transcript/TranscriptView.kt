@@ -1,5 +1,12 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.SheetRowColor
+import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.podcasts.core.ui.Text
+import com.gregmking.modemade.podcasts.core.ui.currentInk
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppLoading
 import com.gregmking.modemade.podcasts.core.ui.AlertDialog
@@ -12,7 +19,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.gregmking.modemade.podcasts.core.ui.IconButton
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,12 +51,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gregmking.modemade.podcasts.core.ui.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -170,7 +170,7 @@ fun TranscriptView(
             ) {
                 Surface(
                     shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = SheetRowColor,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 ) {
                     Row(
@@ -178,21 +178,21 @@ fun TranscriptView(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(painterResource(AppIcons.Search), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                        val onSurface = MaterialTheme.colorScheme.onSurface
+                        Icon(painterResource(AppIcons.Search), contentDescription = null, tint = Modemade.tokens.colors.secondaryText, modifier = Modifier.size(20.dp))
+                        val onSurface = Modemade.tokens.colors.onPage
                         BasicTextField(
                             state = searchField,
                             lineLimits = TextFieldLineLimits.SingleLine,
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = onSurface),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            textStyle = Modemade.tokens.typography.body.copy(color = onSurface),
+                            cursorBrush = SolidColor(Modemade.tokens.colors.accent),
                             modifier = Modifier.weight(1f).focusRequester(searchFocus),
                             decorator = { inner ->
                                 Box(contentAlignment = Alignment.CenterStart) {
                                     if (searchField.text.isEmpty()) {
                                         Text(
                                             stringResource(R.string.transcript_search),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = Modemade.tokens.typography.body,
+                                            color = Modemade.tokens.colors.secondaryText,
                                         )
                                     }
                                     inner()
@@ -256,9 +256,9 @@ private fun TranscribeButton(modelDownloadBytes: Long?, lastRun: TranscriptionSt
     val context = LocalContext.current
     val haptics = rememberUiHaptics()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { haptics(UiHaptic.Press); onTranscribe() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp)) {
-            Icon(painterResource(AppIcons.Transcribe), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Button(onClick = { haptics(UiHaptic.Press); onTranscribe() }, modifier = Modifier.padding(top = 8.dp)) {
+            Icon(painterResource(AppIcons.Transcribe), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.transcribe))
         }
         val note = when {
@@ -268,8 +268,8 @@ private fun TranscribeButton(modelDownloadBytes: Long?, lastRun: TranscriptionSt
         }
         if (note != null) Text(
             note,
-            style = MaterialTheme.typography.bodySmall,
-            color = if (lastRun != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = Modemade.tokens.typography.caption,
+            color = if (lastRun != null) Modemade.tokens.colors.error else Modemade.tokens.colors.secondaryText,
             textAlign = TextAlign.Center,
         )
     }
@@ -321,7 +321,7 @@ private fun TimedLines(
             itemsIndexed(lines, key = { _, l -> l.position }) { i, line ->
                 val said = i == active
                 PlatformTranscriptLine(
-                    text = highlight(line.text, words, MaterialTheme.colorScheme.primary),
+                    text = highlight(line.text, words, Modemade.tokens.colors.accent),
                     time = line.startMs?.let(::clockTime), searching = words.isNotEmpty(), said = said,
                     // With nothing playing, every line reads at full strength.
                     quiet = active >= 0 && !said,
@@ -358,13 +358,13 @@ private fun PlainLines(list: LazyListState, lines: List<TranscriptLineEntity>, t
             Text(
                 stringResource(R.string.transcript_not_timed),
                 Modifier.padding(horizontal = 24.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = Modemade.tokens.typography.label,
+                color = Modemade.tokens.colors.secondaryText,
             )
         }
         itemsIndexed(lines, key = { _, l -> l.position }) { i, line ->
             PlatformTranscriptLine(
-                text = highlight(line.text, words, MaterialTheme.colorScheme.primary), time = null, searching = words.isNotEmpty(), said = false, quiet = false,
+                text = highlight(line.text, words, Modemade.tokens.colors.accent), time = null, searching = words.isNotEmpty(), said = false, quiet = false,
                 press = Modifier.combinedClickable(onLongClick = { share(line) }, onClickLabel = stringResource(R.string.share_quote)) { share(line) },
                 above = { if (line.speaker != null && line.speaker != lines.getOrNull(i - 1)?.speaker) Speaker(line.speaker) },
             )
@@ -376,8 +376,8 @@ private fun PlainLines(list: LazyListState, lines: List<TranscriptLineEntity>, t
 @Composable
 private fun Speaker(name: String) = Text(
     name,
-    style = MaterialTheme.typography.labelLarge,
-    color = MaterialTheme.colorScheme.primary,
+    style = Modemade.tokens.typography.label,
+    color = Modemade.tokens.colors.accent,
     modifier = Modifier.padding(bottom = 2.dp),
 )
 
@@ -385,13 +385,12 @@ private fun Speaker(name: String) = Text(
 @Composable
 private fun Source(transcript: TranscriptEntity, modifier: Modifier) = Text(
     stringResource(if (transcript.source == TranscriptEntity.SOURCE_DEVICE) R.string.transcript_from_device else R.string.transcript_from_show),
-    style = MaterialTheme.typography.labelMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    style = SkinText.tag,
+    color = Modemade.tokens.colors.secondaryText,
     modifier = modifier,
 )
 
 /** A message in place of a transcript, with Try again when there's something to retry. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Message(
     @StringRes title: Int = 0,
@@ -413,11 +412,11 @@ private fun Message(
         Icon(
             painterResource(AppIcons.Transcript),
             contentDescription = null,
-            tint = LocalContentColor.current.copy(alpha = 0.6f),
+            tint = currentInk().copy(alpha = 0.6f),
             modifier = Modifier.size(32.dp).padding(bottom = 4.dp),
         )
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-        if (detail != 0) Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(title), style = Modemade.tokens.typography.title, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        if (detail != 0) Text(stringResource(detail), style = Modemade.tokens.typography.supporting, color = Modemade.tokens.colors.secondaryText, textAlign = TextAlign.Center)
         if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         action()
     }

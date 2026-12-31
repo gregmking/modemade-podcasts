@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.podcasts.core.ui.Icon
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,9 +8,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import com.gregmking.modemade.podcasts.core.ui.IconToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
@@ -35,7 +32,6 @@ import kotlinx.coroutines.delay
  * An episode's transcript on a page of its own, opened from the episode's page. While the episode
  * is playing it follows along; otherwise tapping a line plays the episode from there.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TranscriptScreen(
     episodeId: Long,
@@ -69,7 +65,7 @@ fun TranscriptScreen(
             bottom = contentPadding.calculateBottomPadding(),
         ),
         actions = {
-            if (state is TranscriptState.Ready) IconToggleButton(checked = searchOpen, onCheckedChange = { searchOpen = it }, shapes = IconButtonDefaults.toggleableShapes()) {
+            if (state is TranscriptState.Ready) IconToggleButton(checked = searchOpen, onCheckedChange = { searchOpen = it }) {
                 Icon(painterResource(AppIcons.Search), contentDescription = stringResource(R.string.transcript_search))
             }
         },
