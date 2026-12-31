@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -53,13 +54,13 @@ import com.gregmking.modemade.design.api.ThemeSystemBarIcons
 import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.isDark
 import com.gregmking.modemade.podcasts.core.design.rememberCoverLook
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
+import com.gregmking.modemade.design.api.AppMessageBar
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
@@ -218,7 +219,7 @@ fun NowPlayingScreen(
     val appDark = MaterialTheme.colorScheme.isDark
     ThemeSystemBarIcons(dark = if (covers) (fullscreenVideo || appDark) else appDark)
 
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val duration = progress.durationMs.takeIf { it > 0 } ?: metadata.durationMs ?: 0L
     val seekSession = rememberSeekSession(player)
     val seekTarget = seekSession.target
@@ -252,7 +253,7 @@ fun NowPlayingScreen(
             if (video && network?.isActiveNetworkMetered == true) warn = true else vm.setVideoMode(video)
         }, onFullscreen = { fullscreenVideo = true }, fullscreen = fullscreenVideo,
         view = view, setView = { view = it }, canSearch = transcript is TranscriptState.Ready, searching = transcriptSearchOpen,
-        onSearch = { haptics.toggle(it); transcriptSearchOpen = it }, onClose = onClose,
+        onSearch = { haptics(UiHaptic.Select); transcriptSearchOpen = it }, onClose = onClose,
         onQueue = { sheet = Sheet.UpNext }, onChapters = { sheet = Sheet.Chapters },
         more = { expanded, dismiss ->
             if (ready != null) MoreMenu(ready, expanded, dismiss, { player.currentPosition }, onOpenEpisode, onOpenShow, player.hasNextMediaItem(),
@@ -296,7 +297,7 @@ fun NowPlayingScreen(
             }
             // Messages from here (Undo) show over this page; the app's own host is underneath it.
             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-                AppSnackbarHost(LocalSnackbarHostState.current, Modifier.padding(12.dp))
+                AppMessageBar(stringResource(R.string.close), Modifier.padding(vertical = 12.dp).widthIn(max = 560.dp))
             }
             if (fullscreenVideo && isVideo) {
                 FullscreenVideoOverlay(
@@ -346,7 +347,7 @@ private fun MoreMenu(episode: EpisodeWithShow, open: Boolean, onDismiss: () -> U
     hasNext: Boolean, onNext: () -> Unit, hasChapters: Boolean, onChapters: () -> Unit) {
     val context = LocalContext.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val ep = episode.episode
     val task = LocalDownloads.current.taskOf(ep.id)
     GroupedMenu(
@@ -354,7 +355,7 @@ private fun MoreMenu(episode: EpisodeWithShow, open: Boolean, onDismiss: () -> U
         onDismissRequest = onDismiss,
         groups = listOf(
             listOfNotNull(
-                if (hasNext) MenuAction(R.string.next_episode, AppIcons.SkipNextFilled) { haptics.press(); onNext() } else null,
+                if (hasNext) MenuAction(R.string.next_episode, AppIcons.SkipNextFilled) { haptics(UiHaptic.Press); onNext() } else null,
                 if (hasChapters) MenuAction(R.string.chapters, AppIcons.Segment) { onChapters() } else null,
             ),
             listOfNotNull(

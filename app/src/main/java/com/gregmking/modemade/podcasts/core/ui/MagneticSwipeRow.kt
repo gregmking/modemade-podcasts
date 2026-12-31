@@ -40,7 +40,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -209,7 +210,7 @@ fun MagneticSwipeRow(
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val scope = rememberCoroutineScope()
     val springSpec = Motion.component<Float>()
     val dismissSpec = Motion.fade<Float>()
@@ -273,7 +274,7 @@ fun MagneticSwipeRow(
         val newTarget = follow(rawPx, nowDetached)
         if (nowDetached != detached) {
             detached = nowDetached
-            if (nowDetached) haptics.detach() else haptics.reattach()
+            if (nowDetached) haptics(UiHaptic.Detach) else haptics(UiHaptic.Reattach)
             // Absorb the sudden 0.5x <-> 1.0x shift via an expressive spring so it snaps smoothly.
             val jump = (oldTarget + snapSpring.value) - newTarget
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -325,7 +326,7 @@ fun MagneticSwipeRow(
                         snapSpring.stop()
                         snapSpring.snapTo(0f)
                         settleOffset.snapTo(currentShown)
-                        if (commit && !detached) haptics.detach()
+                        if (commit && !detached) haptics(UiHaptic.Detach)
                         if (commit && action != null && !action.removes) {
                             // Act, then spring home with the fling's speed, like a released switch.
                             action.onSwipe()

@@ -32,7 +32,7 @@ data class TransferProgress(val done: Int, val total: Int) {
     val fraction: Float get() = if (total > 0) done / total.toFloat() else 0f
 }
 
-/** How a [Transfer] went, for a snackbar. */
+/** How a [Transfer] went, for the message bar. */
 sealed interface TransferResult {
     data class BackedUp(val contents: BackupContents) : TransferResult
     data class Restored(val result: RestoreResult) : TransferResult

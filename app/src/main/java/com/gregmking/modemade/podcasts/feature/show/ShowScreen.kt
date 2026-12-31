@@ -75,7 +75,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,12 +95,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.page
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
-import com.gregmking.modemade.podcasts.core.ui.notice
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.authorIfNotTitle
 import com.gregmking.modemade.podcasts.core.ui.count
@@ -111,7 +109,7 @@ import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.feature.episodes.EpisodeRow
 import com.gregmking.modemade.podcasts.feature.home.EmptyState
 import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
-import kotlinx.coroutines.launch
+import com.gregmking.modemade.design.api.LocalUiMessages
 
 /** What the top of a show's page has to say, for the skin to lay out. */
 @Immutable
@@ -206,17 +204,16 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
     val context = LocalContext.current
     val resources = LocalResources.current
     val uriHandler = LocalUriHandler.current
-    val snackbar = LocalSnackbarHostState.current
-    val haptics = rememberHaptics()
-    val scope = rememberCoroutineScope()
+    val messages = LocalUiMessages.current
+    val haptics = rememberUiHaptics()
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val s = show ?: return@rememberLauncherForActivityResult
         if (granted) {
-            haptics.toggle(true)
+            haptics(UiHaptic.Select)
             vm.setNotifyNew(true)
-            scope.launch { snackbar.notice(resources.getString(R.string.notifications_enabled, s.title)) }
+            messages?.show(resources.getString(R.string.notifications_enabled, s.title))
         } else {
-            scope.launch { snackbar.notice(resources.getString(R.string.notifications_permission_denied)) }
+            messages?.show(resources.getString(R.string.notifications_permission_denied))
         }
     }
 
@@ -266,15 +263,15 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 } else if (state != null && show != null) Box {
                     val notifyChange: (Boolean) -> Unit = { enable ->
                         if (!enable) {
-                            haptics.toggle(false)
+                            haptics(UiHaptic.Select)
                             vm.setNotifyNew(false)
-                            scope.launch { snackbar.notice(resources.getString(R.string.notifications_disabled, show.title)) }
+                            messages?.show(resources.getString(R.string.notifications_disabled, show.title))
                         } else {
                             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                             if (granted) {
-                                haptics.toggle(true)
+                                haptics(UiHaptic.Select)
                                 vm.setNotifyNew(true)
-                                scope.launch { snackbar.notice(resources.getString(R.string.notifications_enabled, show.title)) }
+                                messages?.show(resources.getString(R.string.notifications_enabled, show.title))
                             } else {
                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
@@ -288,14 +285,14 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                         groups = listOf(
                             listOf(
                                 MenuAction(R.string.show_search, AppIcons.Search) { searching = true },
-                                MenuAction(R.string.sort_oldest, AppIcons.Check.takeIf { state.oldestFirst }) { haptics.tick(); vm.setOldestFirst(!state.oldestFirst) },
-                                MenuAction(R.string.hide_played, AppIcons.Check.takeIf { state.hidePlayed }) { haptics.toggle(!state.hidePlayed); vm.setHidePlayed(!state.hidePlayed) },
+                                MenuAction(R.string.sort_oldest, AppIcons.Check.takeIf { state.oldestFirst }) { haptics(UiHaptic.Select); vm.setOldestFirst(!state.oldestFirst) },
+                                MenuAction(R.string.hide_played, AppIcons.Check.takeIf { state.hidePlayed }) { haptics(UiHaptic.Select); vm.setHidePlayed(!state.hidePlayed) },
                             ),
                             if (!show.followed) emptyList() else listOf(
                                 MenuAction(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off,
                                     if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications) { notifyChange(!show.notifyNew) },
                                 MenuAction(if (autoOn) R.string.show_auto_download_off else R.string.show_auto_download_on,
-                                    if (autoOn) AppIcons.DownloadDone else AppIcons.Download) { haptics.toggle(!autoOn); vm.setAutoDownload(!autoOn) },
+                                    if (autoOn) AppIcons.DownloadDone else AppIcons.Download) { haptics(UiHaptic.Select); vm.setAutoDownload(!autoOn) },
                             ),
                             listOf(
                                 MenuAction(R.string.mark_show, AppIcons.CheckCircle) { mark = Long.MAX_VALUE },
@@ -334,7 +331,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 ) {
                     item(key = "header", contentType = "header") {
                         PlatformShowHead(showHead(show, current, titleInBar,
-                            onFollow = { if (show.followed) { haptics.toggle(false); playerActions.unfollow(showId) } else { haptics.follow(); vm.follow() } },
+                            onFollow = { if (show.followed) { haptics(UiHaptic.Select); playerActions.unfollow(showId) } else { haptics(UiHaptic.Like); vm.follow() } },
                             onAbout = { aboutOpen = true }) { titleBottom = it })
                     }
                     if (refreshFailed) item(key = "failed") {
@@ -359,9 +356,9 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                FilterChip(season == null, { if (season != null) { haptics.tick(); vm.season.value = null } }, { Text(stringResource(R.string.all_seasons)) })
+                                FilterChip(season == null, { if (season != null) { haptics(UiHaptic.Select); vm.season.value = null } }, { Text(stringResource(R.string.all_seasons)) })
                                 current.seasons.forEach { n ->
-                                    FilterChip(season == n, { if (season != n) { haptics.tick(); vm.season.value = n } }, { Text(stringResource(R.string.season_label, n)) })
+                                    FilterChip(season == n, { if (season != n) { haptics(UiHaptic.Select); vm.season.value = n } }, { Text(stringResource(R.string.season_label, n)) })
                                 }
                             }
                         }
@@ -372,7 +369,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                                 Text(stringResource(R.string.no_matches), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (search.isNotEmpty() || season != null || current.hidePlayed) {
                                     TextButton({
-                                        haptics.tick()
+                                        haptics(UiHaptic.Select)
                                         closeSearch()
                                         vm.season.value = null
                                         if (current.hidePlayed) vm.setHidePlayed(false)
@@ -404,7 +401,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
 private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFollow: () -> Unit, onAbout: () -> Unit, onTitleBottom: (Float) -> Unit): ShowHeadParts {
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val author = authorIfNotTitle(show.author, show.title)
     val cadence = state.day?.let { stringArrayResource(R.array.new_on_days)[it.ordinal] } ?: state.cadence?.let { stringResource(it.phrase) }
     val playing = state.latest?.let { nowPlaying.isCurrent(it.id) && nowPlaying.playing } == true
@@ -418,7 +415,7 @@ private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFoll
         pictureUrl = show.imageUrl,
         play = state.latest?.let { episode ->
             LabeledAction(stringResource(if (show.serial) R.string.serial_play else R.string.latest), {
-                haptics.press()
+                haptics(UiHaptic.Press)
                 if (nowPlaying.isCurrent(episode.id)) actions.togglePause() else actions.play(episode.id, null)
             })
         },

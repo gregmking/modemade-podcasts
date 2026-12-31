@@ -57,7 +57,8 @@ import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.rememberCoverSeed
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.data.ListeningSummary
@@ -124,13 +125,13 @@ internal fun RecapPager(
     val cards = remember(s) { cardsFor(s) }
     val pager = rememberPagerState(initialPage) { cards.size }
     val scope = rememberCoroutineScope()
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val turn = Motion.surface<Float>()
     fun go(by: Int) {
         val target = pager.currentPage + by
         if (target in cards.indices) {
-            haptics.tick()
+            haptics(UiHaptic.Select)
             scope.launch { pager.animateScrollToPage(target, animationSpec = turn) }
         }
     }

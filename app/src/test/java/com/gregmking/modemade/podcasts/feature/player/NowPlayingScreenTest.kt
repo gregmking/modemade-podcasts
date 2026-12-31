@@ -30,7 +30,6 @@ import android.net.Uri
 import android.content.Context
 import android.os.Bundle
 import androidx.annotation.OptIn
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -58,7 +57,6 @@ import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.design.api.ThemeMode
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.ai.ChapterModel
 import com.gregmking.modemade.podcasts.data.ai.OnDeviceAi
@@ -93,6 +91,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.LocalUiMessages
 
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -168,7 +168,7 @@ class NowPlayingScreenTest {
         rule.setContent {
             bars = LocalView.current.windowInsetsController!!
             CompositionLocalProvider(
-                LocalSnackbarHostState provides remember { SnackbarHostState() },
+                LocalUiMessages provides remember { UiMessages() },
                 LocalLayoutDirection provides direction,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
                 LocalHapticFeedback provides (feedback ?: LocalHapticFeedback.current),

@@ -10,7 +10,6 @@ import com.gregmking.modemade.design.api.ThemeMode
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -33,7 +32,6 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.NowPlaying
 import com.gregmking.modemade.podcasts.data.ListeningSummary
 import com.gregmking.modemade.podcasts.data.PodcastRepository
@@ -65,6 +63,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config as TestConfig
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.LocalUiMessages
 
 /** Pages with their own header can be dragged to their end, whichever look is on. */
 @RunWith(RobolectricTestRunner::class)
@@ -117,7 +117,7 @@ class PageScrollTest {
             if (mounted) PodcastsTheme {
                 CompositionLocalProvider(
                     LocalPlayerActions provides actions, LocalNowPlaying provides NowPlaying(null, playing = false),
-                    LocalSnackbarHostState provides remember { SnackbarHostState() }, content = content,
+                    LocalUiMessages provides remember { UiMessages() }, content = content,
                 )
             }
         }

@@ -25,7 +25,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.CheckSwitch
 import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 
@@ -49,7 +50,7 @@ internal fun SettingRow(
     busy: Boolean = false,
     progress: (() -> Float)? = null,
 ) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     val colors = segmentedColors()
     val modifier = Modifier.fillMaxWidth().padding(bottom = SegmentGap)
@@ -60,7 +61,7 @@ internal fun SettingRow(
     val headline: @Composable () -> Unit = { Text(title, style = Modemade.tokens.typography.rowTitle) }
     when {
         checked != null -> SegmentedListItem(
-            onClick = { haptics.toggle(!checked); onCheckedChange(!checked) },
+            onClick = { haptics(UiHaptic.Select); onCheckedChange(!checked) },
             shapes = shapes,
             colors = colors,
             modifier = modifier.semantics {

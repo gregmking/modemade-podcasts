@@ -16,13 +16,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -65,15 +65,13 @@ import com.gregmking.modemade.design.api.libraryPaneWidth
 import com.gregmking.modemade.design.api.rememberAppSearchState
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.page
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.motion.rememberExitFadeNavEntryDecorator
-import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
 import com.gregmking.modemade.podcasts.core.ui.DownloadState
 import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
-import com.gregmking.modemade.podcasts.core.ui.notice
 import com.gregmking.modemade.podcasts.data.backup.Transfer
 import com.gregmking.modemade.podcasts.data.backup.TransferProgress
 import com.gregmking.modemade.podcasts.data.backup.TransferResult
@@ -116,6 +114,11 @@ import com.gregmking.modemade.podcasts.playback.togglePlay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.UiMessage
+import com.gregmking.modemade.design.api.UiMessageTimeout
+import com.gregmking.modemade.design.api.LocalUiMessages
+import com.gregmking.modemade.design.api.AppMessageBar
 
 /**
  * The app frame: tabs in a bottom bar (or a rail on wide windows), the shared search, page
@@ -164,19 +167,20 @@ fun AppShell(
     // How many pages were open when a search result was: back down to that many, the results return.
     var resultsUnder by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val haptics = rememberHaptics()
-    val snackbar = remember { SnackbarHostState() }
+    val haptics = rememberUiHaptics()
+    val messages = remember { UiMessages() }
+    UiMessageTimeout(messages)
     val resources = LocalResources.current
     /** Says what was just done, with a moment to [undo] it. */
     fun undoable(@StringRes message: Int, vararg args: Any, undo: () -> Unit) {
-        scope.launch { snackbar.notice(resources.getString(message, *args), action = resources.getString(R.string.undo), onAction = undo) }
+        messages.show(UiMessage(resources.getString(message, *args), LabeledAction(resources.getString(R.string.undo), undo)))
     }
     val playerActions = remember(playerVm, resources, backStack, search) {
         PlayerActions(
             play = { id, start -> playerVm.play(id, start) },
             togglePause = { playerVm.player.value?.togglePlay() },
             playNew = playerVm::playNew,
-            playNext = { id -> scope.launch { if (playerVm.playNext(id)) snackbar.notice(resources.getString(R.string.playing_next)) } },
+            playNext = { id -> scope.launch { if (playerVm.playNext(id)) messages.show(resources.getString(R.string.playing_next)) } },
             addToUpNext = { id ->
                 scope.launch { if (playerVm.addToUpNext(id)) undoable(R.string.added_to_queue) { playerVm.removeFromUpNext(id) {} } }
             },
@@ -204,25 +208,22 @@ fun AppShell(
             setSaved = { id, saved ->
                 playerVm.setSaved(id, saved) { before ->
                     if (!saved && before.isSaved) undoable(R.string.removed_from_saved) { playerVm.undoSaved(before) }
-                    else if (saved && !before.isSaved) scope.launch { snackbar.notice(resources.getString(R.string.saved)) }
+                    else if (saved && !before.isSaved) messages.show(resources.getString(R.string.saved))
                 }
             },
             download = { id ->
                 playerVm.download(id) { waiting ->
-                    scope.launch {
-                        if (waiting) snackbar.notice(
-                            resources.getString(R.string.download_waiting),
-                            action = resources.getString(R.string.download_now),
-                            duration = SnackbarDuration.Long,
-                        ) { playerVm.downloadAnyway(id) }
-                        else snackbar.notice(resources.getString(R.string.downloading))
-                    }
+                    if (waiting) messages.show(UiMessage(
+                        resources.getString(R.string.download_waiting),
+                        LabeledAction(resources.getString(R.string.download_now), { playerVm.downloadAnyway(id) }),
+                    ))
+                    else messages.show(resources.getString(R.string.downloading))
                 }
             },
             cancelDownload = { id -> playerVm.cancelDownload(id) },
             removeDownload = { id ->
                 playerVm.removeDownload(id)
-                scope.launch { snackbar.notice(resources.getString(R.string.download_removed)) }
+                messages.show(resources.getString(R.string.download_removed))
             },
         )
     }
@@ -255,7 +256,7 @@ fun AppShell(
             scope.launch { lists[tab.ordinal].animateScrollToItem(0) }
             return
         }
-        haptics.tick()
+        haptics(UiHaptic.Select)
         resultsUnder = 0
         search.forget()
         backStack.clear()
@@ -306,7 +307,7 @@ fun AppShell(
         }
     }
 
-    val foundShows = rememberFoundShows(place = { listOf(backStack.lastOrNull(), search.isOpen, search.isTyping, playerOpen) }, nowPlaying = { nowPlaying.episodeId }, playerActions, snackbar,
+    val foundShows = rememberFoundShows(place = { listOf(backStack.lastOrNull(), search.isOpen, search.isTyping, playerOpen) }, nowPlaying = { nowPlaying.episodeId }, playerActions, messages,
         onOpenShow = { pushResult(ShowRoute(it)) })
     val discoverPageLinks = DiscoverPageLinks(back = ::pop, search = ::searchAgain)
     val renderNavigation: @Composable (PaddingValues) -> Unit = { padding ->
@@ -413,7 +414,7 @@ fun AppShell(
 
     CompositionLocalProvider(
         LocalAppSearch provides search,
-        LocalSnackbarHostState provides snackbar,
+        LocalUiMessages provides messages,
         LocalNowPlaying provides nowPlaying,
         LocalDownloads provides downloadState,
         LocalPlayerActions provides playerActions,
@@ -444,7 +445,7 @@ fun AppShell(
         val dock = LocalDockPadding.current
         Box(Modifier.fillMaxSize()) {
             renderNavigation(PaddingValues(bottom = dock))
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) { AppSnackbarHost(snackbar) }
+            AppMessageBar(stringResource(R.string.close), Modifier.align(Alignment.BottomCenter).padding(bottom = dock).widthIn(max = 560.dp))
         }
     }
     PodcastSearch(
@@ -479,9 +480,10 @@ fun AppShell(
     // First launch: the welcome covers the app until you pick a way in. Importing stays on it
     // until the shows are followed, then lands on New with their episodes.
     val welcomed by welcome.welcomed.collectAsStateWithLifecycle()
-    // The welcome covers the app's snackbars, so it has its own.
-    val welcomeSnackbar = remember { SnackbarHostState() }
-    val files = rememberTransferActions(transfers, welcomeSnackbar)
+    // The welcome covers the app's messages, so it has its own.
+    val welcomeMessages = remember { UiMessages() }
+    UiMessageTimeout(welcomeMessages)
+    val files = rememberTransferActions(transfers, welcomeMessages)
     // A finished import, which the welcome goes on showing while it fades out.
     var imported by remember { mutableStateOf<TransferProgress?>(null) }
     // A backup, restore or import can finish long after you've left the screen that started it.
@@ -493,9 +495,7 @@ fun AppShell(
                 if (welcomed == false) imported = (result.followed + result.failed).let { TransferProgress(it, it) }
                 welcome.done()
             }
-            val host = if (stays) welcomeSnackbar else snackbar
-            // Not waited for, so a message that's still up doesn't hold back the next result.
-            scope.launch { host.showSnackbar(resources.message(result)) }
+            (if (stays) welcomeMessages else messages).show(resources.message(result))
         }
     }
     if (document != null) AppDialog(
@@ -512,7 +512,7 @@ fun AppShell(
             importing = imported != null || files.running == Transfer.ImportOpml,
             onFindShow = { welcome.done(); findShow() },
             onImport = files.importOpml,
-            snackbar = welcomeSnackbar,
+            messages = welcomeMessages,
             progress = imported ?: files.progress,
         )
     }

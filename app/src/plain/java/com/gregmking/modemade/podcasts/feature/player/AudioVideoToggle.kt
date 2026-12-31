@@ -13,7 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 
 /**
  * Audio / Video toggle for episodes that publish a video stream in their RSS feed.
@@ -25,10 +26,10 @@ fun AudioVideoToggle(
     onSelectVideo: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     AppChoice(listOf(
         Choice(stringResource(R.string.mode_audio), icon = { AppSymbol(UiSymbol.Headphones) }),
         Choice(stringResource(R.string.mode_video), icon = { AppSymbol(UiSymbol.Video) }),
-    ), if (isVideo) 1 else 0, { if ((it == 1) != isVideo) { haptics.tick(); onSelectVideo(it == 1) } },
+    ), if (isVideo) 1 else 0, { if ((it == 1) != isVideo) { haptics(UiHaptic.Select); onSelectVideo(it == 1) } },
         modifier.widthIn(max = 320.dp))
 }

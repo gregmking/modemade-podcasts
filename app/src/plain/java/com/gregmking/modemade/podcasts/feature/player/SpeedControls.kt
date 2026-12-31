@@ -35,7 +35,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import kotlin.math.roundToInt
 
@@ -49,7 +50,7 @@ internal fun SpeedControls(
     enhanceDialogue: Boolean = false,
     onEnhanceDialogue: (Boolean) -> Unit = {},
 ) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     var shown by remember { mutableFloatStateOf(speed) }
     var committed by remember { mutableFloatStateOf(speed) }
     fun set(value: Float) {
@@ -61,12 +62,12 @@ internal fun SpeedControls(
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AppText(stringResource(R.string.playback_speed), Modifier.weight(1f).padding(start = Modemade.tokens.spacing.textInset).semantics { heading() }, role = TextRole.Title)
-            AppButton(stringResource(R.string.reset), { haptics.press(); set(1f) }, kind = ButtonKind.Text, enabled = shown != 1f)
+            AppButton(stringResource(R.string.reset), { haptics(UiHaptic.Press); set(1f) }, kind = ButtonKind.Text, enabled = shown != 1f)
         }
         AppText(stringResource(R.string.speed_value, formatSpeed(shown)), Modifier.align(Alignment.CenterHorizontally)
             .semantics { liveRegion = LiveRegionMode.Polite }, role = TextRole.Display)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SkinIconAction(AppIcons.Remove, stringResource(R.string.slower), { haptics.tick(); set(shown - .1f) }, enabled = shown > MIN_SPEED)
+            SkinIconAction(AppIcons.Remove, stringResource(R.string.slower), { haptics(UiHaptic.Select); set(shown - .1f) }, enabled = shown > MIN_SPEED)
             AppSeekBar(position = { (shown - MIN_SPEED) / (MAX_SPEED - MIN_SPEED) }, label = stringResource(R.string.playback_speed),
                 onCommit = { set(MIN_SPEED + it * (MAX_SPEED - MIN_SPEED)) },
                 modifier = Modifier.weight(1f),
@@ -75,15 +76,15 @@ internal fun SpeedControls(
                     if (fraction == null) shown = committed
                     else {
                         val stepped = ((MIN_SPEED + fraction * (MAX_SPEED - MIN_SPEED)) * 20).roundToInt() / 20f
-                        if ((stepped * 10).roundToInt() != (shown * 10).roundToInt()) haptics.scrubTick()
+                        if ((stepped * 10).roundToInt() != (shown * 10).roundToInt()) haptics(UiHaptic.ScrubTick)
                         shown = stepped.coerceIn(MIN_SPEED, MAX_SPEED)
                     }
                 })
-            SkinIconAction(AppIcons.Add, stringResource(R.string.faster), { haptics.tick(); set(shown + .1f) }, enabled = shown < MAX_SPEED)
+            SkinIconAction(AppIcons.Add, stringResource(R.string.faster), { haptics(UiHaptic.Select); set(shown + .1f) }, enabled = shown < MAX_SPEED)
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Presets.forEach { preset ->
-                SkinToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics.tick(); set(preset) }, choice = true)
+                SkinToggleAction(formatSpeed(preset), kotlin.math.abs(shown - preset) < .01f, { haptics(UiHaptic.Select); set(preset) }, choice = true)
             }
         }
         AppListGroup {

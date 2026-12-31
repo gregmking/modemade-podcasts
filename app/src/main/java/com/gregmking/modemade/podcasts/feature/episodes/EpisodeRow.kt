@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.data.downloads.DownloadTask
-import com.gregmking.modemade.podcasts.core.haptics.Haptics
 import com.gregmking.modemade.podcasts.feature.player.PlayerActions
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
@@ -110,13 +110,13 @@ fun EpisodeRow(
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
     val task = LocalDownloads.current.rememberTaskOf(episode.id)
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val c = MaterialTheme.colorScheme
     val current = nowPlaying.isCurrent(episode.id)
     val playing = current && nowPlaying.playing
     var menuOpen by remember { mutableStateOf(false) }
     val playOrPause = {
-        haptics.press()
+        haptics(UiHaptic.Press)
         if (current) actions.togglePause() else actions.play(episode.id, null)
     }
     val markPlayed = SwipeAction(
@@ -164,7 +164,7 @@ fun EpisodeRow(
         failed = task?.status == DownloadStatus.Failed,
         playLabel = listOf(stringResource(if (playing) R.string.pause else R.string.play), length).filter { it.isNotEmpty() }.joinToString(),
         onPlay = playOrPause,
-        onUnplayed = { haptics.toggle(false); actions.setPlayed(episode.id, false) },
+        onUnplayed = { haptics(UiHaptic.Select); actions.setPlayed(episode.id, false) },
         first = index == 0,
         last = index == count - 1,
     )
@@ -203,7 +203,7 @@ private fun EpisodeMenu(item: EpisodeWithShow, open: Boolean, onDismiss: () -> U
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
     val task = LocalDownloads.current.rememberTaskOf(episode.id)
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val context = LocalContext.current
     val current = nowPlaying.isCurrent(episode.id)
     GroupedMenu(
@@ -278,22 +278,22 @@ fun LazyListScope.sectionHeader(key: String, text: @Composable () -> String) = i
 }
 
 /** Marks an episode played or unplayed, wherever its menu opens. */
-internal fun playedAction(episode: EpisodeEntity, actions: PlayerActions, haptics: Haptics) = MenuAction(
+internal fun playedAction(episode: EpisodeEntity, actions: PlayerActions, haptics: (UiHaptic) -> Unit) = MenuAction(
     if (episode.played) R.string.mark_unplayed else R.string.mark_played,
     if (episode.played) AppIcons.CheckCircleFilled else AppIcons.CheckCircle,
-) { haptics.toggle(!episode.played); actions.setPlayed(episode.id, !episode.played) }
+) { haptics(UiHaptic.Select); actions.setPlayed(episode.id, !episode.played) }
 
 /** Saves an episode for later, or stops saving it. */
-internal fun savedAction(episode: EpisodeEntity, actions: PlayerActions, haptics: Haptics) = MenuAction(
+internal fun savedAction(episode: EpisodeEntity, actions: PlayerActions, haptics: (UiHaptic) -> Unit) = MenuAction(
     if (episode.isSaved) R.string.remove_saved else R.string.save_episode,
     if (episode.isSaved) AppIcons.BookmarkFilled else AppIcons.Bookmark,
-) { haptics.toggle(!episode.isSaved); actions.setSaved(episode.id, !episode.isSaved) }
+) { haptics(UiHaptic.Select); actions.setSaved(episode.id, !episode.isSaved) }
 
 /** What there is to do about an episode's download, or null when it can't be downloaded. */
-internal fun downloadAction(episode: EpisodeEntity, task: DownloadTask?, actions: PlayerActions, haptics: Haptics): MenuAction? = when {
+internal fun downloadAction(episode: EpisodeEntity, task: DownloadTask?, actions: PlayerActions, haptics: (UiHaptic) -> Unit): MenuAction? = when {
     task?.status == DownloadStatus.Failed -> MenuAction(R.string.retry_download, AppIcons.Sync) { actions.download(episode.id) }
     task != null -> MenuAction(R.string.cancel_download, AppIcons.Close) { actions.cancelDownload(episode.id) }
     episode.isDownloaded -> MenuAction(R.string.remove_download, AppIcons.Delete) { actions.removeDownload(episode.id) }
     !episode.canDownload -> null
-    else -> MenuAction(R.string.download, AppIcons.Download) { haptics.press(); actions.download(episode.id) }
+    else -> MenuAction(R.string.download, AppIcons.Download) { haptics(UiHaptic.Press); actions.download(episode.id) }
 }

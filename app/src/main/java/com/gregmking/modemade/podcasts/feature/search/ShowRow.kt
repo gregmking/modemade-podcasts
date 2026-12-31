@@ -11,7 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import com.gregmking.modemade.design.api.Modemade
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.FillArtwork
 import com.gregmking.modemade.podcasts.core.ui.Freshness
 import com.gregmking.modemade.podcasts.core.ui.authorIfNotTitle
@@ -51,13 +52,13 @@ internal class ShowRowParts(
 
 @Composable
 internal fun showRowParts(show: SearchResult, shows: FoundShows, place: ShowListPlace, rank: Int? = null): ShowRowParts {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     return ShowRowParts(
         feedUrl = show.feedUrl, title = show.title, maker = authorIfNotTitle(show.author, show.title), category = show.category, episodes = show.episodeCount,
         newest = freshness(show.newestAt), rank = rank, place = place,
         followed = shows.isFollowed(show.feedUrl), busy = shows.isBusy(show.feedUrl),
         onClick = { shows.open(show.feedUrl) },
-        onFollow = { if (it) haptics.follow() else haptics.toggle(false); shows.setFollowed(show.feedUrl, it) },
+        onFollow = { if (it) haptics(UiHaptic.Like) else haptics(UiHaptic.Select); shows.setFollowed(show.feedUrl, it) },
         cover = { shape, modifier -> ShowCover(show, shows, shape, modifier) },
     )
 }

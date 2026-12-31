@@ -27,7 +27,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 
 /**
@@ -41,7 +42,7 @@ fun AudioVideoToggle(
     onSelectVideo: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val c = MaterialTheme.colorScheme
     val colors = ToggleButtonDefaults.colors(
         containerColor = c.surfaceContainerHighest,
@@ -56,7 +57,7 @@ fun AudioVideoToggle(
     ) {
         ToggleButton(
             checked = !isVideo,
-            onCheckedChange = { if (isVideo) { haptics.tick(); onSelectVideo(false) } },
+            onCheckedChange = { if (isVideo) { haptics(UiHaptic.Select); onSelectVideo(false) } },
             shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
             colors = colors,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -68,7 +69,7 @@ fun AudioVideoToggle(
         }
         ToggleButton(
             checked = isVideo,
-            onCheckedChange = { if (!isVideo) { haptics.tick(); onSelectVideo(true) } },
+            onCheckedChange = { if (!isVideo) { haptics(UiHaptic.Select); onSelectVideo(true) } },
             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
             colors = colors,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),

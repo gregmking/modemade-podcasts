@@ -81,7 +81,8 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import androidx.compose.ui.text.style.TextOverflow
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.clockTime
@@ -253,9 +254,9 @@ fun MeteredTranscribeDialog(vm: TranscriptViewModel) {
 @Composable
 private fun TranscribeButton(modelDownloadBytes: Long?, lastRun: TranscriptionStatus.Failed?, onTranscribe: () -> Unit) {
     val context = LocalContext.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { haptics.press(); onTranscribe() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp)) {
+        Button(onClick = { haptics(UiHaptic.Press); onTranscribe() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp)) {
             Icon(painterResource(AppIcons.Transcribe), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text(stringResource(R.string.transcribe))
@@ -287,7 +288,7 @@ private fun TimedLines(
 ) {
     val starts = remember(lines) { LongArray(lines.size) { lines[it].startMs ?: 0L } }
     fun activeAt(ms: Long?) = if (ms == null) -1 else activeIndex(starts, ms + LEAD_MS)
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val active by remember(starts, positionMs) { derivedStateOf { activeAt(positionMs?.invoke()) } }
     val dragged by list.interactionSource.collectIsDraggedAsState()
     val scope = rememberCoroutineScope()
@@ -324,7 +325,7 @@ private fun TimedLines(
                     time = line.startMs?.let(::clockTime), searching = words.isNotEmpty(), said = said,
                     // With nothing playing, every line reads at full strength.
                     quiet = active >= 0 && !said,
-                    press = Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.share_quote), onLongClick = { share(line) }) { haptics.press(); line.startMs?.let(onSeek) },
+                    press = Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.share_quote), onLongClick = { share(line) }) { haptics(UiHaptic.Press); line.startMs?.let(onSeek) },
                     above = {
                         if (line.speaker != null && line.speaker != lines.getOrNull(i - 1)?.speaker) Speaker(line.speaker)
                     },
@@ -335,7 +336,7 @@ private fun TimedLines(
         if (active >= 0 && (away || touchedAt != 0L) && !dragged) {
             FilledTonalButton(
                 onClick = {
-                    haptics.tick()
+                    haptics(UiHaptic.Select)
                     touchedAt = 0L
                     scope.launch { list.animateScrollToItem(active) }
                 },
