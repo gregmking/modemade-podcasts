@@ -1,6 +1,6 @@
 # Feature parity and verification
 
-Reference: [Earnest v1.4.4](https://github.com/gregmking/Earnest/releases/tag/v1.4.4) ([source](https://github.com/gregmking/Earnest/tree/912af6a6726570c2b9c0cd25814bc62f30ea5088)). All listed behavior has been brought across in the pinned source baseline, except skin-specific presentation changes and verification work. Checkboxes below are verification gates, not implementation status; only mark them when the behavior is verified in the new app. No release is implied.
+Reference: Earnest v1.4.4 (commit `912af6a6726570c2b9c0cd25814bc62f30ea5088`). All listed behavior has been brought across in the pinned source baseline, except skin-specific presentation changes and verification work. Checkboxes below are verification gates, not implementation status; only mark them when the behavior is verified in the new app. No release is implied.
 
 ## First verification gates
 
@@ -22,10 +22,10 @@ Reference: [Earnest v1.4.4](https://github.com/gregmking/Earnest/releases/tag/v1
 
 ## Verified source regression suite (JVM/Robolectric)
 
-- [x] [Earnest #48](https://github.com/gregmking/Earnest/pull/48): bounded decoded transcript/chapter payloads, preserving charset/BOM handling, old cache, fallback, cancellation and exact limit behavior; gzip/chunked/fixed-size tests.
-- [x] [Earnest #49](https://github.com/gregmking/Earnest/pull/49): validate resumed Content-Range/total, byte counts and safe restart; prevent truncated offline audio and preserve validator/cancellation behavior.
-- [x] [Earnest #51](https://github.com/gregmking/Earnest/pull/51): bound decoded RSS and parser budgets, verify unread trailing bytes, preserve validators/cache on failure and propagate original cancellation even across XML parser wrapping.
-- [x] [Earnest #52](https://github.com/gregmking/Earnest/pull/52): independent positive foreground notification IDs and per-work Stop actions; preserve simultaneous transcription progress and safe work rescheduling.
+- [x] Earnest #48: bounded decoded transcript/chapter payloads, preserving charset/BOM handling, old cache, fallback, cancellation and exact limit behavior; gzip/chunked/fixed-size tests.
+- [x] Earnest #49: validate resumed Content-Range/total, byte counts and safe restart; prevent truncated offline audio and preserve validator/cancellation behavior.
+- [x] Earnest #51: bound decoded RSS and parser budgets, verify unread trailing bytes, preserve validators/cache on failure and propagate original cancellation even across XML parser wrapping.
+- [x] Earnest #52: independent positive foreground notification IDs and per-work Stop actions; preserve simultaneous transcription progress and safe work rescheduling.
 - [ ] Preserve private-feed exact HTTPS origin/realm behavior (no auth leaking on redirects), cache boundaries, no credential backups, storage migrations, queue and position persistence, and audio-file lifecycle shared by download/transcription/playback. Preserve imported regression tests whenever corresponding features change.
 
 Update each checkbox only when working behavior and relevant regression checks are verified in Modemade Podcasts.
