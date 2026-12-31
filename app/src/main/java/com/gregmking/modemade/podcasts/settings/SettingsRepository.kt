@@ -8,7 +8,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.di.ApplicationScope
 import javax.inject.Inject
 import javax.inject.Singleton

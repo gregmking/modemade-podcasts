@@ -27,7 +27,7 @@ import com.gregmking.modemade.podcasts.data.db.ListenTotals
 import com.gregmking.modemade.podcasts.data.db.TopShow
 import com.gregmking.modemade.podcasts.feature.stats.RecapPager
 import com.gregmking.modemade.podcasts.feature.stats.StatsContent
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.savePicture
 import java.time.LocalDate
 import java.time.ZoneOffset

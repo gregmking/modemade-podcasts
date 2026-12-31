@@ -24,7 +24,6 @@ import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.design.api.SettingTone
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
-import com.gregmking.modemade.design.api.ThemeMode as UiThemeMode
 import com.gregmking.modemade.podcasts.core.design.skinLicenseTitles
 import com.gregmking.modemade.podcasts.core.design.skinLicenseText
 import android.net.Uri
@@ -72,7 +71,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.SkipIcon
@@ -230,8 +229,8 @@ fun SettingsScreen(
                         AppText(stringResource(R.string.theme), role = TextRole.RowTitle)
                     }
                     AppThemePreview(
-                        mode = UiThemeMode.valueOf(s.themeMode.name),
-                        onMode = { vm.setThemeMode(ThemeMode.valueOf(it.name)) },
+                        mode = s.themeMode,
+                        onMode = vm::setThemeMode,
                         labels = listOf(
                             stringResource(R.string.theme_system),
                             stringResource(R.string.theme_light),
@@ -332,7 +331,6 @@ private fun OptionsRow(
 /** A license whose full text ships with the app. */
 private enum class License(val title: String, @param:RawRes val text: Int) {
     Apache("Apache License 2.0", R.raw.license_apache_2_0),
-    Ofl("SIL Open Font License 1.1 (Google Sans Flex)", R.raw.license_ofl_google_sans_flex),
     Mit("MIT License (MaterialKolor)", R.raw.license_mit_materialkolor),
     Silero("MIT License (Silero VAD)", R.raw.license_silero_vad_mit),
 }
@@ -352,7 +350,6 @@ private val Libraries = listOf(
     "Apache Commons Compress" to "Apache License 2.0",
     "Kotlin, kotlinx.coroutines, kotlinx.serialization" to "Apache License 2.0",
     "Dagger and Hilt" to "Apache License 2.0",
-    "Google Sans Flex" to "SIL Open Font License 1.1",
 )
 
 /** Settings › Open-source licenses: what's bundled, then each license's full text. */
@@ -361,7 +358,7 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
     val texts = remember(context) {
         License.entries.map { LicenseText(it.title) { rewrapped(context.resources.openRawResource(it.text).bufferedReader().use { file -> file.readText() }) } } +
-            skinLicenseTitles().mapIndexed { i, title -> LicenseText(title) { skinLicenseText(context, i) } }
+            skinLicenseTitles().mapIndexed { i, title -> LicenseText(title) { rewrapped(skinLicenseText(context, i)) } }
     }
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
     SubScreen(stringResource(R.string.licenses), contentPadding, onBack) {

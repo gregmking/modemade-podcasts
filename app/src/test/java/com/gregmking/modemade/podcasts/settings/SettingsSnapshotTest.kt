@@ -1,7 +1,7 @@
 package com.gregmking.modemade.podcasts.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
