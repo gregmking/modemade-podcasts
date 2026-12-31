@@ -3,9 +3,11 @@ package com.gregmking.modemade.podcasts.core.ui
 import com.gregmking.modemade.podcasts.BuildConfig
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
+import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.feature.search.PlatformChoiceChips
 import org.junit.Assert.assertEquals
@@ -92,6 +95,14 @@ class SkinControlsTest {
         val drawn = layouts.single().layoutInput.text
         val underlined = drawn.spanStyles.filter { it.item.textDecoration == TextDecoration.Underline }
         assertEquals(listOf("our sponsor"), underlined.map { drawn.text.substring(it.start, it.end) }.distinct())
+    }
+
+    @Test
+    fun selectedTextTakesTheSkinsAccent() {
+        var handle = Color.Unspecified
+        var accent = Color.Red
+        rule.setContent { PodcastsTheme(ThemeMode.Dark) { handle = LocalTextSelectionColors.current.handleColor; accent = Modemade.tokens.colors.accent } }
+        rule.runOnIdle { assertEquals(accent, handle) }
     }
 
     @Test

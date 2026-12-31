@@ -170,7 +170,7 @@ fun InlineVideoFrame(
 }
 
 /**
- * Edge-to-edge fullscreen video view over Now Playing, with auto-hiding M3E transport controls,
+ * Edge-to-edge fullscreen video view over Now Playing, with auto-hiding transport controls,
  * seek bar, audio switcher and immersive system bars.
  */
 @androidx.annotation.OptIn(UnstableApi::class)

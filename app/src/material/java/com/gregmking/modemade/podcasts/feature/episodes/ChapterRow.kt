@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.NowPlayingBars
@@ -61,10 +63,11 @@ fun ChapterRow(
     fallbackArtUrl: String? = null,
     progress: (() -> Float)? = null,
 ) {
+    val haptics = rememberUiHaptics()
     val c = MaterialTheme.colorScheme
     val content = if (current) c.onSecondaryContainer else c.onSurfaceVariant
     SegmentedListItem(
-        onClick = onClick,
+        onClick = { haptics(UiHaptic.Press); onClick() },
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = segmentedColors(if (current) c.secondaryContainer else container),
         leadingContent = {

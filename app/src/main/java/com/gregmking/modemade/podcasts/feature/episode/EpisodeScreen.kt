@@ -384,7 +384,7 @@ fun EpisodeScreen(
                         else -> null
                     }
                     PlatformTranscriptRow(stringResource(R.string.transcript), transcriptNote?.let { stringResource(it) }, Modifier.padding(top = 20.dp)) {
-                        haptics(UiHaptic.Press); onOpenTranscript(episode.id, episode.title)
+                        onOpenTranscript(episode.id, episode.title)
                     }
                 }
                 if (chapters.isNotEmpty()) {
@@ -415,7 +415,7 @@ fun EpisodeScreen(
                             current = i == here,
                             playing = playing,
                             container = Modemade.tokens.colors.surface,
-                            onClick = { haptics(UiHaptic.Press); actions.play(episode.id, chapter.startMs) },
+                            onClick = { actions.play(episode.id, chapter.startMs) },
                             showArtwork = hasChapterArt,
                             fallbackArtUrl = e.imageUrl,
                         )
