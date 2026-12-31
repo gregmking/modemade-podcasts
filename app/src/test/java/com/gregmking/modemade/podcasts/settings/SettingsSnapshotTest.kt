@@ -37,6 +37,7 @@ class SettingsSnapshotTest {
         assertEquals(ThemeMode.Dark, opened.themeMode)
         assertEquals(60, opened.skipForwardSeconds)
         assertEquals(false, opened.skipAdButton)
+        assertEquals(true, SettingsRepository(store, scope).trimSilence.first())
 
         before.setKeepPlaying(true)
         assertEquals(true, before.snapshot.filterNotNull().first { it.keepPlaying }.keepPlaying)

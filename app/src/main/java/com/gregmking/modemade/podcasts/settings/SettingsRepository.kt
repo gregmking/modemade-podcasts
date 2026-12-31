@@ -149,8 +149,6 @@ class SettingsRepository @Inject constructor(
         store.edit { it[KEEP_PLAYING] = on }
     }
 
-    /** When your shows were last checked for new episodes; null if never. */
-
     /** Whether detected ad breaks show a Skip ad button (and let Skip forward jump past them). */
     val skipAdButton: Flow<Boolean> = store.data.map { it.skipAdButton() }.distinctUntilChanged()
 
@@ -306,7 +304,7 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    /** User settings for a backup file (excluding transient queue/last-checked state). */
+    /** User settings for a backup file (excluding the transient queue). */
     suspend fun choices(): Map<String, Any> {
         val p = store.data.first()
         return buildMap {

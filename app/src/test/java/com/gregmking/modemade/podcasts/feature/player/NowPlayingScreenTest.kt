@@ -247,7 +247,8 @@ class NowPlayingScreenTest {
         }
     }
 
-    private fun capture(name: String) = rule.onRoot().savePicture(name)
+    /** The player takes the cover's colors a moment after the cover shows. */
+    private fun capture(name: String) = rule.onRoot().savePicture(name, still = 5)
 
     @Test @Config(qualifiers = "w320dp-h568dp-mdpi")
     fun `everything can be reached on a small phone`() = checkControls()

@@ -22,8 +22,8 @@ internal fun SemanticsNodeInteraction.savePicture(name: String, still: Int = 2) 
         same = if (next.sameAs(picture)) same + 1 else 1
         picture = next
     }
-    assertTrue("$name never stood still", same >= still)
     val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "$name.png")
     output.parentFile!!.mkdirs()
     output.outputStream().use { assertTrue(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    assertTrue("$name never stood still", same >= still)
 }

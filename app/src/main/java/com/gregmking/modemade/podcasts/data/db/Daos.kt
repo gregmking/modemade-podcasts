@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 interface ShowDao {
     /**
      * The shows you follow. New episodes are counted from [since], as the New tab lists them.
-     * One pass over each show's episodes for all four numbers: this runs again on every change
+     * One pass over each show's episodes for all three values: this runs again on every change
      * to episodes, which includes a saved position every few seconds while something plays.
      */
     @Query(

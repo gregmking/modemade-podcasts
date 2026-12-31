@@ -44,7 +44,6 @@ val LocalAppSearch = staticCompositionLocalOf<AppSearchState> { error("No AppSea
 
 /** What a tab offers beside its name ("Find a show"). [line] says it as a line of its own, for a skin that has no button there. */
 class HeaderAction(@param:DrawableRes val icon: Int, val label: String, val line: String = label, val enabled: Boolean = true,
-    /** Quieter, for something rarely wanted. */
     val onClick: () -> Unit)
 
 /** How a tab's list is ordered or narrowed. [line] says how it is now; [groups] are the ways it could be. */
