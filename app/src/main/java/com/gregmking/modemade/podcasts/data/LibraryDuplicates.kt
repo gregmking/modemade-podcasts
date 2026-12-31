@@ -80,7 +80,7 @@ class LibraryDuplicates @Inject constructor(
      * Joining can't be undone, so only the episodes count here. An id isn't proof: a paid feed that doesn't say so can
      * have the public one's, and what tells them apart is that it plays other files.
      */
-    private suspend fun isSame(a: ShowIds, b: ShowIds) = haveSameEpisodes(db.episodes().marks(a.id), db.episodes().marks(b.id))
+    private suspend fun isSame(a: ShowIds, b: ShowIds) = haveAllTheSameEpisodes(db.episodes().marks(a.id), db.episodes().marks(b.id))
 
     /** The [episodes] that went into another, and the audio [files] there's no more use for. */
     private class Joined(val episodes: Map<Long, Long>, val files: List<String>)
@@ -112,6 +112,8 @@ class LibraryDuplicates @Inject constructor(
         if (pairs.any { (a, b) -> !isSameEpisode(a, b) }) return null
         // The player and a running download know an episode by its id, so neither of these can go yet.
         if (pairs.any { (a, b) -> a.id in held && b.id in held }) return null
+        // One is here already while the other is on its way, which would leave a file behind.
+        if (pairs.any { (a, b) -> (a.id in downloading && b.isDownloaded) || (b.id in downloading && a.isDownloaded) }) return null
 
         val withTranscript = db.transcripts().episodesWithTranscript(listOf(intoId, fromId)).toSet()
         val updates = alone.mapTo(mutableListOf()) { it.copy(showId = intoId) }
@@ -131,7 +133,13 @@ class LibraryDuplicates @Inject constructor(
             if (drop.lastPlayedAt != null) db.stats().moveEpisode(from = drop.id, to = keep.id)
             gone[drop.id] = keep.id
             // What's in the player goes on from where it is there, whatever the other copy says.
-            val state = if (keep.id == playback.last) keep.withStateOf(drop).copy(played = keep.played, positionMs = keep.positionMs) else keep.withStateOf(drop)
+            // Up Next leaves out what's played, so what waits there stays unplayed if it is.
+            val both = keep.withStateOf(drop)
+            val state = when (keep.id) {
+                playback.last -> both.copy(played = keep.played, positionMs = keep.positionMs)
+                in playback.queue -> both.copy(played = keep.played, positionMs = if (keep.played) 0L else maxOf(keep.positionMs, drop.positionMs))
+                else -> both
+            }
             // By the id that the feed it's read from now has for it, which a backup goes by too.
             updates += state.copy(showId = intoId, guid = if (newer === into) a.guid else b.guid)
         }

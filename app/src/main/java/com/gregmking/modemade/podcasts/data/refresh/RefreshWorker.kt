@@ -36,7 +36,7 @@ class RefreshWorker @AssistedInject constructor(
             val read = repository.refreshAll()
             // Reading a show can be what shows that it's another one's double. Before anything is told or
             // downloaded about its new episodes, so that neither is for one that goes.
-            val joined = duplicates.tryJoin()
+            val joined = if (library.isSettled()) duplicates.tryJoin() else emptyMap()
             read.copy(newEpisodeIds = read.newEpisodeIds.map { joined[it] ?: it }.distinct()).also { notifier.notifyNewEpisodes(it.newEpisodeIds) }
         }
         // What's been played since the app was last on screen, for Android's backup.

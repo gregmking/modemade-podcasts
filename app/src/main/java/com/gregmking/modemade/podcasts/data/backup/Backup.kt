@@ -360,6 +360,11 @@ class Backup @Inject constructor(
     private val settings: SettingsRepository,
     private val stats: ListeningStats,
 ) {
+    private val restoring = AtomicInteger()
+
+    /** Whether a backup is being put back just now. */
+    internal val isRestoring: Boolean get() = restoring.get() > 0
+
     suspend fun export(uri: Uri): BackupContents? = withContext(Dispatchers.IO) {
         val contents = collect()
         // Validate the complete portable file before opening/truncating the chosen destination.
@@ -441,6 +446,15 @@ class Backup @Inject constructor(
     }
 
     internal suspend fun restore(b: BackupContents, cloudToken: String? = null): RestoreResult {
+        restoring.incrementAndGet()
+        try {
+            return putBack(b, cloudToken)
+        } finally {
+            restoring.decrementAndGet()
+        }
+    }
+
+    private suspend fun putBack(b: BackupContents, cloudToken: String?): RestoreResult {
         // Input parsing bounds the records before any mutation. A fixed worker pool also bounds
         // task allocation, rather than constructing one suspended coroutine per feed.
         val limits = BackupLimits()

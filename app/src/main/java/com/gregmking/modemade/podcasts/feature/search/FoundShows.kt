@@ -115,7 +115,7 @@ class FoundShowsViewModel @Inject constructor(
 
     private suspend fun carryOut(feedUrl: String, task: ShowTask, login: FeedLogin?, listing: SearchResult?) {
         val id = repository.openShow(feedUrl, login, listOfNotNull(listing, chartShows.known.value[listing?.appleId]))
-        if (listing != null && repository.seemsBehind(id, listing)) inTime { repository.catchUp(id, listing) }
+        if (listing != null && repository.seemsBehind(id, listing.feedUrl, listing.newestAt)) inTime { repository.catchUp(id, listing.feedUrl, listing.newestAt) }
         when (task) {
             ShowTask.Open -> if (stillWanted(feedUrl, task)) events.send(ShowEvent.Open(id))
             ShowTask.Follow -> repository.follow(id)

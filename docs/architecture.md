@@ -74,8 +74,9 @@ Imports, Podcast Index and Apple can each have a different address for one show.
 
 - Rows in search and Discover use the first three. `ChartShows` keeps what Podcast Index already answers when asked for a chart show's cover, which links Apple's number to the address and id it has there.
 - A show's address changes when its feed names a new one, when every step of a redirect is permanent, or when a directory's address has newer episodes and the show's own is dead or a week behind.
+- Files are compared by their whole address. A host that signs or varies it for each feed makes two copies look different, and they stay apart, which can be undone and joining can't.
 - A paid feed doesn't always say so. An address you type or import, and a join, therefore go by rule 4 and not by ids: a version without ads plays other files.
-- `LibraryDuplicates` joins copies from before these rules, in one transaction for each pair. It runs after the background check for new episodes, before anything is notified or downloaded, and waits while the app is on screen or an episode is being transcribed. Episodes in the player or being downloaded keep their ids; if both copies are in use, it waits. A restored backup brings copies back as they were, to be joined after.
+- `LibraryDuplicates` joins copies from before these rules, in one transaction for each pair. It runs after the background check for new episodes, before anything is notified or downloaded, and waits while the app is on screen an episode is being transcribed or a backup is being restored. An episode that only one copy has keeps them apart, unless you did something with it. Episodes in the player or being downloaded keep their ids; if both copies are in use, it waits. A restored backup brings copies back as they were, to be joined after.
 
 ### Icon, launch and widget
 

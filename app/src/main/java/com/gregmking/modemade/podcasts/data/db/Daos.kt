@@ -151,7 +151,11 @@ data class ShowIds(
 }
 
 /** What tells an episode apart, to compare two feeds by. */
-data class EpisodeMark(val guid: String, val publishedAt: Long, val audioUrl: String)
+data class EpisodeMark(
+    val guid: String, val publishedAt: Long, val audioUrl: String,
+    /** You did something with it, so it stays when its feed drops it. */
+    val kept: Boolean = false,
+)
 
 data class PlayedDownload(val id: Long, val playedAt: Long)
 
@@ -202,7 +206,13 @@ interface EpisodeDao {
     @Query("SELECT * FROM episodes WHERE showId = :showId")
     suspend fun forShowNow(showId: Long): List<EpisodeEntity>
 
-    @Query("SELECT guid, publishedAt, audioUrl FROM episodes WHERE showId = :showId")
+    @Query(
+        """
+        SELECT guid, publishedAt, audioUrl,
+            (played = 1 OR positionMs > 0 OR lastPlayedAt IS NOT NULL OR savedAt IS NOT NULL OR downloadedAt IS NOT NULL) AS kept
+        FROM episodes WHERE showId = :showId
+        """,
+    )
     suspend fun marks(showId: Long): List<EpisodeMark>
 
     @Query("SELECT MAX(publishedAt) FROM episodes WHERE showId = :showId")

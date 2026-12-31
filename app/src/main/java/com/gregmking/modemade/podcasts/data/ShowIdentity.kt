@@ -59,17 +59,31 @@ internal fun nameKey(name: String) = searchKey(name).filter { it.isLetterOrDigit
  * A version without ads, or with extra episodes, plays other files, so it's a show of its own.
  */
 internal fun haveSameEpisodes(a: List<EpisodeMark>, b: List<EpisodeMark>): Boolean {
+    val (one, two) = whereBothAre(a, b)?.map { list -> list.sortedByDescending { it.publishedAt }.take(Compared).mapTo(HashSet(), ::released) } ?: return false
+    val missesAllowed = maxOf(one.size, two.size) / 10
+    return one.isNotEmpty() && two.isNotEmpty() && (one - two).size <= missesAllowed && (two - one).size <= missesAllowed
+}
+
+/**
+ * [haveSameEpisodes] without any exception, for joining two shows for good: an episode that only one has can be a
+ * bonus one from a paid feed, and would go. Those you did something with stay, so they don't count.
+ */
+internal fun haveAllTheSameEpisodes(a: List<EpisodeMark>, b: List<EpisodeMark>): Boolean {
+    val (one, two) = whereBothAre(a, b)?.map { list -> list.associateBy(::released) } ?: return false
+    val shared = one.keys.count { it in two }
+    return shared * 2 > maxOf(one.size, two.size) && one.all { it.key in two || it.value.kept } && two.all { it.key in one || it.value.kept }
+}
+
+/** The episodes of each in the time both cover, or null when there's no such time. */
+private fun whereBothAre(a: List<EpisodeMark>, b: List<EpisodeMark>): List<List<EpisodeMark>>? {
     val dated = listOf(a, b).map { list -> list.filter { it.publishedAt > 0L } }
-    if (dated.any { it.isEmpty() }) return false
+    if (dated.any { it.isEmpty() }) return null
     val until = dated.minOf { list -> list.maxOf { it.publishedAt } }
     val since = dated.maxOf { list -> list.minOf { it.publishedAt } }
-    val (one, two) = dated.map { list ->
-        list.filter { it.publishedAt in since..until }.sortedByDescending { it.publishedAt }.take(Compared).mapTo(HashSet()) { it.publishedAt to audioKey(it.audioUrl) }
-    }
-    if (one.isEmpty() || two.isEmpty()) return false
-    val missesAllowed = maxOf(one.size, two.size) / 10
-    return (one - two).size <= missesAllowed && (two - one).size <= missesAllowed
+    return dated.map { list -> list.filter { it.publishedAt in since..until } }
 }
+
+private fun released(episode: EpisodeMark) = episode.publishedAt to audioKey(episode.audioUrl)
 
 /** Whether these feeds have an episode in common, going by its id or when it came out. */
 internal fun shareAnEpisode(a: List<EpisodeMark>, b: List<EpisodeMark>): Boolean {
