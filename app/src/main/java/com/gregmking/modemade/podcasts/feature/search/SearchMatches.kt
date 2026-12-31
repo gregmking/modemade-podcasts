@@ -1,9 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.search
 
+import com.gregmking.modemade.common.searchKey
 import com.gregmking.modemade.podcasts.data.ShowLookup
 import com.gregmking.modemade.podcasts.data.search.SearchResult
 import com.gregmking.modemade.podcasts.data.search.feedKey
-import com.gregmking.modemade.podcasts.core.text.searchKey
 
 /**
  * [found] with each show once. Podcast Index lists some at two addresses, with one Apple number or one id between

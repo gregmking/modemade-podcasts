@@ -3,54 +3,34 @@ package com.gregmking.modemade.podcasts.feature.stats
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gregmking.modemade.common.StatsPeriod
+import com.gregmking.modemade.common.StatsRange
+import com.gregmking.modemade.common.newRecapYear
+import com.gregmking.modemade.common.recapYears
+import com.gregmking.modemade.common.today
 import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.ListeningSummary
-import com.gregmking.modemade.podcasts.data.StatsPeriod
-import com.gregmking.modemade.podcasts.data.StatsRange
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
 import java.time.LocalDate
-import java.time.Month
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.WeekFields
 import java.util.Locale
 import javax.inject.Inject
 
-/**
- * The years with a recap, newest first: every year with a listen, the current one only from
- * December, once most of it has been heard.
- */
-internal fun recapYears(firstPlay: Long?, today: LocalDate, zone: ZoneId): List<Int> {
-    if (firstPlay == null) return emptyList()
-    val first = Instant.ofEpochMilli(firstPlay).atZone(zone).year
-    val last = if (today.month == Month.DECEMBER) today.year else today.year - 1
-    return (last downTo first).toList()
-}
-
-/** Today's local date, ticking over at midnight so a recap appears without restarting the app. */
-private fun todayFlow(): Flow<LocalDate> = flow {
-    while (true) {
-        val zone = ZoneId.systemDefault()
-        val now = ZonedDateTime.now(zone)
-        emit(now.toLocalDate())
-        val tomorrow = now.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        delay((tomorrow - now.toInstant().toEpochMilli()).coerceAtLeast(1_000L))
-    }
-}.distinctUntilChanged()
+/** The years with a recap, newest first, of those since the [firstPlay]. */
+internal fun recapYearsSince(firstPlay: Long?, today: LocalDate, zone: ZoneId): List<Int> =
+    if (firstPlay == null) emptyList() else recapYears((Instant.ofEpochMilli(firstPlay).atZone(zone).year..today.year).toList(), today)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -70,8 +50,8 @@ class StatsViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val recapYears: StateFlow<List<Int>> = combine(stats.firstPlay, todayFlow()) { first, today ->
-        recapYears(first, today, ZoneId.systemDefault())
+    val recapYears: StateFlow<List<Int>> = combine(stats.firstPlay, today()) { first, today ->
+        recapYearsSince(first, today, ZoneId.systemDefault())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private companion object {
@@ -89,13 +69,13 @@ class ListeningRowViewModel @Inject constructor(stats: ListeningStats) : ViewMod
         data object Nothing : Line
     }
 
-    val line: StateFlow<Line?> = combine(stats.changes, stats.firstPlay, todayFlow()) { _, first, today -> first to today }
+    val line: StateFlow<Line?> = combine(stats.changes, stats.firstPlay, today()) { _, first, today -> first to today }
         .mapLatest { (first, today) ->
             val zone = ZoneId.systemDefault()
-            val years = recapYears(first, today, zone)
+            val ready = newRecapYear(today)?.takeIf { it in recapYearsSince(first, today, zone) }
             when {
                 first == null -> Line.Nothing
-                years.isNotEmpty() && (today.month == Month.DECEMBER || today.dayOfYear <= 7) -> Line.RecapReady(years.first())
+                ready != null -> Line.RecapReady(ready)
                 else -> {
                     val range = StatsRange.of(StatsPeriod.Week, ZonedDateTime.now(zone), WeekFields.of(Locale.getDefault()).firstDayOfWeek)
                     Line.Minutes(stats.minutes(range))

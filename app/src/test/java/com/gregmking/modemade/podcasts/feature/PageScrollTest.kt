@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.feature
 
+import com.gregmking.modemade.common.ListenPatterns
+import com.gregmking.modemade.common.StatsPeriod
+import com.gregmking.modemade.common.StatsRange
 import com.gregmking.modemade.podcasts.savePicture
 import org.robolectric.annotation.GraphicsMode
 import com.gregmking.modemade.podcasts.BuildConfig
@@ -32,11 +35,8 @@ import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.NowPlaying
-import com.gregmking.modemade.podcasts.data.ListenPatterns
 import com.gregmking.modemade.podcasts.data.ListeningSummary
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.StatsPeriod
-import com.gregmking.modemade.podcasts.data.StatsRange
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
 import com.gregmking.modemade.podcasts.data.db.ListenTotals

@@ -4,12 +4,12 @@ import com.gregmking.modemade.design.api.AppMediaTile
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.SearchPlacement
 import com.gregmking.modemade.design.api.TextTone
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
 import com.gregmking.modemade.podcasts.core.design.listeningIcon
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.rememberMagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.runningTime
 import androidx.compose.runtime.DisposableEffect

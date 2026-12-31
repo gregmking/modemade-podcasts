@@ -1,6 +1,6 @@
 package com.gregmking.modemade.podcasts.data
 
-import com.gregmking.modemade.podcasts.core.text.searchKey
+import com.gregmking.modemade.common.searchKey
 import com.gregmking.modemade.podcasts.data.db.EpisodeMark
 import com.gregmking.modemade.podcasts.data.db.ShowIds
 import com.gregmking.modemade.podcasts.data.search.SearchResult
