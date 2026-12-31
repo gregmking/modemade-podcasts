@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.search
 
+import com.gregmking.modemade.podcasts.data.ShowLookup
+import com.gregmking.modemade.podcasts.data.db.ShowIds
 import com.gregmking.modemade.podcasts.data.search.SearchResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,7 +31,7 @@ class SearchMatchesTest {
         val new = show("A", "https://new/a", newest = 9, apple = 7)
         val other = show("B", "https://b", guid = "X")
         val same = show("B", "http://www.b/", guid = "x")
-        assertEquals(listOf(new, other), mergeListings(listOf(old, other, new, same), emptySet()))
-        assertEquals("the one you follow stays", listOf(old, other), mergeListings(listOf(old, other, new, same), setOf("http://old/a/")))
+        assertEquals(listOf(new, other), mergeListings(listOf(old, other, new, same), ShowLookup(emptyList())))
+        assertEquals("the one you follow stays", listOf(old, other), mergeListings(listOf(old, other, new, same), ShowLookup(listOf(ShowIds(1, "http://old/a/", null, "A", null, null, false, true)))))
     }
 }

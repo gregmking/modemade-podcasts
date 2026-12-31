@@ -33,7 +33,7 @@ class DiscoverRepositoryTest {
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), EarnestDatabase::class.java).allowMainThreadQueries().build()
-        discover = DiscoverRepository(AppleCharts(web.client, folder.root, System::currentTimeMillis), PodcastIndex(web.client), PodcastRepository(db, web.client))
+        discover = DiscoverRepository(AppleCharts(web.client, folder.root, System::currentTimeMillis), PodcastIndex(web.client), PodcastRepository(db, web.client), ChartShows(PodcastIndex(web.client), folder.root.resolve("shows.json")))
     }
 
     @After fun tearDown() = db.close()

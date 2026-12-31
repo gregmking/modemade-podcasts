@@ -65,8 +65,19 @@ interface ShowDao {
     @Query("UPDATE shows SET formerUrls = :formerUrls WHERE id = :id")
     suspend fun setFormerUrls(id: Long, formerUrls: String)
 
-    @Query("SELECT feedUrl, formerUrls FROM shows WHERE followed = 1")
-    fun followedAddresses(): Flow<List<FeedAddresses>>
+    @Query("UPDATE shows SET appleId = :appleId WHERE id = :id AND appleId IS NULL")
+    suspend fun learnAppleId(id: Long, appleId: Long)
+
+    /** What every show is known by, the ones you follow first, and of those the one followed longest. */
+    @Query("SELECT id, feedUrl, formerUrls, title, guid, appleId, isPrivate, followed FROM shows ORDER BY followed DESC, followedAt, id")
+    suspend fun idsNow(): List<ShowIds>
+
+    /** What the shows you follow are known by, the one followed longest first. */
+    @Query("SELECT id, feedUrl, formerUrls, title, guid, appleId, isPrivate, followed FROM shows WHERE followed = 1 ORDER BY followedAt, id")
+    fun followedIds(): Flow<List<ShowIds>>
+
+    @Query("DELETE FROM shows WHERE id = :id")
+    suspend fun delete(id: Long)
 
     /** How many shows have been read at least once. One restored before its feed could be read hasn't. */
     @Query("SELECT COUNT(*) FROM shows WHERE refreshedAt > 0")
@@ -130,8 +141,21 @@ interface ShowDao {
     suspend fun deleteUnused(before: Long)
 }
 
-/** Where a show's feed is, and where it has been (see [ShowEntity.formerUrls]). */
-data class FeedAddresses(val feedUrl: String, val formerUrls: String?)
+/** What a show is known by. See [ShowEntity] for each. */
+data class ShowIds(
+    val id: Long, val feedUrl: String, val formerUrls: String?, val title: String,
+    val guid: String?, val appleId: Long?, val isPrivate: Boolean?, val followed: Boolean,
+) {
+    val otherUrls: List<String> get() = formerUrls.orEmpty().lines().filter { it.isNotEmpty() }
+    val urls: List<String> get() = otherUrls + feedUrl
+}
+
+/** What tells an episode apart, to compare two feeds by. */
+data class EpisodeMark(
+    val guid: String, val publishedAt: Long, val audioUrl: String,
+    /** You did something with it, so it stays when its feed drops it. */
+    val kept: Boolean = false,
+)
 
 data class PlayedDownload(val id: Long, val playedAt: Long)
 
@@ -181,6 +205,18 @@ interface EpisodeDao {
 
     @Query("SELECT * FROM episodes WHERE showId = :showId")
     suspend fun forShowNow(showId: Long): List<EpisodeEntity>
+
+    @Query(
+        """
+        SELECT guid, publishedAt, audioUrl,
+            (played = 1 OR positionMs > 0 OR lastPlayedAt IS NOT NULL OR savedAt IS NOT NULL OR downloadedAt IS NOT NULL) AS kept
+        FROM episodes WHERE showId = :showId
+        """,
+    )
+    suspend fun marks(showId: Long): List<EpisodeMark>
+
+    @Query("SELECT MAX(publishedAt) FROM episodes WHERE showId = :showId")
+    suspend fun newestAt(showId: Long): Long?
 
     @Query("SELECT * FROM episodes WHERE id = :id")
     fun episode(id: Long): Flow<EpisodeEntity?>
@@ -427,6 +463,32 @@ interface TranscriptDao {
 
     @Query("UPDATE transcripts SET chaptersChecked = 1 WHERE episodeId = :episodeId")
     suspend fun setChaptersChecked(episodeId: Long)
+
+    /** Finished ones: with nothing being transcribed, others were given up. */
+    @Query("SELECT t.episodeId FROM transcripts t JOIN episodes e ON e.id = t.episodeId WHERE t.complete = 1 AND e.showId IN (:showIds)")
+    suspend fun episodesWithTranscript(showIds: List<Long>): List<Long>
+
+    @Query("UPDATE transcripts SET episodeId = :to WHERE episodeId = :from")
+    suspend fun moveTranscript(from: Long, to: Long)
+
+    @Query("UPDATE transcript_lines SET episodeId = :to WHERE episodeId = :from")
+    suspend fun moveLines(from: Long, to: Long)
+
+    @Query("DELETE FROM chapters WHERE episodeId = :episodeId AND EXISTS (SELECT 1 FROM chapters WHERE episodeId = :unless)")
+    suspend fun dropChapters(episodeId: Long, unless: Long)
+
+    @Query("UPDATE chapters SET episodeId = :to WHERE episodeId = :from")
+    suspend fun moveChapters(from: Long, to: Long)
+
+    /** Gives the transcript of [from] to [to], which has none or an unfinished one, with the chapters made from it if [to] has none either. */
+    @Transaction
+    suspend fun move(from: Long, to: Long) {
+        remove(to)
+        moveTranscript(from, to)
+        moveLines(from, to)
+        dropChapters(from, unless = to)
+        moveChapters(from, to)
+    }
 
     /** Takes away an episode's transcript and its lines. */
     @Transaction

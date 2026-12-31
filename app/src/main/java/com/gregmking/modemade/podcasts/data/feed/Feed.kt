@@ -12,6 +12,10 @@ data class Feed(
     val newFeedUrl: String?,
     val episodes: List<FeedEpisode>,
     val serial: Boolean = false,
+    /** The show's own id (podcast:guid), which stays the same when the feed moves. */
+    val guid: String? = null,
+    /** The publisher asks directories to leave the feed out (itunes:block), as paid feeds do. */
+    val unlisted: Boolean = false,
 )
 
 data class FeedEpisode(

@@ -36,6 +36,8 @@ data class SearchResult(
     /** Apple's number for the show, and the one it carries itself: the same show may be listed at two addresses. */
     val appleId: Long? = null,
     val guid: String? = null,
+    /** Where its feed was before [feedUrl]. */
+    val formerUrl: String? = null,
 )
 
 /** Search isn't set up in this build: it was built without a Podcast Index key. */
@@ -109,6 +111,7 @@ class PodcastIndex @Inject constructor(private val client: OkHttpClient) {
         newestAt = feed.newestAt?.takeIf { it > 0 }?.let { it * 1000 },
         appleId = feed.appleId?.takeIf { it > 0 },
         guid = feed.podcastGuid.trim().ifEmpty { null },
+        formerUrl = feed.originalUrl.trim().takeIf { it.isNotEmpty() && it != feed.url },
     )
 
     private fun sha1(s: String): String =
@@ -135,6 +138,7 @@ class PodcastIndex @Inject constructor(private val client: OkHttpClient) {
         @SerialName("newestItemPubdate") @JsonNames("newestItemPublishTime") val newestAt: Long? = null,
         @SerialName("itunesId") val appleId: Long? = null,
         val podcastGuid: String = "",
+        val originalUrl: String = "",
         @SerialName("dead") private val deadFlag: Int = 0,
     ) {
         val dead: Boolean get() = deadFlag != 0

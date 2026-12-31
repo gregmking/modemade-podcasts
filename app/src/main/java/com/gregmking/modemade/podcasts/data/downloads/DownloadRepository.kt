@@ -148,6 +148,10 @@ class DownloadRepository @Inject constructor(
         }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
     }
 
+    /** The episodes being downloaded or waiting to be, asked of WorkManager itself: [tasks] is empty until its first answer. */
+    suspend fun underway(): Set<Long> = workManager.getWorkInfosByTagFlow(TAG_DOWNLOAD).first()
+        .filter { !it.state.isFinished }.mapNotNullTo(HashSet()) { episodeIdOf(it.tags) }
+
     @Synchronized
     private fun changeDismissals(change: (Set<String>) -> Set<String>) {
         val next = change(dismissed.value)

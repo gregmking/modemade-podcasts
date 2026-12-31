@@ -71,7 +71,7 @@ class FeedMoveTest {
         val id = repository.follow(old)
         repository.refresh(id)
         assertEquals(new, db.shows().showNow(id)!!.feedUrl)
-        assertEquals(setOf(old, new), repository.followedFeedUrls().first())
+        assertEquals(listOf(id, id), listOf(old, new).map { repository.followed().first().at(it) })
         assertEquals(id, repository.follow(old))
         assertEquals(1, db.shows().followedNow().size)
     }
@@ -80,9 +80,9 @@ class FeedMoveTest {
         feeds[old] = rss(Item("a", "A", 1), movedTo = new)
         feeds[new] = rss(Item("a", "A", 1))
         val id = repository.follow(new)
-        assertFalse(old in repository.followedFeedUrls().first())
+        assertNull(repository.followed().first().at(old))
         assertEquals(id, repository.follow(old))
-        assertTrue(old in repository.followedFeedUrls().first())
+        assertEquals(id, repository.followed().first().at(old))
         assertEquals(1, db.shows().count())
     }
 

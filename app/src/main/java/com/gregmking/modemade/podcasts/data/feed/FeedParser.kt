@@ -40,6 +40,8 @@ object FeedParser {
     internal const val MAX_FEED_BYTES = 32 * 1024 * 1024
     internal const val MAX_ITEMS = 20_000
     internal const val MAX_FIELD_CHARS = 256 * 1024
+    /** A show's id is a UUID. Anything else, such as a name, could be another show's as well. */
+    private val Guid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
     private const val MAX_EVENTS = 500_000
     private const val MAX_DEPTH = 64
     private const val MAX_ATTRIBUTES = 128
@@ -113,6 +115,8 @@ object FeedParser {
         var link: String? = null
         var newFeedUrl: String? = null
         var serial = false
+        var guid: String? = null
+        var unlisted = false
         val categories = mutableListOf<String>()
         val episodes = mutableListOf<FeedEpisode>()
         var items = 0
@@ -140,6 +144,8 @@ object FeedParser {
                 ns == ITUNES && p.name == "summary" -> summary = text(p)
                 ns == ITUNES && p.name == "image" -> { itunesImage = p.attr("href") ?: itunesImage; skip(p) }
                 ns == ITUNES && p.name == "new-feed-url" -> newFeedUrl = text(p)
+                ns == ITUNES && p.name == "block" -> unlisted = text(p).trim().equals("yes", ignoreCase = true)
+                ns in PODCAST && p.name == "guid" -> guid = text(p).trim().lowercase().takeIf(Guid::matches)
                 ns == MEDIA && p.name == "thumbnail" -> { fallbackImage = fallbackImage ?: p.attr("url"); skip(p) }
                 ns in PODCAST && p.name == "images" -> { fallbackImage = fallbackImage ?: bestSrcsetImage(p.attr("srcset")); skip(p) }
                 // Top-level categories only; a nested one is a subcategory of the one around it.
@@ -162,6 +168,8 @@ object FeedParser {
             link = link.orBlankNull(),
             categories = categories,
             serial = serial,
+            guid = guid,
+            unlisted = unlisted,
             newFeedUrl = newFeedUrl.orBlankNull(),
             episodes = episodes,
         )

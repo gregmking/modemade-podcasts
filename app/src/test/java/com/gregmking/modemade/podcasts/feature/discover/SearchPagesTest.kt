@@ -44,6 +44,8 @@ import com.gregmking.modemade.podcasts.data.search.PodcastTopic
 import com.gregmking.modemade.podcasts.data.search.SearchResult
 import com.gregmking.modemade.podcasts.data.search.Suggestions
 import com.gregmking.modemade.podcasts.data.search.feedKey
+import com.gregmking.modemade.podcasts.data.ShowLookup
+import com.gregmking.modemade.podcasts.data.db.ShowIds
 import com.gregmking.modemade.podcasts.feature.search.FoundShows
 import com.gregmking.modemade.podcasts.feature.search.SearchLinks
 import com.gregmking.modemade.podcasts.feature.search.SearchList
@@ -107,8 +109,8 @@ class SearchPagesTest {
     )
 
     private val shows get() = FoundShows(
-        mutableStateOf(keys(followed).associateWith { it }), mutableStateOf(keys(busy).toSet()), mutableStateOf(emptyMap()), { null }, { done += "open $it" }, { done += "play $it" },
-        { url, follow -> done += (if (follow) "follow " else "unfollow ") + url },
+        mutableStateOf(ShowLookup(followed.mapIndexed { i, title -> ShowIds(i.toLong(), url(title), null, title, null, null, false, true) })), mutableStateOf(emptyMap()), mutableStateOf(keys(busy).toSet()), mutableStateOf(emptyMap()), { null }, { done += "open ${it.feedUrl}" }, { done += "play ${it.feedUrl}" },
+        { show, follow -> done += (if (follow) "follow " else "unfollow ") + show.feedUrl }, { done += "open $it" },
     )
     private val links = DiscoverLinks({ done += "top" }, { done += "rising" }, { done += "categories" }, { done += "category $it" })
     private val pageLinks = DiscoverPageLinks({ done += "back" }, { done += "search" })
