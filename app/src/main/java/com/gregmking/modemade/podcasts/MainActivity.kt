@@ -27,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.data.backup.LibrarySnapshot
 import com.gregmking.modemade.podcasts.navigation.AppShell
 import com.gregmking.modemade.podcasts.playback.PlayerConnection

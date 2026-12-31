@@ -3,7 +3,7 @@ package com.gregmking.modemade.podcasts.feature
 import com.gregmking.modemade.podcasts.savePicture
 import org.robolectric.annotation.GraphicsMode
 import com.gregmking.modemade.podcasts.BuildConfig
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues

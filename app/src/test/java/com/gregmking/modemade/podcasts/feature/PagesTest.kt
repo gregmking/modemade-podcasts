@@ -34,7 +34,7 @@ import com.gregmking.modemade.podcasts.decodeImagesOnAnyComputer
 import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState

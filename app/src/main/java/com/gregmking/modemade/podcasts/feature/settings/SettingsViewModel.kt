@@ -2,7 +2,7 @@ package com.gregmking.modemade.podcasts.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
