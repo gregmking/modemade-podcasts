@@ -137,7 +137,6 @@
     <string name="sleep_moon_off">Choose when your podcast fades out</string>
     <string name="go_to_show">Go to show</string>
     <string name="sleep_timer">Sleep timer</string>
-    <string name="sleep_timer_summary">Your podcast stops when the time is up</string>
     <!-- Sleep timer: time left before playback stops, as minutes:seconds. -->
     <string name="sleep_after_this_episode">Stops after this episode</string>
     <string name="end_of_episode">End of episode</string>

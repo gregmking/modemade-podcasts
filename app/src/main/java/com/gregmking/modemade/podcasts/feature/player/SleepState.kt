@@ -102,7 +102,7 @@ internal fun Modifier.sleepAnnouncement(sleep: SleepState): Modifier {
         timer.endsAt > 0L -> stringResource(R.string.sleep_stops_at, DateFormat.getTimeFormat(LocalContext.current).format(timer.endsAt))
         timer.endOfChapter -> stringResource(R.string.sleep_after_this_chapter)
         timer.endOfEpisode -> stringResource(R.string.sleep_after_this_episode)
-        else -> stringResource(R.string.sleep_timer_summary)
+        else -> stringResource(R.string.sleep_off)
     }
     return clearAndSetSemantics {
         liveRegion = LiveRegionMode.Polite

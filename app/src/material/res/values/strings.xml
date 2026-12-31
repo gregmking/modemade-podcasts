@@ -11,7 +11,6 @@
     <string name="keep_playing_summary">Play the next episode from New automatically</string>
     <string name="enhance_dialogue_summary">Make voices clearer and even out the volume</string>
     <string name="sleep_moon_off">Stop playing after</string>
-    <string name="sleep_timer_summary">Your podcast stops when the timer ends</string>
     <string name="transcribe_detail">Create a transcript on your phone. English episodes only.</string>
     <string name="transcript_failed_detail">The show’s transcript file can’t be read</string>
     <string name="show_missing_message">This show is no longer in your library. Search to follow it again.</string>
