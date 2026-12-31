@@ -22,15 +22,12 @@ import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.design.api.AppStyledText
 import com.gregmking.modemade.design.api.Modemade
 
-/**
- * One stretch of speech beside the time it starts. What's being [said] is in ink, with a red mark at the edge.
- * While [searching], only the words that match are in ink.
- */
+/** One stretch of speech beside the time it starts. What's being [said] is in ink, with a red mark at the edge. */
 @Composable
 internal fun PlatformTranscriptLine(text: AnnotatedString, time: String?, searching: Boolean, said: Boolean, quiet: Boolean, press: Modifier, above: @Composable ColumnScope.() -> Unit) {
     val type = Modemade.tokens.typography
     val colors = Modemade.tokens.colors
-    val ink by animateColorAsState(if (quiet || searching) colors.secondaryText else colors.onPage, Motion.color(), label = "line-ink")
+    val ink by animateColorAsState(if (quiet) colors.secondaryText else colors.onPage, Motion.color(), label = "line-ink")
     val now = colors.now
     Row(Modifier.fillMaxWidth().then(press).drawBehind {
         if (said) {

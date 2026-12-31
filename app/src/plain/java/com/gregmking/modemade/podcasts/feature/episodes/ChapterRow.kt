@@ -9,6 +9,8 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.core.ui.SkinIconAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -53,7 +55,8 @@ fun ChapterRow(
         {
             Box(Modifier.widthIn(min = 24.dp), contentAlignment = Alignment.Center) {
                 if (current) AppSymbol(UiSymbol.Equalizer)
-                else AppText(formatNumber(index + 1), role = TextRole.Numeric)
+                // The number keeps its room under the mark, so the name beside it doesn't wrap differently.
+                AppText(formatNumber(index + 1), if (current) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, role = TextRole.Numeric)
             }
         }
     }

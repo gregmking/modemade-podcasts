@@ -172,7 +172,7 @@ private fun CardButton(label: String, icon: Int, iconSize: Int, fill: Color, ink
         Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp))
     }
 
-/** One of your own episodes, with the words that were searched for in the main color. */
+/** One of your own episodes, with the words that were searched for marked. */
 @Composable
 internal fun PlatformEpisodeResult(item: EpisodeWithShow, detail: String, words: List<String>, index: Int, count: Int, onClick: () -> Unit, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
