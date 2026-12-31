@@ -4,6 +4,8 @@ import com.gregmking.modemade.podcasts.R
 import kotlinx.coroutines.delay
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
@@ -287,6 +289,50 @@ class BackupTest {
     private fun newPhone() {
         db.clearAllTables()
         ApplicationProvider.getApplicationContext<Context>().noBackupFilesDir.listFiles()!!.forEach { it.deleteRecursively() }
+        filesAreBack()
+    }
+
+    /** Android's word that all the files are there. */
+    private fun filesAreBack() {
+        val agent = LibraryBackupAgent()
+        ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", Context::class.java)
+            .apply { isAccessible = true }.invoke(agent, ApplicationProvider.getApplicationContext<Context>())
+        agent.onRestoreFinished()
+    }
+
+    @Test fun `an app started before the files are whole still brings the library back`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val good = "https://example.com/good"
+        val saved = episode(show(good, followed = true), "a", savedAt = 5L)
+        settings.setQueue(listOf(saved))
+        snapshot().begin()
+        snapshot().save()
+        val file = LibrarySnapshot.snapshotFile(context)
+        val whole = file.readBytes()
+
+        newPhone()
+        LibrarySnapshot.restoredMark(context).delete()
+        file.writeBytes(whole.copyOf(whole.size / 2))
+        assertFalse(snapshot().begin())
+        // The settings may be only half back too, so they aren't written to either.
+        assertEquals(listOf(saved), settings.queue.first())
+
+        file.writeBytes(whole)
+        filesAreBack()
+        assertFalse(snapshot().isSettled())
+        snapshot().save()
+        assertTrue(whole.contentEquals(file.readBytes()))
+        assertTrue(snapshot().begin())
+        feeds[good] = listOf("a")
+        assertTrue(snapshot().restore(lastTry = false))
+        assertEquals(5L, db.episodes().byShowAndGuid(db.shows().byFeedUrl(good)!!.id, "a")!!.savedAt)
+        assertFalse(snapshot().begin())
+    }
+
+    @Test fun `Android asks the app's own agent about files`() {
+        val app = ApplicationProvider.getApplicationContext<Context>().applicationInfo
+        assertEquals(LibraryBackupAgent::class.java.name, app.backupAgentName)
+        assertTrue(app.flags and ApplicationInfo.FLAG_FULL_BACKUP_ONLY != 0)
     }
 
     @Test fun `Android's backup brings the library back on a new phone`() = runBlocking {
