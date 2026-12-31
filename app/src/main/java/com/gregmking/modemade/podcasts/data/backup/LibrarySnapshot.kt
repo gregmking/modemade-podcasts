@@ -49,7 +49,7 @@ import javax.inject.Singleton
  * 25 MB Android allows, which stops the backup altogether.
  *
  * On a new phone Android puts the file back before Podcasts can be opened, and [LibraryBackupAgent]
- * leaves a mark once all of it is there. [begin] finds the mark, and [RestoreLibraryWorker] reads the shows' feeds again and puts your place in them.
+ * leaves a mark. The next start, in [begin], finds the mark, and [RestoreLibraryWorker] reads the shows' feeds again and puts your place in them.
  */
 @Singleton
 class LibrarySnapshot @Inject constructor(
@@ -108,18 +108,21 @@ class LibrarySnapshot @Inject constructor(
     /** Call when the app starts. True if there's a library to bring back, which takes a connection. */
     suspend fun begin(): Boolean = lock.withLock {
         withContext(Dispatchers.IO) {
-            if (restoredMark.exists()) {
+            // In this order: the mark is always there before the file is.
+            val library = file.exists()
+            val restored = restoredMark.exists()
+            // Android is putting the files back right now. They may not be whole, and the settings
+            // read here may be from before, so nothing is touched until the next start.
+            if (restored && restoringHere) return@withContext false
+            if (restored || state() == null) {
                 // Restored settings bring a queue of episodes by the old phone's ids.
-                if (db.shows().count() == 0) settings.forgetQueue()
-                if (file.exists()) {
+                if ((restored || library) && db.shows().count() == 0) settings.forgetQueue()
+                // Without a mark, the file was put back while an earlier version was installed.
+                if (library) {
                     startPlaybackRestore()
                     writeMarker(stateFile, PENDING)
                 } else finishRestore(marker(tokenFile))
                 restoredMark.delete()
-            } else if (state() == null) {
-                // Nothing was restored, or Android has started the app while it still puts the files
-                // back. So the files, settings included, are left alone.
-                finishRestore(marker(tokenFile))
             }
             if (state() == DONE) {
                 marker(tokenFile)?.let { settings.finishCloudPlaybackRestore(it); AtomicFile(tokenFile).delete() }
@@ -310,19 +313,29 @@ class LibrarySnapshot @Inject constructor(
 
         fun snapshotFile(context: Context) = File(context.filesDir, PATH)
 
-        /** There from when Android has put the app's files back until [begin] has seen it. Never backed up. */
+        /** There from before Android puts the first file back until [begin] has dealt with it. Never backed up. */
         fun restoredMark(context: Context) = File(context.noBackupFilesDir, "files-restored")
+
+        /** Whether this process is the one Android puts the files back in. */
+        @Volatile var restoringHere = false
+
+        /** Call before each file Android puts back. */
+        fun restoring(context: Context) {
+            restoringHere = true
+            restoredMark(context).writeText("")
+        }
     }
 }
 
 /**
- * Notes that Android has put the app's files back. [LibrarySnapshot] can't tell by looking for its
+ * Notes that Android is putting the app's files back. [LibrarySnapshot] can't tell by looking for its
  * file when the app starts: from Android 16 on, Android may start the app for the restore itself,
  * before the file is there or whole. Which files are backed up is left to data_extraction_rules.xml.
  */
 class LibraryBackupAgent : BackupAgent() {
-    override fun onRestoreFinished() {
-        LibrarySnapshot.restoredMark(this).writeText("")
+    override fun onRestoreFile(data: ParcelFileDescriptor?, size: Long, destination: File?, type: Int, mode: Long, mtime: Long) {
+        LibrarySnapshot.restoring(this)
+        super.onRestoreFile(data, size, destination, type, mode, mtime)
     }
 
     // Only for key-value backups, which Podcasts doesn't use (fullBackupOnly).
