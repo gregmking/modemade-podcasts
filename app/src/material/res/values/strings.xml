@@ -21,7 +21,7 @@
     <string name="widget_description">See what’s playing and control playback</string>
     <string name="search_not_configured">Search isn’t available. You can add a show by its feed address.</string>
     <string name="welcome_title">Listen to your favorite shows</string>
-    <string name="welcome_message">Follow podcasts, pick up where you left off and read transcripts. No account needed.</string>
+    <string name="welcome_message">Follow podcasts, pick up where you left off and read transcripts.</string>
     <string name="welcome_import_summary">Choose an OPML file</string>
     <string name="restored_settings_only">Settings restored. There was nothing else to add.</string>
     <string name="restore_nothing_new">Nothing new to restore</string>
