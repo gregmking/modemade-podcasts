@@ -30,10 +30,11 @@ class PodcastIndexTest {
 
     @Test fun readsDatesAndNumbers() {
         val index = PodcastIndex(OkHttpClient())
-        val searched = index.parse("""{"feeds":[{"title":"A","url":"https://example.com/a","newestItemPubdate":1767000000,"itunesId":42,"podcastGuid":"g-1"}]}""").single()
+        val searched = index.parse("""{"feeds":[{"title":"A","url":"https://example.com/a","newestItemPubdate":1767000000,"itunesId":42,"podcastGuid":"g-1","originalUrl":"https://old.example.com/a"}]}""").single()
         assertEquals(1767000000000L, searched.newestAt)
         assertEquals(42L, searched.appleId)
         assertEquals("g-1", searched.guid)
+        assertEquals("https://old.example.com/a", searched.formerUrl)
         val trending = index.parse("""{"feeds":[{"title":"A","url":"https://example.com/a","newestItemPublishTime":1767000000,"itunesId":null}]}""").single()
         assertEquals(1767000000000L, trending.newestAt)
         assertNull(trending.appleId)

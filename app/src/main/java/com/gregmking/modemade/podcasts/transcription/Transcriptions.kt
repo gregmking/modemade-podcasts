@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** How transcribing an episode on the phone is going. */
@@ -42,6 +43,9 @@ class Transcriptions @Inject constructor(@ApplicationContext private val context
     fun stop(episodeId: Long) {
         work.cancelUniqueWork(name(episodeId))
     }
+
+    /** Whether any episode is being transcribed, or waits to be. */
+    suspend fun anyUnderway(): Boolean = work.getWorkInfosByTagFlow(TAG).first().any { !it.state.isFinished }
 
     /** The episode's transcription while it runs, or after it failed; null otherwise. */
     fun status(episodeId: Long): Flow<TranscriptionStatus?> = work.getWorkInfosForUniqueWorkFlow(name(episodeId)).map { infos ->

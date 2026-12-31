@@ -46,6 +46,12 @@ interface StatsDao {
     @Insert
     suspend fun insertAll(sessions: List<ListenSessionEntity>)
 
+    @Query("UPDATE listening_sessions SET showId = :to, feedUrl = :feedUrl WHERE showId = :from")
+    suspend fun moveShow(from: Long, to: Long, feedUrl: String)
+
+    @Query("UPDATE listening_sessions SET episodeId = :to WHERE episodeId = :from")
+    suspend fun moveEpisode(from: Long, to: Long)
+
     @Query("SELECT * FROM listening_sessions ORDER BY playedAt ASC, id ASC")
     suspend fun allNow(): List<ListenSessionEntity>
 

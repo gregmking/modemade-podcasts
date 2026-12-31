@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.data.feed
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -250,6 +251,16 @@ class FeedParserTest {
     ).episodes.single()
 
     private val mp3 = """<enclosure url="https://example.com/e.mp3" type="audio/mpeg"/>"""
+
+    @Test fun `reads the show's own id, and whether it asks to stay out of directories`() {
+        fun channel(extra: String) = parse("""<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>A</title>$extra</channel></rss>""")
+        val own = channel("<podcast:guid> 917393E3-1B1E-5CEF-ACE4-EDAA54E1F810 </podcast:guid><itunes:block>Yes</itunes:block>")
+        assertEquals("917393e3-1b1e-5cef-ace4-edaa54e1f810", own.guid)
+        assertTrue(own.unlisted)
+        val other = channel("<podcast:guid>my show</podcast:guid><itunes:block>no</itunes:block>")
+        assertNull(other.guid)
+        assertFalse(other.unlisted)
+    }
 
     @Test fun `HTML's named codes don't make a feed unreadable`() {
         val e = episode("<description>one&nbsp;two &amp; three&hellip; &frac12;</description>$mp3", title = "Caf&eacute; &lt;live&gt;")

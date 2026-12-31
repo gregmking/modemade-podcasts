@@ -9,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
-import com.gregmking.modemade.podcasts.data.search.ChartCovers
+import com.gregmking.modemade.podcasts.data.search.ChartShows
 import com.gregmking.modemade.podcasts.data.search.FakeWeb
 import com.gregmking.modemade.podcasts.data.search.PodcastIndex
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
@@ -70,7 +70,7 @@ class FoundShowsTest {
         repository = PodcastRepository(db, web.client)
         val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("s.preferences_pb") }, scope)
         val downloads = DownloadRepository(context, db.episodes(), db.shows(), EpisodeAudio(context, web.client), settings, scope)
-        vm = FoundShowsViewModel(repository, ChartCovers(PodcastIndex(web.client), folder.root.resolve("covers.json")), downloads)
+        vm = FoundShowsViewModel(repository, ChartShows(PodcastIndex(web.client), folder.root.resolve("shows.json")), downloads)
         scope.launch { vm.eventFlow.collect { events += it } }
     }
 
@@ -181,6 +181,6 @@ class FoundShowsTest {
         vm.start("https://slow.example/feed", ShowTask.Follow)
         vm.moveOn()
         slow.countDown()
-        await("it's followed") { runBlocking { repository.followedFeedUrls().first() }.isNotEmpty() }
+        await("it's followed") { runBlocking { db.shows().followedNow() }.isNotEmpty() }
     }
 }

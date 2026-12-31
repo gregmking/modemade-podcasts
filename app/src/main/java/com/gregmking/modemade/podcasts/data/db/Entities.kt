@@ -40,8 +40,14 @@ data class ShowEntity(
     val speedOverride: Float? = null,
     @ColumnInfo(defaultValue = "0") val introSeconds: Int = 0,
     @ColumnInfo(defaultValue = "0") val outroSeconds: Int = 0,
-    /** Addresses the feed has moved from, one per line, which directories may still list it by. */
+    /** The feed's other addresses, one per line: where it moved from, and where directories list it. */
     val formerUrls: String? = null,
+    /** The show's own id (podcast:guid), the same wherever its feed is. Not unique: feeds copy these from each other. */
+    val guid: String? = null,
+    /** Apple's number for the show, once a directory has told it. */
+    val appleId: Long? = null,
+    /** Whether the feed is for you alone, such as a paid one. Null until it has been read. */
+    val isPrivate: Boolean? = null,
 ) {
     val categoryList: List<String> get() = categories.lines().filter { it.isNotBlank() }
 }

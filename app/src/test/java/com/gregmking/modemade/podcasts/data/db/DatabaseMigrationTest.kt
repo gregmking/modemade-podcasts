@@ -154,6 +154,33 @@ class DatabaseMigrationTest {
         }
     }
 
+    @Test fun `migrates v11 to v12, keeping shows and reading their feeds afresh`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbFile = File(context.cacheDir, "migration-v11-v12-test.db").apply { delete() }
+        try {
+            createSchemaDatabase(dbFile, version = 11)
+            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+                old.execSQL("UPDATE shows SET formerUrls = 'https://old.example.com/feed'")
+                old.execSQL("UPDATE episodes SET positionMs = 12000")
+            }
+            val migrated = Room.databaseBuilder(context, EarnestDatabase::class.java, dbFile.absolutePath).allowMainThreadQueries().build()
+            try {
+                val show = migrated.shows().showNow(1L)!!
+                assertEquals("https://old.example.com/feed", show.formerUrls)
+                assertTrue(show.followed)
+                assertNull(show.etag)
+                assertNull(show.lastModified)
+                assertNull(show.guid)
+                assertNull("Not known until it's read", show.isPrivate)
+                assertEquals(12000L, migrated.episodes().episodeNow(10L)!!.positionMs)
+            } finally {
+                migrated.close()
+            }
+        } finally {
+            dbFile.delete()
+        }
+    }
+
     @Test fun `migrates v10 to v11, dropping ad marks and keeping transcripts`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dbFile = File(context.cacheDir, "migration-v10-v11-test.db").apply { delete() }
@@ -235,8 +262,8 @@ class DatabaseMigrationTest {
                 )
                 sqlite.execSQL(
                     """
-                    INSERT INTO transcripts (episodeId, source, timed, complete, progress, createdAt, adsChecked)
-                    VALUES (10, 'show', 1, 1, 1.0, 2000, 1)
+                    INSERT INTO transcripts (episodeId, source, timed, complete, progress, createdAt${if (version < 11) ", adsChecked" else ""})
+                    VALUES (10, 'show', 1, 1, 1.0, 2000${if (version < 11) ", 1" else ""})
                     """.trimIndent(),
                 )
             }

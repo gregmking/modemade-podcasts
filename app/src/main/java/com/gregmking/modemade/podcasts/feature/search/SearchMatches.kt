@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.search
 
 import com.gregmking.modemade.common.searchKey
+import com.gregmking.modemade.podcasts.data.ShowLookup
 import com.gregmking.modemade.podcasts.data.search.SearchResult
 import com.gregmking.modemade.podcasts.data.search.feedKey
 
@@ -8,7 +9,7 @@ import com.gregmking.modemade.podcasts.data.search.feedKey
  * [found] with each show once. Podcast Index lists some at two addresses, with one Apple number or one id between
  * them. The one that stays is at the address you follow, if you do, or else the one that's still being updated.
  */
-internal fun mergeListings(found: List<SearchResult>, followed: Set<String>): List<SearchResult> {
+internal fun mergeListings(found: List<SearchResult>, followed: ShowLookup): List<SearchResult> {
     val groups = ArrayList<MutableList<SearchResult>>()
     val byMark = HashMap<Any, MutableList<SearchResult>>()
     for (show in found) {
@@ -17,8 +18,7 @@ internal fun mergeListings(found: List<SearchResult>, followed: Set<String>): Li
         group += show
         marks.forEach { byMark.putIfAbsent(it, group) }
     }
-    val follows = followed.mapTo(HashSet(), ::feedKey)
-    return groups.map { group -> group.firstOrNull { feedKey(it.feedUrl) in follows } ?: group.maxBy { it.newestAt ?: 0L } }
+    return groups.map { group -> group.firstOrNull { followed.at(it.feedUrl) != null } ?: group.firstOrNull { followed.find(it) != null } ?: group.maxBy { it.newestAt ?: 0L } }
 }
 
 /** The show that [query] is surely about: its name, or how that begins. Null when none is that close. */

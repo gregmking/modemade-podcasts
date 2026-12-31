@@ -102,7 +102,7 @@ class SearchViewModel @Inject constructor(
                 val feedUrl = if (address) PodcastRepository.normalizeFeedUrl(q) else null
                 val episodes = repository.searchEpisodes(q)
                 _state.value = try {
-                    val shows = if (address) emptyList() else mergeListings(index.search(q), repository.followedFeedUrls().first())
+                    val shows = if (address) emptyList() else mergeListings(index.search(q), repository.followed().first())
                     val best = bestMatch(q, shows)
                     SearchState.Results(q, best, shows.filter { it !== best }, episodes, scope = null, feedUrl).also { found = it }
                         .let { if (scope == null) it else it.copy(episodes = emptyList(), scope = scope) }
