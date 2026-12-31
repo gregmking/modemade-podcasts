@@ -11,7 +11,6 @@ import com.gregmking.modemade.design.api.rememberAppSearchState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -149,8 +148,7 @@ class TabsTest {
         val none = ApplicationProvider.getApplicationContext<Context>().getString(R.string.up_to_date)
         rule.setContent {
             val search = rememberAppSearchState(hasLanding = true)
-            val host = remember { SnackbarHostState() }
-            PodcastsTheme { CompositionLocalProvider(LocalAppSearch provides search, LocalSnackbarHostState provides host) { NewTab(PaddingValues(), {}, {}, {}, vm = vm) } }
+            PodcastsTheme { CompositionLocalProvider(LocalAppSearch provides search) { NewTab(PaddingValues(), {}, {}, {}, vm = vm) } }
         }
         shown(NewFilter.Unplayed, "Unheard")
         rule.onNodeWithText(none).assertDoesNotExist()
