@@ -134,17 +134,7 @@
     <string name="sleep_episode">Episode</string>
     <string name="sleep_after_this_chapter">Stops after this chapter</string>
     <string name="chapter_now">Chapter <xliff:g id="number" example="3">%1$d</xliff:g> of <xliff:g id="count" example="4">%2$d</xliff:g>: <xliff:g id="title" example="Low tide">%3$s</xliff:g></string>
-    <plurals name="sleep_minutes_left">
-        <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> minute left</item>
-        <item quantity="other"><xliff:g id="minutes" example="18">%1$d</xliff:g> minutes left</item>
-    </plurals>
     <string name="sleep_moon_off">Choose when your podcast fades out</string>
-    <string name="sleep_add_five">Add 5 minutes</string>
-    <string name="sleep_add_five_short">+5 min</string>
-    <string name="min_left">min left</string>
-    <string name="min_left_of">min left of <xliff:g id="minutes" example="30">%1$d</xliff:g></string>
-    <string name="time_left_of"><xliff:g id="time" example="25:46">%1$s</xliff:g> left of <xliff:g id="duration" example="52:00">%2$s</xliff:g></string>
-    <string name="left_of">left of <xliff:g id="duration" example="52:00">%1$s</xliff:g></string>
     <string name="go_to_show">Go to show</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_timer_summary">Your podcast stops when the time is up</string>
@@ -251,8 +241,6 @@
     <string name="tab_in_progress">In progress</string>
     <string name="widget_description">See what’s playing and control it from your home screen</string>
     <string name="widget_empty">Play new episodes</string>
-    <!-- Under a large number, in capitals. -->
-    <string name="widget_minutes_unit">min</string>
     <string name="up_next_description">See what plays next and start any of it</string>
     <string name="up_next_play">Play <xliff:g id="episode" example="The lighthouse keepers">%1$s</xliff:g></string>
     <string name="search_scope_episodes">Your episodes</string>
@@ -267,8 +255,6 @@
     <string name="search_filter_all">All</string>
     <string name="search_filter_shows">Shows</string>
     <string name="search_more_shows">More shows</string>
-    <string name="search_recent">Recent searches</string>
-    <string name="search_recent_short">Recent</string>
     <string name="search_remove_recent">Remove <xliff:g id="term" example="history">%1$s</xliff:g></string>
     <string name="search_nothing">No shows found</string>
     <string name="search_nothing_detail">Check the spelling, or try the name of someone who makes the show.</string>
@@ -281,38 +267,18 @@
     <string name="following_show">Following <xliff:g id="show" example="Night Ferry">%1$s</xliff:g></string>
     <!-- Joins two things said about a show: "News, new today", "Civic Desk, today", "Paper Trail, 52 min". -->
     <string name="two_facts"><xliff:g id="first" example="News">%1$s</xliff:g>, <xliff:g id="second" example="new today">%2$s</xliff:g></string>
-    <!-- When a show's newest episode came out, after something else. -->
-    <string name="newest_today">new today</string>
-    <string name="newest_yesterday">new yesterday</string>
-    <string name="newest_on">new on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
-    <string name="newest_last">last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
-    <!-- The same, on its own. -->
-    <string name="newest_today_alone">New today</string>
-    <string name="newest_yesterday_alone">New yesterday</string>
-    <string name="newest_on_alone">New on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
-    <string name="newest_last_alone">Last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
-    <!-- The same, shorter, after who makes the show. -->
-    <string name="short_today">today</string>
-    <string name="short_yesterday">yesterday</string>
-    <string name="short_last">last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
-    <!-- The same, on its own. -->
-    <string name="short_last_alone">Last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
 
     <!-- Discover -->
     <string name="discover">Discover</string>
     <string name="top_shows">Top shows</string>
-    <string name="top_shows_in">Top shows in <xliff:g id="country" example="the United States">%1$s</xliff:g></string>
     <!-- For the countries that need it in a sentence. -->
     <string name="the_country">the <xliff:g id="country" example="United States">%1$s</xliff:g></string>
-    <string name="ranked_show"><xliff:g id="rank" example="1">%1$d</xliff:g>. <xliff:g id="show" example="Night Ferry">%2$s</xliff:g></string>
     <string name="because_you_follow">Because you follow <xliff:g id="show" example="Field Notes">%1$s</xliff:g></string>
     <string name="for_you">For you</string>
     <string name="categories">Categories</string>
     <string name="all_categories">All <xliff:g id="count" example="19">%1$d</xliff:g> categories</string>
-    <string name="you_follow_count">You follow <xliff:g id="count" example="3">%1$d</xliff:g></string>
     <string name="new_and_rising">New and rising</string>
     <string name="see_all">See all</string>
-    <string name="see_all_count">See all <xliff:g id="count" example="50">%1$d</xliff:g></string>
     <string name="see_all_of">See all of <xliff:g id="list" example="Top shows">%1$s</xliff:g></string>
     <string name="loading_shows">Getting shows…</string>
     <string name="shows_failed">Couldn’t load these shows. Check your connection.</string>
@@ -508,20 +474,11 @@
         <item quantity="one">minute listened</item>
         <item quantity="other">minutes listened</item>
     </plurals>
-    <plurals name="new_show_count">
-        <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> new show</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$s</xliff:g> new shows</item>
-    </plurals>
     <string name="stats_time_saved">Time saved</string>
     <string name="stats_ads_skipped">Ads skipped</string>
-    <string name="stats_saved_pill"><xliff:g id="time" example="42 min">%1$s</xliff:g> saved</string>
     <string name="when_you_listen">When you listen</string>
     <string name="stats_peak_hour">Most often around <xliff:g id="hour" example="10 PM">%1$s</xliff:g></string>
     <string name="stats_by_weekday">By day of the week</string>
-    <plurals name="stats_longest_streak">
-        <item quantity="one">Longest streak: <xliff:g id="days" example="1">%1$s</xliff:g> day</item>
-        <item quantity="other">Longest streak: <xliff:g id="days" example="12">%1$s</xliff:g> days</item>
-    </plurals>
     <string name="stats_busiest_day">Busiest day: <xliff:g id="day" example="Sat, Mar 14">%1$s</xliff:g> · <xliff:g id="time" example="3 hr 10 min">%2$s</xliff:g></string>
     <string name="stats_empty">Play an episode and your listening will show up here</string>
     <plurals name="minutes_this_week">
@@ -532,26 +489,11 @@
     <string name="recap_ready">Your <xliff:g id="year" example="2026">%1$d</xliff:g> Recap is ready</string>
     <string name="recap_title">Your <xliff:g id="year" example="2026">%1$d</xliff:g> Recap</string>
     <string name="recap_card_summary">Your year in podcasts, in a few cards</string>
-    <string name="recap_intro">Your year in podcasts</string>
     <plurals name="recap_minutes">
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <plurals name="recap_hours_equivalent">
-        <item quantity="one">That’s about <xliff:g id="hours" example="1">%1$s</xliff:g> hour of podcasts</item>
-        <item quantity="other">That’s about <xliff:g id="hours" example="120">%1$s</xliff:g> hours of podcasts</item>
-    </plurals>
-    <plurals name="recap_days_equivalent">
-        <item quantity="one">That’s more than <xliff:g id="days" example="1">%1$s</xliff:g> whole day of podcasts</item>
-        <item quantity="other">That’s more than <xliff:g id="days" example="5">%1$s</xliff:g> whole days of podcasts</item>
-    </plurals>
     <string name="recap_top_show">Your top show</string>
-    <plurals name="recap_minutes_short">
-        <item quantity="one"><xliff:g id="minutes" example="1">%1$s</xliff:g> minute</item>
-        <item quantity="other"><xliff:g id="minutes" example="1,204">%1$s</xliff:g> minutes</item>
-    </plurals>
-    <string name="recap_saved_trim"><xliff:g id="time" example="3 hr 12 min">%1$s</xliff:g> by trimming silence</string>
-    <string name="recap_saved_ads"><xliff:g id="time" example="1 hr 5 min">%1$s</xliff:g> by skipping ads</string>
     <string name="recap_clock_early">You’re an early riser</string>
     <string name="recap_clock_afternoon">You’re an afternoon listener</string>
     <string name="recap_clock_evening">You’re an evening listener</string>

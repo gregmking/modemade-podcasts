@@ -47,13 +47,11 @@ class LibraryQueriesTest {
         with(shows.getValue(busy)) {
             assertEquals(1, newCount)
             assertEquals(1, inProgressCount)
-            assertEquals(5, episodeCount)
             assertEquals(6_000L, latestAt)
         }
         with(shows.getValue(empty)) {
             assertEquals(0, newCount)
             assertEquals(0, inProgressCount)
-            assertEquals(0, episodeCount)
             assertNull(latestAt)
         }
     }

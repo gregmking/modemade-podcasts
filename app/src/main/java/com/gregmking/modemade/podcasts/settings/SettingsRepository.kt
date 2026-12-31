@@ -42,13 +42,9 @@ class SettingsRepository @Inject constructor(
         .map { prefs ->
             SettingsSnapshot(
                 themeMode = prefs.themeMode(),
-                speed = prefs[SPEED] ?: 1f,
-                trimSilence = prefs[TRIM_SILENCE] ?: false,
-                enhanceDialogue = prefs[ENHANCE_DIALOGUE] ?: false,
                 skipBackSeconds = normalizeSkip(prefs[SKIP_BACK], DEFAULT_SKIP_BACK),
                 skipForwardSeconds = normalizeSkip(prefs[SKIP_FORWARD], DEFAULT_SKIP_FORWARD),
                 keepPlaying = prefs[KEEP_PLAYING] ?: true,
-                lastChecked = prefs[LAST_CHECKED],
                 skipAdButton = prefs.skipAdButton(),
                 autoDownload = prefs[AUTO_DOWNLOAD] ?: false,
                 downloadOnWifiOnly = prefs[DOWNLOAD_WIFI_ONLY] ?: true,
@@ -151,13 +147,6 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setKeepPlaying(on: Boolean) {
         store.edit { it[KEEP_PLAYING] = on }
-    }
-
-    /** When your shows were last checked for new episodes; null if never. */
-    val lastChecked: Flow<Long?> = store.data.map { it[LAST_CHECKED] }.distinctUntilChanged()
-
-    suspend fun setLastChecked(at: Long) {
-        store.edit { it[LAST_CHECKED] = at }
     }
 
     /** Whether detected ad breaks show a Skip ad button (and let Skip forward jump past them). */
@@ -315,7 +304,7 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    /** User settings for a backup file (excluding transient queue/last-checked state). */
+    /** User settings for a backup file (excluding the transient queue). */
     suspend fun choices(): Map<String, Any> {
         val p = store.data.first()
         return buildMap {
@@ -375,7 +364,6 @@ class SettingsRepository @Inject constructor(
         private val DOWNLOAD_WIFI_ONLY = booleanPreferencesKey("download_wifi_only")
         private val REMOVE_PLAYED_DOWNLOADS = booleanPreferencesKey("remove_played_downloads")
         private val KEEP_PLAYING = booleanPreferencesKey("keep_playing")
-        private val LAST_CHECKED = longPreferencesKey("last_checked")
         private val HISTORY_CLEARED = longPreferencesKey("history_cleared")
         private val QUEUE = stringPreferencesKey("queue")
         private val QUEUE_PICKED = stringPreferencesKey("queue_picked")
@@ -408,14 +396,10 @@ enum class ShowsSort { Recent, Title, Followed }
 /** The settings on the Settings screen, as saved. */
 data class SettingsSnapshot(
     val themeMode: ThemeMode,
-    val speed: Float,
-    val trimSilence: Boolean,
     val skipBackSeconds: Int,
     val skipForwardSeconds: Int,
     val keepPlaying: Boolean,
-    val lastChecked: Long?,
     val skipAdButton: Boolean,
-    val enhanceDialogue: Boolean = false,
     val autoDownload: Boolean = false,
     val downloadOnWifiOnly: Boolean = true,
     val removePlayedDownloads: Boolean = true,

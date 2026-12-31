@@ -1,7 +1,6 @@
 package com.gregmking.modemade.podcasts.feature
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.SnackbarHostState
@@ -32,7 +31,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.decodeImagesOnAnyComputer
-import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
@@ -60,6 +58,7 @@ import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
 import com.gregmking.modemade.podcasts.feature.player.PlayerActions
 import com.gregmking.modemade.podcasts.feature.show.ShowScreen
 import com.gregmking.modemade.podcasts.feature.show.ShowViewModel
+import com.gregmking.modemade.podcasts.savePicture
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
 import java.io.File
@@ -73,7 +72,6 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -224,12 +222,8 @@ class PagesTest {
                 if (!present) Thread.sleep(80)
                 present
             }
-            val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "show-${mode.name.lowercase()}.png")
-            output.parentFile!!.mkdirs()
-            rule.waitForIdle()
-            val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-            assertTrue(bitmap.width > 0 && bitmap.height > 0)
-            output.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            // The page takes the cover's colors a moment after the cover shows.
+            rule.onRoot().savePicture("show-${mode.name.lowercase()}", still = 5)
         } finally {
             cover.delete()
         }
@@ -269,10 +263,7 @@ class PagesTest {
         episodePage(mode = ThemeMode.Dark)
         rule.waitUntil(5_000) { rule.onAllNodesWithText("June Ashby", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Today · 52 min · 32 min left").assertIsDisplayed()
-        val path = File("build/podcast-renders/${BuildConfig.FLAVOR}", "episode-dark.png")
-        path.parentFile!!.mkdirs()
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-        path.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        rule.onRoot().savePicture("episode-dark")
     }
 
     @Test fun `an episode names its show and who makes it, and its times play from there`() {

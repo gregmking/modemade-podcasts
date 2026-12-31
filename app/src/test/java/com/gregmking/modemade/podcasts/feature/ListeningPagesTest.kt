@@ -8,9 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -30,7 +28,7 @@ import com.gregmking.modemade.podcasts.data.db.TopShow
 import com.gregmking.modemade.podcasts.feature.stats.RecapPager
 import com.gregmking.modemade.podcasts.feature.stats.StatsContent
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
-import java.io.File
+import com.gregmking.modemade.podcasts.savePicture
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertTrue
@@ -54,7 +52,7 @@ class ListeningPagesTest {
             ListenTime(start.plusDays(day.toLong()).atTime(6 + day * 7 % 16, 0).toInstant(ZoneOffset.UTC).toEpochMilli(), (10L + day * 13 % 70) * 60_000)
         }
         ListeningSummary(
-            ListenTotals(sessions = times.size, ms = times.sumOf { it.ms }, episodes = 212, shows = 14, trimmedMs = 11_520_000, adsSkippedMs = 3_900_000),
+            ListenTotals(ms = times.sumOf { it.ms }, episodes = 212, shows = 14, trimmedMs = 11_520_000, adsSkippedMs = 3_900_000),
             listOf("Paper Trail", "The Long Way Round to Somewhere Else Entirely", "Tide Tables").mapIndexed { i, title ->
                 TopShow(title = title, showId = i.toLong(), imageUrl = null, ms = 90_000_000L / (i + 1), episodes = 60 / (i + 1))
             },
@@ -62,14 +60,7 @@ class ListeningPagesTest {
         )
     }
 
-    private fun save(name: String) {
-        rule.waitForIdle()
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-        assertTrue(bitmap.width > 0 && bitmap.height > 0)
-        val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "$name.png")
-        output.parentFile!!.mkdirs()
-        output.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    private fun save(name: String) = rule.onRoot().savePicture(name)
 
     private fun recap(mode: ThemeMode, name: String) {
         var at by mutableIntStateOf(0)

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 interface ShowDao {
     /**
      * The shows you follow. New episodes are counted from [since], as the New tab lists them.
-     * One pass over each show's episodes for all four numbers: this runs again on every change
+     * One pass over each show's episodes for all three values: this runs again on every change
      * to episodes, which includes a saved position every few seconds while something plays.
      */
     @Query(
@@ -20,7 +20,6 @@ interface ShowDao {
         SELECT s.*,
             COALESCE(SUM(e.isNew = 1 AND e.played = 0 AND e.publishedAt >= :since), 0) AS newCount,
             COALESCE(SUM(e.positionMs > 0 AND e.played = 0), 0) AS inProgressCount,
-            COUNT(e.id) AS episodeCount,
             MAX(e.publishedAt) AS latestAt
         FROM shows s LEFT JOIN episodes e ON e.showId = s.id
         WHERE s.followed = 1
@@ -346,9 +345,6 @@ interface EpisodeDao {
 
     @Query("UPDATE episodes SET played = :played, positionMs = 0, lastPlayedAt = CASE WHEN :played THEN :now ELSE lastPlayedAt END WHERE id = :id")
     suspend fun setPlayed(id: Long, played: Boolean, now: Long)
-
-    @Query("UPDATE episodes SET played = 1, positionMs = 0 WHERE id IN (:ids)")
-    suspend fun markPlayed(ids: List<Long>)
 
     /** Forgets when episodes were played up to [clearedAt], so a backup's own times take their place. */
     @Query("UPDATE episodes SET lastPlayedAt = NULL WHERE lastPlayedAt <= :clearedAt")

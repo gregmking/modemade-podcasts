@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What this look says in its own way. -->
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="new_empty_title">No new episodes</string>
     <string name="new_empty_message">New episodes from shows you follow appear here</string>
     <string name="no_shows_title">No shows yet</string>
@@ -39,4 +39,48 @@
     <string name="recap_clock_evening">You listen most in the evening</string>
     <string name="recap_clock_night">You listen most at night</string>
     <string name="recap_biggest_month">You listened most in %1$s</string>
+
+    <!-- Only this look says these. -->
+    <plurals name="sleep_minutes_left">
+        <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> minute left</item>
+        <item quantity="other"><xliff:g id="minutes" example="18">%1$d</xliff:g> minutes left</item>
+    </plurals>
+    <string name="sleep_add_five">Add 5 minutes</string>
+    <string name="search_recent">Recent searches</string>
+    <!-- When a show's newest episode came out, after something else. -->
+    <string name="newest_today">new today</string>
+    <string name="newest_yesterday">new yesterday</string>
+    <string name="newest_on">new on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
+    <string name="newest_last">last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, on its own. -->
+    <string name="newest_today_alone">New today</string>
+    <string name="newest_yesterday_alone">New yesterday</string>
+    <string name="newest_on_alone">New on <xliff:g id="day" example="Wednesday">%1$s</xliff:g></string>
+    <string name="newest_last_alone">Last episode in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <string name="top_shows_in">Top shows in <xliff:g id="country" example="the United States">%1$s</xliff:g></string>
+    <string name="ranked_show"><xliff:g id="rank" example="1">%1$d</xliff:g>. <xliff:g id="show" example="Night Ferry">%2$s</xliff:g></string>
+    <plurals name="new_show_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> new show</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$s</xliff:g> new shows</item>
+    </plurals>
+    <string name="stats_saved_pill"><xliff:g id="time" example="42 min">%1$s</xliff:g> saved</string>
+    <plurals name="stats_longest_streak">
+        <item quantity="one">Longest streak: <xliff:g id="days" example="1">%1$s</xliff:g> day</item>
+        <item quantity="other">Longest streak: <xliff:g id="days" example="12">%1$s</xliff:g> days</item>
+    </plurals>
+    <string name="recap_intro">Your year in podcasts</string>
+    <plurals name="recap_hours_equivalent">
+        <item quantity="one">That’s about <xliff:g id="hours" example="1">%1$s</xliff:g> hour of podcasts</item>
+        <item quantity="other">That’s about <xliff:g id="hours" example="120">%1$s</xliff:g> hours of podcasts</item>
+    </plurals>
+    <plurals name="recap_days_equivalent">
+        <item quantity="one">That’s more than <xliff:g id="days" example="1">%1$s</xliff:g> whole day of podcasts</item>
+        <item quantity="other">That’s more than <xliff:g id="days" example="5">%1$s</xliff:g> whole days of podcasts</item>
+    </plurals>
+    <plurals name="recap_minutes_short">
+        <item quantity="one"><xliff:g id="minutes" example="1">%1$s</xliff:g> minute</item>
+        <item quantity="other"><xliff:g id="minutes" example="1,204">%1$s</xliff:g> minutes</item>
+    </plurals>
+    <string name="recap_saved_trim"><xliff:g id="time" example="3 hr 12 min">%1$s</xliff:g> by trimming silence</string>
+    <string name="recap_saved_ads"><xliff:g id="time" example="1 hr 5 min">%1$s</xliff:g> by skipping ads</string>
 </resources>
