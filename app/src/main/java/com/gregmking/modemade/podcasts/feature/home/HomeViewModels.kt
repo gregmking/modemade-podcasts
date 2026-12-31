@@ -89,8 +89,9 @@ class NewViewModel @Inject constructor(
 ) : RefreshingViewModel(repository, downloads) {
     private val filter = MutableStateFlow(NewFilter.Unplayed)
 
+    // Marking an episode as played puts it first in History, so the one you left off in can be further down.
     private val unfinished = settings.historyClearedAt.flatMapLatest { repository.history(it) }
-        .map { all -> all.firstOrNull()?.takeIf { !it.episode.played && (it.episode.lastPlayedAt ?: 0L) > System.currentTimeMillis() - RECENT_MS } }
+        .map { all -> all.firstOrNull { !it.episode.played }?.takeIf { (it.episode.lastPlayedAt ?: 0L) > System.currentTimeMillis() - RECENT_MS } }
         .distinctUntilChanged()
         .flatMapLatest { item -> if (item == null) flowOf(null) else repository.chapters(item.episode.id).map { Unfinished(item, it) } }
 

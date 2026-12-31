@@ -9,6 +9,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import com.gregmking.modemade.design.api.rememberAppSearchState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -126,19 +128,23 @@ class TabsTest {
         rule.onNodeWithText("Check for new episodes").assertExists()
     }
 
+    private suspend fun show(db: EarnestDatabase, now: Long): Long = db.shows().insert(ShowEntity(
+        feedUrl = "https://example.com/feed", title = "Field Notes", author = null, description = null, imageUrl = null, link = null,
+        categories = "", followed = true, followedAt = now, etag = null, lastModified = null, refreshedAt = now,
+    ))
+
+    private fun episode(show: Long, title: String, publishedAt: Long, played: Boolean = false, positionMs: Long = 0, lastPlayedAt: Long? = null) = EpisodeEntity(
+        showId = show, guid = title, title = title, description = null, publishedAt = publishedAt, durationMs = 60_000, audioUrl = "https://example.com/$title.mp3",
+        audioType = null, audioBytes = null, imageUrl = null, link = null, season = null, number = null, type = null, chaptersUrl = null, isNew = true,
+        played = played, positionMs = positionMs, lastPlayedAt = lastPlayedAt,
+    )
+
     @Test fun `New opens on what you haven't played, and says so when that is nothing`() {
         val db = database()
         runBlocking {
             val now = System.currentTimeMillis()
-            val show = db.shows().insert(ShowEntity(
-                feedUrl = "https://example.com/feed", title = "Field Notes", author = null, description = null, imageUrl = null, link = null,
-                categories = "", followed = true, followedAt = now, etag = null, lastModified = null, refreshedAt = now,
-            ))
-            fun episode(title: String, played: Boolean, age: Long) = EpisodeEntity(
-                showId = show, guid = title, title = title, description = null, publishedAt = now - age, durationMs = 60_000, audioUrl = "https://example.com/$title.mp3",
-                audioType = null, audioBytes = null, imageUrl = null, link = null, season = null, number = null, type = null, chaptersUrl = null, isNew = true, played = played,
-            )
-            db.episodes().insert(listOf(episode("Heard", played = true, age = 1_000), episode("Unheard", played = false, age = 2_000)))
+            val show = show(db, now)
+            db.episodes().insert(listOf(episode(show, "Heard", now - 1_000, played = true), episode(show, "Unheard", now - 2_000)))
         }
         val vm = viewModel(db, ::NewViewModel)
         fun shown(filter: NewFilter, vararg titles: String) {
@@ -160,5 +166,42 @@ class TabsTest {
         vm.setFilter(NewFilter.All)
         shown(NewFilter.All, "Heard", "Unheard")
         rule.onNodeWithText(none).assertDoesNotExist()
+    }
+
+    @Test fun `New still offers the episode you left off in after another is marked as played`() {
+        val db = database()
+        val now = System.currentTimeMillis()
+        val day = TimeUnit.DAYS.toMillis(1)
+        val ids = runBlocking {
+            val show = show(db, now)
+            db.episodes().insert(listOf(
+                episode(show, "Left off", now - 3_000, positionMs = 20_000, lastPlayedAt = now - day),
+                episode(show, "Before it", now - 2_000, positionMs = 20_000, lastPlayedAt = now - 2 * day),
+                episode(show, "Long ago", now - 1_000, positionMs = 20_000, lastPlayedAt = now - 31 * day),
+                episode(show, "Other", now),
+            ))
+        }
+        val vm = viewModel(db, ::NewViewModel)
+        fun played(index: Int) = runBlocking { db.episodes().setPlayed(ids[index], true, System.currentTimeMillis()) }
+        fun offered(title: String?, vararg rest: String) = rule.waitUntil(5_000) {
+            rule.waitForIdle()
+            vm.state.value?.let { s -> s.unfinished?.item?.episode?.title == title && s.episodes.map { it.episode.title } == rest.toList() } == true
+        }
+        rule.setContent { vm.state.collectAsState() }
+        offered("Left off", "Other", "Long ago", "Before it")
+
+        played(3)
+        offered("Left off", "Long ago", "Before it")
+
+        val before = runBlocking { db.episodes().episodeNow(ids[0])!! }
+        played(0)
+        offered("Before it", "Long ago")
+        runBlocking { db.episodes().setState(before.id, before.played, before.positionMs, before.lastPlayedAt) }
+        offered("Left off", "Long ago", "Before it")
+        played(0)
+        offered("Before it", "Long ago")
+
+        played(1)
+        offered(null, "Long ago")
     }
 }
