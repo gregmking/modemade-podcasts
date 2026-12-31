@@ -3,12 +3,10 @@ package com.gregmking.modemade.podcasts.playback.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.appwidget.AppWidgetProviderInfo
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -28,12 +26,14 @@ import com.gregmking.modemade.design.api.WidgetLooks
 import com.gregmking.modemade.design.api.WidgetPaint
 import com.gregmking.modemade.design.api.WidgetRole
 import com.gregmking.modemade.design.api.fitButton
-import com.gregmking.modemade.design.api.setPictures
-import com.gregmking.modemade.design.api.widgetInk
+import com.gregmking.modemade.design.api.setCover
+import com.gregmking.modemade.design.api.setProgress
+import com.gregmking.modemade.design.api.setRing
+import com.gregmking.modemade.design.api.updateWidgetPreview
 import com.gregmking.modemade.podcasts.MainActivity
+import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.SelectedSkin
 import com.gregmking.modemade.podcasts.core.ui.runningTime
-import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.playback.Commands
 import com.gregmking.modemade.podcasts.playback.PlaybackService
 import com.gregmking.modemade.podcasts.playback.UpNextEdit
@@ -172,10 +172,6 @@ class EarnestWidget : AppWidgetProvider() {
         private const val CHAPTERS = "chapters"
         private const val POSITION = "position"
         private const val DURATION = "duration"
-        private const val PREVIEW_AT = "preview_at"
-
-        /** Android allows a new widget preview only a few times an hour; a recent episode is enough. */
-        private const val PREVIEW_EVERY_MS = 6 * 60 * 60 * 1000L
 
         internal const val PLAY_PAUSE = "com.gregmking.modemade.podcasts.widget.PLAY_PAUSE"
         internal const val BACK = "com.gregmking.modemade.podcasts.widget.BACK"
@@ -226,16 +222,9 @@ class EarnestWidget : AppWidgetProvider() {
 
         /** From Android 15 the widget picker shows the widget itself, here with the episode last played. */
         private fun updatePreview(context: Context, state: WidgetState, art: File?) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val now = System.currentTimeMillis()
-            if (now - prefs.getLong(PREVIEW_AT, 0L) in 0 until PREVIEW_EVERY_MS) return
-            val set = AppWidgetManager.getInstance(context).setWidgetPreview(
-                ComponentName(context, EarnestWidget::class.java),
-                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
-                layout(context, WidgetSize.Strip, state.copy(playing = false), art?.let { looks.load(context, it) }),
-            )
-            if (set) prefs.edit { putLong(PREVIEW_AT, now) }
+            updateWidgetPreview(context, EarnestWidget::class.java, context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)) {
+                layout(context, WidgetSize.Strip, state.copy(playing = false), art?.let { looks.load(context, it) })
+            }
         }
 
         internal fun hasSavedEpisode(context: Context): Boolean = saved(context).first.title != null
@@ -316,7 +305,10 @@ class EarnestWidget : AppWidgetProvider() {
             setOnClickPendingIntent(R.id.widget_pill, button(context, PLAY_PAUSE, 1))
             skip(context, R.id.widget_forward, R.id.widget_forward_seconds, FORWARD, 2, R.plurals.skip_forward, state.skipForward, hasEpisode)
             skip(context, R.id.widget_back, R.id.widget_back_seconds, BACK, 3, R.plurals.skip_back, state.skipBack, hasEpisode)
-            if (size.layout == R.layout.widget_strip || size.layout == R.layout.widget_square) setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
+            when (size.layout) {
+                R.layout.widget_row -> setViewVisibility(R.id.widget_forward_frame, View.GONE)
+                R.layout.widget_strip, R.layout.widget_square -> setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
+            }
             val density = context.resources.displayMetrics.density
             when {
                 size.low -> fitLow(density)
@@ -354,28 +346,18 @@ class EarnestWidget : AppWidgetProvider() {
         }
 
         private fun RemoteViews.cover(size: WidgetSize, look: WidgetLook?) {
-            setViewVisibility(R.id.widget_art, if (look != null) View.VISIBLE else View.GONE)
-            for (id in intArrayOf(R.id.widget_art_placeholder, R.id.widget_art_shape)) setViewVisibility(id, if (look != null) View.GONE else View.VISIBLE)
-            if (look != null) setImageViewBitmap(R.id.widget_art, when (size.layout) {
-                R.layout.widget_square -> look.whole
-                R.layout.widget_wide, R.layout.widget_tall -> look.large
-                else -> look.row
-            })
+            setCover(R.id.widget_art, when (size.layout) {
+                R.layout.widget_square -> look?.whole
+                R.layout.widget_wide, R.layout.widget_tall -> look?.large
+                else -> look?.row
+            }, R.id.widget_art_placeholder, R.id.widget_art_shape)
         }
 
         /** How far along it is, from 0 to 1, or a negative [fraction] when there's no telling. */
         private fun RemoteViews.progress(context: Context, size: WidgetSize, state: WidgetState, look: WidgetLook?, fraction: Float) {
-            val density = context.resources.displayMetrics.density
-            fun px(dp: Int) = (dp * density).roundToInt()
-            fun ink(dark: Boolean) = SelectedSkin.widgetInk(context, look, dark)
-
-            fun ring(dark: Boolean) = if (size.ring == 0) null else SelectedSkin.widgetRing(px(size.ring), density, fraction, ink(dark))
-            val (ringLight, ringDark) = ring(dark = false) to ring(dark = true)
-            setViewVisibility(R.id.widget_ring, if (ringLight != null) View.VISIBLE else View.GONE)
-            if (ringLight != null && ringDark != null) setPictures(R.id.widget_ring, ringLight, ringDark)
-
+            val ring = setRing(context, SelectedSkin, look, R.id.widget_ring, size.ring, fraction)
             // A ring already says it, and large text takes the room.
-            val drawn = fraction >= 0f && size.progress > 0 && !(size == WidgetSize.Strip && (ringLight != null || context.resources.configuration.fontScale > ROOM_UP_TO))
+            val drawn = fraction >= 0f && size.progress > 0 && !(size == WidgetSize.Strip && (ring || context.resources.configuration.fontScale > ROOM_UP_TO))
             setViewVisibility(R.id.widget_progress, if (drawn) View.VISIBLE else View.GONE)
             if (!drawn) return
             val height = when {
@@ -384,8 +366,7 @@ class EarnestWidget : AppWidgetProvider() {
                 size.tight -> minOf(SelectedSkin.widgetProgressHeight, 16)
                 else -> SelectedSkin.widgetProgressHeight
             }
-            fun picture(dark: Boolean) = SelectedSkin.widgetProgress(px(size.progress), px(height), density, fraction, ink(dark), marks = state.chapters)
-            setPictures(R.id.widget_progress, picture(dark = false), picture(dark = true))
+            setProgress(context, SelectedSkin, look, R.id.widget_progress, size.progress, height, fraction, marks = state.chapters)
         }
 
         /** Larger text than this leaves no room for the progress under two lines, or for a second line of the title. */

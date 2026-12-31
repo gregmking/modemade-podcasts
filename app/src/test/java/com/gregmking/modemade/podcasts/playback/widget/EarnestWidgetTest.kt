@@ -62,6 +62,9 @@ class EarnestWidgetTest {
         else -> emptyList()
     }
 
+    /** Whether it and everything it's in are shown. */
+    private fun View.isSeen() = generateSequence(this) { it.parent as? View }.all { it.visibility == View.VISIBLE }
+
     private fun View.play() = listOf(R.id.widget_play_pause, R.id.widget_pill).firstNotNullOfOrNull { findViewById<View>(it) }
 
     @Test fun `visible controls are at least 48 dp even at minimum widget size`() {
@@ -69,10 +72,18 @@ class EarnestWidgetTest {
             val root = draw(size, state, look())
             for (id in listOf(R.id.widget_play_pause, R.id.widget_pill, R.id.widget_back, R.id.widget_forward)) {
                 val button = root.findViewById<View>(id) ?: continue
-                if (button.visibility != View.VISIBLE) continue
+                if (!button.isSeen()) continue
                 assertTrue("${size.name} $id ${button.width} x ${button.height}", button.width >= 96 && button.height >= 96)
             }
         }
+    }
+
+    @Test fun `three cells wide it's the strip without the skip or the progress`() {
+        fun shown(size: WidgetSize, state: WidgetState, id: Int) = draw(size, state, look()).findViewById<View>(id)?.isSeen() == true
+        val empty = WidgetState(null, null, null, playing = false)
+        for (size in listOf(WidgetSize.Row, WidgetSize.LowRow)) for (state in listOf(state, empty)) for (id in listOf(R.id.widget_forward, R.id.widget_progress))
+            assertFalse("$size", shown(size, state, id))
+        assertTrue(shown(WidgetSize.Strip, state, R.id.widget_forward))
     }
 
     private fun View.placeIn(widget: View) = Rect(0, 0, width, height).also { (widget as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
@@ -105,7 +116,7 @@ class EarnestWidgetTest {
         for (size in WidgetSize.entries) for ((width, height) in stretched(size)) for (look in listOf(look(), null)) {
             val view = EarnestWidget.layout(context, size, state, look).draw(width, height)
             for (id in listOf(R.id.widget_play_pause, R.id.widget_pill, R.id.widget_back, R.id.widget_forward)) {
-                val button = view.findViewById<View>(id)?.takeIf { it.visibility == View.VISIBLE } ?: continue
+                val button = view.findViewById<View>(id)?.takeIf { it.isSeen() } ?: continue
                 val seen = button.placeIn(view)
                 val name = "${size.name} $width x $height ${context.resources.getResourceEntryName(id)} at $seen of ${view.width} x ${view.height}"
                 val whole = seen.width()

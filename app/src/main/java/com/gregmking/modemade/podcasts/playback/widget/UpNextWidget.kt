@@ -2,17 +2,16 @@ package com.gregmking.modemade.podcasts.playback.widget
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
-import android.os.Build
 import android.util.Log
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import androidx.core.content.edit
 import com.gregmking.modemade.design.api.WidgetCover
+import com.gregmking.modemade.design.api.setCover
+import com.gregmking.modemade.design.api.updateWidgetPreview
 import com.gregmking.modemade.design.api.widgetCoverFile
 import com.gregmking.modemade.podcasts.EarnestApplication
 import com.gregmking.modemade.podcasts.R
@@ -62,10 +61,6 @@ class UpNextWidget : AppWidgetProvider() {
         private const val EPISODES = 3
         private const val COVER_DP = 48
         private const val PREFS = "up_next_widget"
-        private const val PREVIEW_AT = "preview_at"
-
-        /** Android allows a new widget preview only a few times an hour. */
-        private const val PREVIEW_EVERY_MS = 6 * 60 * 60 * 1000L
 
         /** The queue and the episode in the player are saved one after the other. */
         private const val SETTLE_MS = 250L
@@ -114,15 +109,10 @@ class UpNextWidget : AppWidgetProvider() {
 
         /** From Android 15 the widget picker shows the widget itself, here with what's coming up. */
         private suspend fun preview(context: Context, settings: SettingsRepository, repository: PodcastRepository, covers: CoverFiles) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val now = System.currentTimeMillis()
-            if (now - prefs.getLong(PREVIEW_AT, 0L) in 0 until PREVIEW_EVERY_MS) return
             try {
-                val items = items(settings, repository).first().ifEmpty { return }
-                val set = AppWidgetManager.getInstance(context).setWidgetPreview(
-                    ComponentName(context, UpNextWidget::class.java), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, layout(context, items, EPISODES, pictures(context, items, covers)))
-                if (set) prefs.edit { putLong(PREVIEW_AT, now) }
+                updateWidgetPreview(context, UpNextWidget::class.java, context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)) {
+                    items(settings, repository).first().ifEmpty { null }?.let { layout(context, it, EPISODES, pictures(context, it, covers)) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -170,10 +160,7 @@ class UpNextWidget : AppWidgetProvider() {
                 SelectedSkin.widgetRowShape(index, shown.size)?.let { setInt(row.row, "setBackgroundResource", it) }
                 val time = if (item.leftMs > 0L) context.runningTime(item.leftMs) else null
                 val about = listOfNotNull(item.show, time).joinToString()
-                val picture = cover(item.id)
-                setViewVisibility(row.cover, if (picture == null) View.GONE else View.VISIBLE)
-                setViewVisibility(row.placeholder, if (picture == null) View.VISIBLE else View.GONE)
-                if (picture != null) setImageViewBitmap(row.cover, picture)
+                setCover(row.cover, cover(item.id), row.placeholder)
                 setTextViewText(row.title, item.title)
                 // A skin has one of these: the show and the time together, or the minutes on their own.
                 setTextViewText(row.about, about)

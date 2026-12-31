@@ -1,6 +1,5 @@
 package com.gregmking.modemade.podcasts.feature.search
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -16,7 +15,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.ui.notice
 import com.gregmking.modemade.podcasts.data.ShowLookup
 import com.gregmking.modemade.podcasts.data.NotAFeedException
 import com.gregmking.modemade.podcasts.data.PodcastRepository
@@ -41,6 +39,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.gregmking.modemade.design.api.UiMessages
 
 /** What to do with a show once its feed has been read. */
 enum class ShowTask { Open, Follow, PlayLatest }
@@ -220,22 +219,21 @@ internal class FoundShows(
  * a show that is still loading when that changes no longer opens or plays, nor plays once [nowPlaying] is another episode.
  */
 @Composable
-internal fun rememberFoundShows(place: () -> Any?, nowPlaying: () -> Long?, actions: PlayerActions, snackbar: SnackbarHostState, onOpenShow: (Long) -> Unit, vm: FoundShowsViewModel = hiltViewModel()): FoundShows {
+internal fun rememberFoundShows(place: () -> Any?, nowPlaying: () -> Long?, actions: PlayerActions, messages: UiMessages, onOpenShow: (Long) -> Unit, vm: FoundShowsViewModel = hiltViewModel()): FoundShows {
     val resources = LocalResources.current
     val openShow by rememberUpdatedState(onOpenShow)
     val where by rememberUpdatedState(place)
     val hearing by rememberUpdatedState(nowPlaying)
     LaunchedEffect(vm) { snapshotFlow { where() }.drop(1).collect { vm.moveOn() } }
     LaunchedEffect(vm) { snapshotFlow { hearing() }.drop(1).collect { vm.playbackChanged() } }
-    LaunchedEffect(vm, actions, snackbar) {
+    LaunchedEffect(vm, actions, messages) {
         vm.eventFlow.collect { event ->
             when (event) {
                 is ShowEvent.Open -> openShow(event.showId)
                 is ShowEvent.Unfollow -> actions.unfollow(event.showId)
                 is ShowEvent.Play -> actions.play(event.episodeId, null)
-                // Not waited for, so the next event isn't held back by the message.
-                ShowEvent.NeedsLogin -> launch { snackbar.notice(resources.getString(R.string.show_needs_login)) }
-                is ShowEvent.Failed -> launch { snackbar.notice(resources.getString(if (event.notAFeed) R.string.not_a_feed else R.string.show_load_failed)) }
+                ShowEvent.NeedsLogin -> messages.show(resources.getString(R.string.show_needs_login))
+                is ShowEvent.Failed -> messages.show(resources.getString(if (event.notAFeed) R.string.not_a_feed else R.string.show_load_failed))
             }
         }
     }

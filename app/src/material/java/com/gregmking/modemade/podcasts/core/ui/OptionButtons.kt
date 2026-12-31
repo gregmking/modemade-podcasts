@@ -26,14 +26,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 
 /** One of a few short options, filling the row. The one being pressed widens. [descriptions] are what TalkBack reads for each, where its label alone isn't enough ("10"). */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun OptionButtons(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, descriptions: List<String>? = null) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         val sources = remember { List(options.size) { MutableInteractionSource() } }
         val pressed = sources.map { it.collectIsPressedAsState().value }
@@ -46,7 +47,7 @@ internal fun OptionButtons(options: List<String>, selected: Int, onSelect: (Int)
             )
             ToggleButton(
                 checked = i == selected,
-                onCheckedChange = { if (i != selected) { haptics.tick(); onSelect(i) } },
+                onCheckedChange = { if (i != selected) { haptics(UiHaptic.Select); onSelect(i) } },
                 shapes = when (i) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

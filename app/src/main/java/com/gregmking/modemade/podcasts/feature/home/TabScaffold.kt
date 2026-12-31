@@ -27,7 +27,8 @@ import com.gregmking.modemade.design.api.AppPageTop
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.LocalPageTop
 import com.gregmking.modemade.podcasts.core.design.PageSide
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -83,7 +84,7 @@ internal fun TabScaffold(
     content: LazyListScope.() -> Unit = {},
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     AppPageTop(
         Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
         header = {
@@ -107,7 +108,7 @@ internal fun TabScaffold(
         } }
         if (onRefresh != null) {
             val state = rememberPullToRefreshState()
-            PullToRefreshBox(isRefreshing = refreshing, onRefresh = { haptics.threshold(); onRefresh() }, modifier = Modifier.fillMaxSize(), state = state,
+            PullToRefreshBox(isRefreshing = refreshing, onRefresh = { haptics(UiHaptic.Threshold); onRefresh() }, modifier = Modifier.fillMaxSize(), state = state,
                 indicator = { RefreshIndicator(state, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top)) }) { list() }
         } else {
             list()
@@ -118,7 +119,7 @@ internal fun TabScaffold(
 /** A page with nothing in it yet: a short explanation, and the way to fill it. */
 @Composable
 fun EmptyState(title: String, message: String, action: HeaderAction? = null, scene: EmptyScene = EmptyScene.Queue) {
-    val haptics = rememberHaptics()
-    AppEmptyPage(title, message, action?.let { LabeledAction(it.label, { haptics.press(); it.onClick() }, it.enabled) },
+    val haptics = rememberUiHaptics()
+    AppEmptyPage(title, message, action?.let { LabeledAction(it.label, { haptics(UiHaptic.Press); it.onClick() }, it.enabled) },
         scene, Modifier.padding(top = 24.dp))
 }

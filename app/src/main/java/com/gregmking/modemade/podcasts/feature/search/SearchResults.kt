@@ -17,7 +17,8 @@ import com.gregmking.modemade.design.api.StatusKind
 import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.queryWords
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
@@ -32,8 +33,8 @@ internal class SearchLinks(val scope: (SearchScope?) -> Unit, val episode: (Long
 internal fun LazyListScope.searchResults(state: SearchState, filter: SearchScope?, shows: FoundShows, links: SearchLinks) {
     val feedUrl = (state as? SearchState.Results)?.feedUrl ?: (state as? SearchState.Failed)?.feedUrl
     if (feedUrl == null) item(key = "scope", contentType = "scope") {
-        val haptics = rememberHaptics()
-        PlatformSearchFilters(filter) { haptics.tick(); links.scope(it) }
+        val haptics = rememberUiHaptics()
+        PlatformSearchFilters(filter) { haptics(UiHaptic.Select); links.scope(it) }
     } else item(key = "url", contentType = "address") {
         PlatformAddressRow(stringResource(R.string.search_add_by_url), feedUrl, shows.isBusy(feedUrl), { shows.openAddress(feedUrl) }, Modifier)
     }
@@ -93,11 +94,11 @@ private fun LazyListScope.episodes(list: List<EpisodeWithShow>, query: String, o
 private fun BestMatch(show: SearchResult, shows: FoundShows, modifier: Modifier) {
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val latest = shows.latestOf(show.feedUrl)
     val current = latest != null && nowPlaying.isCurrent(latest)
     PlatformBestMatch(showRowParts(show, shows, ShowListPlace.Mixed), current && nowPlaying.playing, {
-        haptics.press()
+        haptics(UiHaptic.Press)
         if (current) actions.togglePause() else shows.play(show)
     }, modifier)
 }

@@ -28,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,9 +45,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.page
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
-import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -56,6 +55,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.LocalUiMessages
+import com.gregmking.modemade.design.api.AppMessageBar
+import androidx.compose.runtime.CompositionLocalProvider
 
 @HiltViewModel
 class WelcomeViewModel @Inject constructor(private val settings: SettingsRepository) : ViewModel() {
@@ -76,10 +79,10 @@ fun WelcomeScreen(
     onFindShow: () -> Unit,
     onImport: () -> Unit,
     /** Says why an import didn't work. The app's own messages are underneath. */
-    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    messages: UiMessages = remember { UiMessages() },
     progress: TransferProgress? = null,
 ) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize()) {
         // Scrolls when the screen is short (landscape, large text), so the buttons are always reachable.
         // At least screen height, so on a normal screen the art still takes up all the spare room.
@@ -106,14 +109,14 @@ fun WelcomeScreen(
                     modifier = Modifier.padding(top = 16.dp, bottom = 36.dp),
                 )
                 Button(
-                    onClick = { haptics.press(); onFindShow() },
+                    onClick = { haptics(UiHaptic.Press); onFindShow() },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
                     Text(stringResource(R.string.find_a_show), style = MaterialTheme.typography.titleMedium)
                 }
                 FilledTonalButton(
-                    onClick = { haptics.press(); onImport() },
+                    onClick = { haptics(UiHaptic.Press); onImport() },
                     shapes = ButtonDefaults.shapes(),
                     enabled = !importing,
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
@@ -131,7 +134,7 @@ fun WelcomeScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 16.dp),
                 )
             }
-            AppSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
+            CompositionLocalProvider(LocalUiMessages provides messages) { AppMessageBar(stringResource(R.string.close), Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 560.dp)) }
         }
     }
 }

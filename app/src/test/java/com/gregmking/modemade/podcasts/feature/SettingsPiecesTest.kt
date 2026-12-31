@@ -3,7 +3,6 @@ package com.gregmking.modemade.podcasts.feature
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,6 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.gregmking.modemade.design.api.UiMessages
 
 /** The speed sheet, the welcome, the question before a link, and how dark a cover is. */
 @RunWith(RobolectricTestRunner::class)
@@ -71,10 +71,10 @@ class SettingsPiecesTest {
     }
 
     @Test fun `the welcome says why an import didn't work`() {
-        val snackbar = SnackbarHostState()
+        val messages = UiMessages()
         rule.setContent {
-            LaunchedEffect(Unit) { snackbar.showSnackbar("That file has no podcast feeds in it.") }
-            PodcastsTheme { WelcomeScreen(importing = false, onFindShow = {}, onImport = {}, snackbar = snackbar) }
+            LaunchedEffect(Unit) { messages.show("That file has no podcast feeds in it.") }
+            PodcastsTheme { WelcomeScreen(importing = false, onFindShow = {}, onImport = {}, messages = messages) }
         }
         rule.onNodeWithText("That file has no podcast feeds in it.").assertIsDisplayed()
     }

@@ -87,7 +87,8 @@ import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.media3.ui.compose.state.rememberSeekBackButtonState
 import androidx.media3.ui.compose.state.rememberSeekForwardButtonState
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.SkipIcon
@@ -110,7 +111,7 @@ fun InlineVideoFrame(
 ) {
     val videoState = rememberVideoState(player)
     var showOverlay by remember { mutableStateOf(true) }
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     LaunchedEffect(videoState.playing) { if (!videoState.playing) showOverlay = true }
     val controls = rememberControlTimeout(OVERLAY_TIMEOUT_MS, showOverlay && videoState.playing) {
         showOverlay = false
@@ -157,7 +158,7 @@ fun InlineVideoFrame(
                             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))),
                     )
                     FilledTonalIconButton(
-                        onClick = { haptics.press(); onFullscreen() },
+                        onClick = { haptics(UiHaptic.Press); onFullscreen() },
                         shapes = IconButtonDefaults.shapes(),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = Color.Black.copy(alpha = 0.52f),
@@ -195,7 +196,7 @@ fun FullscreenVideoOverlay(
     val playPause = rememberPlayPauseButtonState(player)
     val back = rememberSeekBackButtonState(player)
     val forward = rememberSeekForwardButtonState(player)
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     var showControls by remember { mutableStateOf(true) }
     var scrubbing by remember { mutableStateOf(false) }
 
@@ -252,7 +253,7 @@ fun FullscreenVideoOverlay(
                         if (show.isNotEmpty()) Text(show, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Surface(
-                        onClick = { haptics.tick(); onSwitchToAudio() },
+                        onClick = { haptics(UiHaptic.Select); onSwitchToAudio() },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.18f),
                         contentColor = Color.White,
@@ -267,7 +268,7 @@ fun FullscreenVideoOverlay(
                         }
                     }
                     IconButton(
-                        onClick = { haptics.press(); onExit() },
+                        onClick = { haptics(UiHaptic.Press); onExit() },
                         shapes = IconButtonDefaults.shapes(),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
                     ) {
@@ -282,26 +283,15 @@ fun FullscreenVideoOverlay(
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FilledTonalIconButton(
-                            onClick = { haptics.tick(); back.onClick() },
-                            enabled = back.isEnabled,
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.2f),
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier.size(60.dp),
-                        ) {
-                            val seconds = (back.seekBackAmountMs / 1_000).toInt()
-                            SkipIcon(seconds, forward = false, contentDescription = pluralStringResource(R.plurals.skip_back, seconds, seconds), size = 30.dp)
-                        }
+                        val backSeconds = (back.seekBackAmountMs / 1_000).toInt()
+                        OverlaySkip(backSeconds, forward = false, pluralStringResource(R.plurals.skip_back, backSeconds, backSeconds), back.isEnabled, back::onClick)
                         val source = remember { MutableInteractionSource() }
                         val down by source.collectIsPressedAsState()
                         val corner by animateDpAsState(
                             when { down -> 18.dp; playPause.showPlay -> 38.dp; else -> 24.dp }, Motion.component(), label = "fs-play-corner",
                         )
                         FilledIconButton(
-                            onClick = { haptics.press(); playPause.onClick() },
+                            onClick = { haptics(UiHaptic.Press); playPause.onClick() },
                             enabled = playPause.isEnabled,
                             shape = RoundedCornerShape(corner),
                             interactionSource = source,
@@ -310,19 +300,8 @@ fun FullscreenVideoOverlay(
                         ) {
                             PlayPauseIcon(!playPause.showPlay, Modifier.size(38.dp))
                         }
-                        FilledTonalIconButton(
-                            onClick = { haptics.tick(); forward.onClick() },
-                            enabled = forward.isEnabled,
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.2f),
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier.size(60.dp),
-                        ) {
-                            val seconds = (forward.seekForwardAmountMs / 1_000).toInt()
-                            SkipIcon(seconds, forward = true, contentDescription = pluralStringResource(R.plurals.skip_forward, seconds, seconds), size = 30.dp)
-                        }
+                        val forwardSeconds = (forward.seekForwardAmountMs / 1_000).toInt()
+                        OverlaySkip(forwardSeconds, forward = true, pluralStringResource(R.plurals.skip_forward, forwardSeconds, forwardSeconds), forward.isEnabled, forward::onClick)
                     }
                 }
 
@@ -354,6 +333,22 @@ fun FullscreenVideoOverlay(
                 }
             }
         }
+    }
+}
+
+/** A skip button over the video. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OverlaySkip(seconds: Int, forward: Boolean, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val haptics = rememberUiHaptics()
+    FilledTonalIconButton(
+        onClick = { haptics(UiHaptic.Select); onClick() },
+        enabled = enabled,
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White.copy(alpha = 0.2f), contentColor = Color.White),
+        modifier = Modifier.size(60.dp),
+    ) {
+        SkipIcon(seconds, forward, contentDescription = label, size = 30.dp)
     }
 }
 
