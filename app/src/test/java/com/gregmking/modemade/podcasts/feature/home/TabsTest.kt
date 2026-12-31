@@ -193,6 +193,11 @@ class TabsTest {
         played(3)
         offered("Left off", "Long ago", "Before it")
 
+        val before = runBlocking { db.episodes().episodeNow(ids[0])!! }
+        played(0)
+        offered("Before it", "Long ago")
+        runBlocking { db.episodes().setState(before.id, before.played, before.positionMs, before.lastPlayedAt) }
+        offered("Left off", "Long ago", "Before it")
         played(0)
         offered("Before it", "Long ago")
 
