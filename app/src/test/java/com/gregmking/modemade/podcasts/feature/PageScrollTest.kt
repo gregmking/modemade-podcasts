@@ -77,7 +77,7 @@ class PageScrollTest {
     fun yourListening() {
         val shows = List(20) { TopShow("Show $it", 600_000, 2, null, null) }
         val summary = ListeningSummary(
-            ListenTotals(sessions = 9, ms = 12_000_000, episodes = 40, shows = 20, trimmedMs = 0, adsSkippedMs = 0),
+            ListenTotals(ms = 12_000_000, episodes = 40, shows = 20, trimmedMs = 0, adsSkippedMs = 0),
             shows, ListenPatterns.of(emptyList(), java.time.ZoneOffset.UTC), newShows = 0, range = StatsRange(0, Long.MAX_VALUE),
         )
         rule.setContent {

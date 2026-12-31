@@ -201,7 +201,6 @@ data class ShowSummary(
     @Embedded val show: ShowEntity,
     val newCount: Int,
     val inProgressCount: Int,
-    val episodeCount: Int,
     /** The newest episode's publish time, for "Recently updated" order. */
     val latestAt: Long?,
 )

@@ -52,7 +52,7 @@ class ListeningPagesTest {
             ListenTime(start.plusDays(day.toLong()).atTime(6 + day * 7 % 16, 0).toInstant(ZoneOffset.UTC).toEpochMilli(), (10L + day * 13 % 70) * 60_000)
         }
         ListeningSummary(
-            ListenTotals(sessions = times.size, ms = times.sumOf { it.ms }, episodes = 212, shows = 14, trimmedMs = 11_520_000, adsSkippedMs = 3_900_000),
+            ListenTotals(ms = times.sumOf { it.ms }, episodes = 212, shows = 14, trimmedMs = 11_520_000, adsSkippedMs = 3_900_000),
             listOf("Paper Trail", "The Long Way Round to Somewhere Else Entirely", "Tide Tables").mapIndexed { i, title ->
                 TopShow(title = title, showId = i.toLong(), imageUrl = null, ms = 90_000_000L / (i + 1), episodes = 60 / (i + 1))
             },

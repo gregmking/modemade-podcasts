@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.Flow
 
 /** Totals over a time range, from [ListenSessionEntity]. */
 data class ListenTotals(
-    val sessions: Int,
     val ms: Long,
     val episodes: Int,
     val shows: Int,
@@ -68,8 +67,7 @@ interface StatsDao {
     fun observeFirstPlay(): Flow<Long?>
 
     @Query(
-        """SELECT COUNT(*) AS sessions,
-             COALESCE(SUM(msPlayed), 0) AS ms,
+        """SELECT COALESCE(SUM(msPlayed), 0) AS ms,
              COUNT(DISTINCT CASE WHEN msPlayed > 0 THEN COALESCE(episodeGuid, CAST(episodeId AS TEXT), episodeTitle) END) AS episodes,
              COUNT(DISTINCT CASE WHEN msPlayed > 0 AND showTitle != '' THEN LOWER(showTitle) END) AS shows,
              COALESCE(SUM(trimmedMs), 0) AS trimmedMs,

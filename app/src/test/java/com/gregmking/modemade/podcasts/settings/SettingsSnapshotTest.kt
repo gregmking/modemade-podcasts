@@ -34,7 +34,6 @@ class SettingsSnapshotTest {
         // As Settings first sees it on a later open: the saved choices, never the defaults.
         val opened = SettingsRepository(store, scope).snapshot.filterNotNull().first()
         assertEquals(false, opened.keepPlaying)
-        assertEquals(true, opened.trimSilence)
         assertEquals(ThemeMode.Dark, opened.themeMode)
         assertEquals(60, opened.skipForwardSeconds)
         assertEquals(false, opened.skipAdButton)

@@ -42,7 +42,6 @@ data class ShowState(
     val numbers: Map<Long, Int> = emptyMap(),
     /** Effective auto-download state for this show (per-show override or global default). */
     val autoDownloadEffective: Boolean = false,
-    val globalAutoDownload: Boolean = false,
 )
 
 /**
@@ -110,7 +109,6 @@ class ShowViewModel @AssistedInject constructor(
             day = if (cadence == Cadence.Weekly) usualDay(released) else null,
             numbers = episodeNumbers(archive.asReversed()),
             autoDownloadEffective = show?.autoDownload ?: globalAuto,
-            globalAutoDownload = globalAuto,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

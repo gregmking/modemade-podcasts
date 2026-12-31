@@ -14,7 +14,6 @@ import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.RefreshSummary
 import com.gregmking.modemade.podcasts.data.backup.LibrarySnapshot
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
-import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
@@ -25,7 +24,6 @@ class RefreshWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val repository: PodcastRepository,
-    private val settings: SettingsRepository,
     private val downloads: DownloadRepository,
     private val notifier: EpisodeNotifier,
     private val library: LibrarySnapshot,
@@ -33,10 +31,7 @@ class RefreshWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val summary = downloads.autoDownloadAfter(RefreshSummary::newEpisodeIds) {
-            repository.refreshAll().also {
-                if (!it.allFailed) settings.setLastChecked(System.currentTimeMillis())
-                notifier.notifyNewEpisodes(it.newEpisodeIds)
-            }
+            repository.refreshAll().also { notifier.notifyNewEpisodes(it.newEpisodeIds) }
         }
         // What's been played since the app was last on screen, for Android's backup.
         library.trySave()

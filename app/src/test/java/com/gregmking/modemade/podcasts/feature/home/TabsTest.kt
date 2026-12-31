@@ -49,7 +49,7 @@ class TabsTest {
     @get:Rule val rule = createComposeRule()
     @get:Rule val temp = TemporaryFolder()
 
-    private class Refreshing(r: PodcastRepository, s: SettingsRepository, d: DownloadRepository) : RefreshingViewModel(r, s, d)
+    private class Refreshing(r: PodcastRepository, d: DownloadRepository) : RefreshingViewModel(r, d)
 
     private fun refreshing(): RefreshingViewModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -58,7 +58,7 @@ class TabsTest {
         val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { temp.root.resolve("s.preferences_pb") }, scope)
         val client = OkHttpClient()
         val downloads = DownloadRepository(context, db.episodes(), db.shows(), EpisodeAudio(context, client), settings, scope)
-        return Refreshing(PodcastRepository(db, client), settings, downloads)
+        return Refreshing(PodcastRepository(db, client), downloads)
     }
 
     @Test fun `a refresh problem's message stays for its time, then is done with`() {

@@ -66,4 +66,22 @@
         <item quantity="other">hours</item>
     </plurals>
     <string name="recap_days_picture">Listening on each day of the year</string>
+
+    <!-- Only this look says these. -->
+    <string name="sleep_add_five_short">+5 min</string>
+    <string name="min_left">min left</string>
+    <string name="min_left_of">min left of <xliff:g id="minutes" example="30">%1$d</xliff:g></string>
+    <string name="time_left_of"><xliff:g id="time" example="25:46">%1$s</xliff:g> left of <xliff:g id="duration" example="52:00">%2$s</xliff:g></string>
+    <string name="left_of">left of <xliff:g id="duration" example="52:00">%1$s</xliff:g></string>
+    <!-- Under a large number, in capitals. -->
+    <string name="widget_minutes_unit">min</string>
+    <string name="search_recent_short">Recent</string>
+    <!-- When a show's newest episode came out, after who makes the show. -->
+    <string name="short_today">today</string>
+    <string name="short_yesterday">yesterday</string>
+    <string name="short_last">last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, on its own. -->
+    <string name="short_last_alone">Last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <string name="you_follow_count">You follow <xliff:g id="count" example="3">%1$d</xliff:g></string>
+    <string name="see_all_count">See all <xliff:g id="count" example="50">%1$d</xliff:g></string>
 </resources>
