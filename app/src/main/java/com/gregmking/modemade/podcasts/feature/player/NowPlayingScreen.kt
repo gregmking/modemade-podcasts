@@ -49,7 +49,7 @@ import com.gregmking.modemade.podcasts.feature.episodes.downloadAction
 import com.gregmking.modemade.podcasts.feature.episodes.playedAction
 import com.gregmking.modemade.podcasts.feature.episodes.savedAction
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.podcasts.core.design.SystemBarIcons
+import com.gregmking.modemade.design.api.ThemeSystemBarIcons
 import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.isDark
 import com.gregmking.modemade.podcasts.core.design.rememberCoverLook
@@ -216,7 +216,7 @@ fun NowPlayingScreen(
     val activeArtUrl = chapterArt ?: artUrl
     val activeLook = rememberCoverLook(activeArtUrl) ?: look
     val appDark = MaterialTheme.colorScheme.isDark
-    SystemBarIcons(lightIcons = if (covers) (fullscreenVideo || appDark) else appDark)
+    ThemeSystemBarIcons(dark = if (covers) (fullscreenVideo || appDark) else appDark)
 
     val haptics = rememberHaptics()
     val duration = progress.durationMs.takeIf { it > 0 } ?: metadata.durationMs ?: 0L

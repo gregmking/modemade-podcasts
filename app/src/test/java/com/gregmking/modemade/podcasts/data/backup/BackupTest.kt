@@ -8,7 +8,7 @@ import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase

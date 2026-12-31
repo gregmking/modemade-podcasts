@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
-import com.gregmking.modemade.podcasts.core.design.ThemeMode
+import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.data.network.FeedLogin
 import com.gregmking.modemade.podcasts.data.network.LoginRequired
 import com.gregmking.modemade.podcasts.data.network.ProtectionSpace
