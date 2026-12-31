@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import androidx.compose.ui.platform.LocalView
+import android.view.WindowInsetsController
 import com.gregmking.modemade.design.api.ProvideUiHaptics
 import com.gregmking.modemade.design.api.PaneWindow
 import androidx.compose.ui.unit.IntRect
@@ -104,6 +106,7 @@ class NowPlayingScreenTest {
     private lateinit var player: ExoPlayer
     private var closed = false
     private var held = false
+    private lateinit var bars: WindowInsetsController
 
     @Before fun setUp() {
         decodeImagesOnAnyComputer(ApplicationProvider.getApplicationContext())
@@ -150,6 +153,7 @@ class NowPlayingScreenTest {
         feedback: HapticFeedback? = null,
         controls: Player = player,
         fontScale: Float = 1f,
+        covers: Boolean = false,
     ) {
         val settings = SettingsRepository(PreferenceDataStoreFactory.create { files.newFile("settings.preferences_pb") })
         val podcasts = PodcastRepository(db, OkHttpClient())
@@ -162,6 +166,7 @@ class NowPlayingScreenTest {
             transcripts, podcasts, Transcriptions(context), SpeechModels(context, OkHttpClient()), settings, analyzer,
         )
         rule.setContent {
+            bars = LocalView.current.windowInsetsController!!
             CompositionLocalProvider(
                 LocalSnackbarHostState provides remember { SnackbarHostState() },
                 LocalLayoutDirection provides direction,
@@ -171,7 +176,7 @@ class NowPlayingScreenTest {
                 ProvideUiHaptics({ events.add(it) }) { PodcastsTheme(mode) {
                     PaneWindow(hinge.value) {
                         NowPlayingScreen(controls, vm, transcriptVm, onClose = { closed = true },
-                            onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it })
+                            onOpenEpisode = {}, onOpenShow = {}, onScrubbing = { held = it }, covers = covers)
                     }
                 } }
             }
@@ -464,5 +469,18 @@ class NowPlayingScreenTest {
         rule.runOnIdle { assertTrue(held) }
         rule.onNodeWithContentDescription("Exit fullscreen").performClick()
         rule.runOnIdle { assertFalse(held) }
+    }
+
+    @Test fun `status bar icons turn light over fullscreen video, then go back`() {
+        setVideoEpisode(watching = true)
+        show(mode = ThemeMode.Light, covers = true)
+        fun darkIcons() = rule.runOnIdle {
+            bars.systemBarsAppearance and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
+        }
+        assertTrue(darkIcons())
+        rule.onNodeWithContentDescription("Fullscreen").performClick()
+        assertFalse(darkIcons())
+        rule.onNodeWithContentDescription("Exit fullscreen").performClick()
+        assertTrue(darkIcons())
     }
 }
