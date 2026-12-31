@@ -2,9 +2,9 @@ package com.gregmking.modemade.podcasts.data.db
 
 import android.content.Context
 import androidx.room.AutoMigration
+import androidx.room.Database
 import androidx.room.DeleteColumn
 import androidx.room.DeleteTable
-import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.AutoMigrationSpec

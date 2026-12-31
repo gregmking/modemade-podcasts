@@ -191,8 +191,6 @@ class PagesTest {
         val vm = androidx.compose.runtime.remember {
             val client = OkHttpClient()
             val transcripts = TranscriptRepository(db.transcripts(), client)
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            val settings = settings(context, "pages-test")
             val ai = object : OnDeviceAi() { override suspend fun available() = false }
             val analyzer = TranscriptAnalyzer(repository, db.transcripts(), ChapterModel(ai))
             ownedModel("episode-$id") { EpisodeViewModel(id, repository, transcripts, analyzer) }

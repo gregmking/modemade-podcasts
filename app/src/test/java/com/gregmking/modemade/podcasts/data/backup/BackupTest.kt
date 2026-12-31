@@ -13,6 +13,7 @@ import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
+import com.gregmking.modemade.podcasts.data.db.ListenSessionEntity
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.feature.settings.message
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
@@ -174,6 +175,15 @@ class BackupTest {
 
     private fun reread(b: BackupContents) =
         BackupFile.read(ByteArrayInputStream(ByteArrayOutputStream().also { BackupFile.write(it, b) }.toByteArray()))
+
+    @Test fun `time once saved by skipping ads survives a backup and restore`() = runBlocking {
+        db.stats().insert(ListenSessionEntity(playedAt = 700L, showTitle = "Field Notes", msPlayed = 60_000L, adsSkippedMs = 30_000L))
+        val bytes = ByteArrayOutputStream().also { BackupFile.write(it, backup.collect()) }.toByteArray()
+        db.openHelper.writableDatabase.execSQL("DELETE FROM listening_sessions")
+
+        assertEquals(1, backup.restore(BackupFile.read(ByteArrayInputStream(bytes))).listens)
+        assertEquals(30_000L, db.stats().allNow().single().adsSkippedMs)
+    }
 
     private suspend fun show(url: String, followed: Boolean) = db.shows().insert(
         ShowEntity(

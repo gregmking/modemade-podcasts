@@ -2,7 +2,6 @@ package com.gregmking.modemade.podcasts.data.ai
 
 import android.app.Application
 import android.content.Context
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.data.PodcastRepository
@@ -14,8 +13,6 @@ import com.gregmking.modemade.podcasts.data.db.TranscriptEntity
 import com.gregmking.modemade.podcasts.data.db.TranscriptLineEntity
 import com.gregmking.modemade.podcasts.data.transcript.FetchOutcome
 import com.gregmking.modemade.podcasts.data.transcript.TranscriptRepository
-import com.gregmking.modemade.podcasts.settings.SettingsRepository
-import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -30,9 +27,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -40,18 +35,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class TranscriptAnalyzerTest {
-    @get:Rule val temp = TemporaryFolder()
-
     private lateinit var db: EarnestDatabase
     private lateinit var podcasts: PodcastRepository
-    private lateinit var settings: SettingsRepository
     private var episodeId = 0L
 
     @Before fun setUp() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, EarnestDatabase::class.java).allowMainThreadQueries().build()
         podcasts = PodcastRepository(db, OkHttpClient())
-        settings = SettingsRepository(PreferenceDataStoreFactory.create { File(temp.root, "settings-${System.nanoTime()}.preferences_pb") })
         val showId = db.shows().insert(
             ShowEntity(
                 feedUrl = "https://example.com/feed", title = "Show", author = null, description = null, imageUrl = null, link = null,

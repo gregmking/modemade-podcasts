@@ -209,8 +209,7 @@ class PlaybackService : MediaLibraryService() {
             Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_NOW_PLAYING).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // Skip forward inside an ad goes to its end, from the app, the notification, earbuds or a car.
-        // Also keeps custom skip intervals working while casting remotely.
+        // Keeps custom skip intervals working while casting remotely.
         val sessionPlayer = object : ForwardingPlayer(player) {
             // Before ordinary Play starts, atomically claim the latest resolved cloud queue.
             // This also covers notification, headset and widget transport through the session.
