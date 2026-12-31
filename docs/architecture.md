@@ -67,7 +67,7 @@ Search opens on Discover, without the keyboard; tapping the field there starts t
 
 `ic_launcher_foreground`, `ic_launcher_monochrome` and `launch_mark` live in each flavor's resources. Android draws the launch mark on the skin's page color, and `handOverLaunch(SelectedSkin)` then lets the skin end it.
 
-`EarnestWidget` fills in every view a widget could have, and Android skips the ones a layout lacks. Each skin has its own layouts, with the same names, in `src/material` and `src/nothing`. The cover's shape, the colors taken from it, the progress and its ring come from `UiSkin`. While something plays, a widget is on the home screen and the screen is on, the service redraws the time left and the progress every eight seconds.
+`EarnestWidget` fills in every view a widget could have, and Android skips the ones a layout lacks. Each skin has its own layouts, with the same names, in `src/material` and `src/nothing`, except that the three-cell row is the strip with its skip hidden. The cover's shape, the colors taken from it, the progress and its ring come from `UiSkin`. While something plays, a widget is on the home screen and the screen is on, the service redraws the time left and the progress every eight seconds.
 
 `UpNextWidget` shows the first three episodes of the queue. It follows the saved queue rather than the service, so it's right after a restart too. Playing one goes through the same session command as Up next in the app.
 

@@ -78,6 +78,14 @@ class EarnestWidgetTest {
         }
     }
 
+    @Test fun `three cells wide it's the strip without the skip or the progress`() {
+        fun shown(size: WidgetSize, state: WidgetState, id: Int) = draw(size, state, look()).findViewById<View>(id)?.isSeen() == true
+        val empty = WidgetState(null, null, null, playing = false)
+        for (size in listOf(WidgetSize.Row, WidgetSize.LowRow)) for (state in listOf(state, empty)) for (id in listOf(R.id.widget_forward, R.id.widget_progress))
+            assertFalse("$size", shown(size, state, id))
+        assertTrue(shown(WidgetSize.Strip, state, R.id.widget_forward))
+    }
+
     private fun View.placeIn(widget: View) = Rect(0, 0, width, height).also { (widget as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
 
     /** Cells on Nothing's home screen, and some on a Pixel's. */
