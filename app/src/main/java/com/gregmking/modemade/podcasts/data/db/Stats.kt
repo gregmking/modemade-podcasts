@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import com.gregmking.modemade.common.ListenTime
 
 /** Totals over a time range, from [ListenSessionEntity]. */
 data class ListenTotals(
@@ -36,9 +37,6 @@ data class TopShowAggregate(
 
 /** Resolved show id and artwork for a [TopShow]. */
 data class ShowMatch(val id: Long, val imageUrl: String?)
-
-/** When a listening stretch happened, and how long it ran. */
-data class ListenTime(val playedAt: Long, val ms: Long)
 
 @Dao
 interface StatsDao {

@@ -14,5 +14,7 @@ class HighlightTest {
         assertEquals(listOf("tide", "clock"), marked("A natural history of the tide clock", "clock tide"))
     }
 
+    @Test fun `finds a Greek word that ends in s, however it's typed`() = assertEquals(listOf("ΛΟΓΟΣ"), marked("Ο ΛΟΓΟΣ", "λογος"))
+
     @Test fun `nothing typed marks nothing`() = assertEquals(emptyList<String>(), marked("History on Foot", "  "))
 }

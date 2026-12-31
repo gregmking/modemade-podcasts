@@ -32,12 +32,12 @@ import com.gregmking.modemade.design.api.AppStyledText
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.design.nothing.NothingSection
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.segmentShape
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow

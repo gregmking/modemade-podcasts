@@ -40,6 +40,7 @@ import com.gregmking.modemade.design.api.AppEmptyPage
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.design.material.CoverCorner
 import com.gregmking.modemade.design.material.MaterialMenuButton
 import com.gregmking.modemade.design.material.MaterialTabHead
@@ -51,7 +52,6 @@ import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 
 /** What matters most first, on a card of its own; then the tab's name with its buttons beside it. */

@@ -90,6 +90,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    implementation("com.gregmking.modemade:common")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

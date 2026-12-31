@@ -14,11 +14,11 @@ import com.gregmking.modemade.design.api.AppStatus
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.StatusKind
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.queryWords
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.data.search.SearchResult

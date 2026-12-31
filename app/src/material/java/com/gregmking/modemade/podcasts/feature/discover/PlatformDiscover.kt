@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.Dp
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.podcasts.core.ui.PlatformPage
 import com.gregmking.modemade.podcasts.feature.search.UnderField
 import androidx.compose.foundation.layout.Spacer
@@ -73,7 +74,6 @@ import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.data.search.CategoryCount
 import com.gregmking.modemade.podcasts.data.search.PodcastCategory
 import com.gregmking.modemade.podcasts.data.search.SearchResult

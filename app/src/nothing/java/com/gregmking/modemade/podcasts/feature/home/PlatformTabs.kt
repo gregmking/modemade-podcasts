@@ -3,6 +3,7 @@ package com.gregmking.modemade.podcasts.feature.home
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import com.gregmking.modemade.design.api.AppSurface
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.design.nothing.NothingActionCard
 import com.gregmking.modemade.design.nothing.NothingDotReadout
 import com.gregmking.modemade.design.nothing.NothingListHead
@@ -42,7 +43,6 @@ import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 

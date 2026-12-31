@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.gregmking.modemade.design.api.AppBusyMark
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
@@ -49,7 +50,6 @@ import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.IconButton
-import com.gregmking.modemade.podcasts.core.ui.bleed
 import com.gregmking.modemade.podcasts.core.ui.count
 import com.gregmking.modemade.podcasts.core.ui.highlight
 import com.gregmking.modemade.podcasts.core.ui.segmentShape

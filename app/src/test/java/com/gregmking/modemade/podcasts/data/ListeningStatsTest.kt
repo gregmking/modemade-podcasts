@@ -4,11 +4,12 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.gregmking.modemade.common.StatsRange
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
 import com.gregmking.modemade.podcasts.data.db.ListenSessionEntity
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
-import com.gregmking.modemade.podcasts.feature.stats.recapYears
+import com.gregmking.modemade.podcasts.feature.stats.recapYearsSince
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -135,11 +136,11 @@ class ListeningStatsTest {
         assertEquals(true, showA != showB)
     }
 
-    @Test fun `recapYears unlocks current year in December`() {
+    @Test fun `the recap unlocks current year in December`() {
         val zone = ZoneId.of("UTC")
         val first = ZonedDateTime.of(2025, 5, 1, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
-        assertEquals(listOf(2025), recapYears(first, LocalDate.of(2026, 11, 30), zone))
-        assertEquals(listOf(2026, 2025), recapYears(first, LocalDate.of(2026, 12, 1), zone))
+        assertEquals(listOf(2025), recapYearsSince(first, LocalDate.of(2026, 11, 30), zone))
+        assertEquals(listOf(2026, 2025), recapYearsSince(first, LocalDate.of(2026, 12, 1), zone))
     }
 
     private suspend fun episode(): Long {
