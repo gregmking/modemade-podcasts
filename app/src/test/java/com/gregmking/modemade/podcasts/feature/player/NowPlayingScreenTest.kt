@@ -477,6 +477,17 @@ class NowPlayingScreenTest {
         rule.onNodeWithText("Video").assertIsDisplayed()
     }
 
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the Audio and Video toggle sits in the middle of the page`() {
+        setVideoEpisode(watching = false)
+        show()
+        val page = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val audio = rule.onNode(hasText("Audio") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        val video = rule.onNode(hasText("Video") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        assertEquals(page.center.x, (audio.left + video.right) / 2, 2f)
+        capture("player-video-choice")
+    }
+
     @Test fun `the page is held still only while video is fullscreen`() {
         setVideoEpisode(watching = true)
         show()

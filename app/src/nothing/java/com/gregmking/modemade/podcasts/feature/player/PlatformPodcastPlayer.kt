@@ -67,7 +67,7 @@ internal fun PlatformPodcastPlayer(parts: PodcastPlayerParts) {
         }
         when (parts.view) {
             PlayerView.Cover -> {
-                if (parts.hasVideoChoice) parts.VideoChoice(Modifier.padding(start = 20.dp, top = 8.dp))
+                if (parts.hasVideoChoice) parts.VideoChoice(Modifier.align(Alignment.CenterHorizontally).padding(start = 20.dp, top = 8.dp, end = 20.dp))
                 // The cover takes what the rest leaves, so a shorter phone gets a smaller one.
                 BoxWithConstraints(page.weight(1f).padding(vertical = 12.dp), Alignment.Center) {
                     if (parts.watching) parts.Video(Modifier.fillMaxSize())
