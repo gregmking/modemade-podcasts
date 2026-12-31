@@ -172,7 +172,7 @@ private fun CardButton(label: String, icon: Int, iconSize: Int, fill: Color, ink
         Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp))
     }
 
-/** One of your own episodes, with the words that were searched for in bold. */
+/** One of your own episodes, with the words that were searched for in the main color. */
 @Composable
 internal fun PlatformEpisodeResult(item: EpisodeWithShow, detail: String, words: List<String>, index: Int, count: Int, onClick: () -> Unit, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
@@ -180,7 +180,7 @@ internal fun PlatformEpisodeResult(item: EpisodeWithShow, detail: String, words:
         Row(Modifier.clickable(onClick = onClick).heightIn(min = 72.dp).padding(12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Artwork(item.imageUrl, 48.dp, shape = RoundedCornerShape(12.dp), title = item.showTitle)
             Column(Modifier.weight(1f)) {
-                Text(highlight(item.episode.title, words, Color.Unspecified), style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp, letterSpacing = 0.sp),
+                Text(highlight(item.episode.title, words, c.primary), style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp, letterSpacing = 0.sp),
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(detail, color = c.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium.copy(letterSpacing = 0.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
