@@ -121,7 +121,7 @@ class AppleCharts internal constructor(private val client: OkHttpClient, private
                 feedUrl = it.feedUrl,
                 title = it.collectionName.trim(),
                 author = it.artistName.trim().ifEmpty { null },
-                // Apple's artwork isn't ours to show. See ChartCovers.
+                // Apple's artwork isn't ours to show. See ChartShows.
                 imageUrl = null,
                 category = it.primaryGenreName.trim().ifEmpty { null },
                 episodeCount = it.trackCount?.takeIf { count -> count > 0 },

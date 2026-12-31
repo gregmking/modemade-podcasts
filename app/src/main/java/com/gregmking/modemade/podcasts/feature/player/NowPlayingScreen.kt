@@ -239,7 +239,7 @@ fun NowPlayingScreen(
     val ready = episode
     val parts = PodcastPlayerParts(
         player = player, title = metadata.title?.toString().orEmpty(), show = metadata.artist?.toString().orEmpty(),
-        onShow = metadata.showId?.let { id -> { onOpenShow(id) } }, showArtUrl = artUrl, pictureUrl = activeArtUrl,
+        onShow = (episode?.episode?.showId ?: metadata.showId)?.let { id -> { onOpenShow(id) } }, showArtUrl = artUrl, pictureUrl = activeArtUrl,
         showPause = !playPause.showPlay, canPlay = playPause.isEnabled, onToggle = playPause::onClick, moving = active,
         back = SkipButton((back.seekBackAmountMs / 1_000).toInt(), back.isEnabled, back::onClick),
         forward = SkipButton((forward.seekForwardAmountMs / 1_000).toInt(), forward.isEnabled, forward::onClick),

@@ -56,9 +56,9 @@ internal fun showRowParts(show: SearchResult, shows: FoundShows, place: ShowList
     return ShowRowParts(
         feedUrl = show.feedUrl, title = show.title, maker = authorIfNotTitle(show.author, show.title), category = show.category, episodes = show.episodeCount,
         newest = freshness(show.newestAt), rank = rank, place = place,
-        followed = shows.isFollowed(show.feedUrl), busy = shows.isBusy(show.feedUrl),
-        onClick = { shows.open(show.feedUrl) },
-        onFollow = { if (it) haptics(UiHaptic.Like) else haptics(UiHaptic.Select); shows.setFollowed(show.feedUrl, it) },
+        followed = shows.isFollowed(show), busy = shows.isBusy(show.feedUrl),
+        onClick = { shows.open(show) },
+        onFollow = { if (it) haptics(UiHaptic.Like) else haptics(UiHaptic.Select); shows.setFollowed(show, it) },
         cover = { shape, modifier -> ShowCover(show, shows, shape, modifier) },
     )
 }

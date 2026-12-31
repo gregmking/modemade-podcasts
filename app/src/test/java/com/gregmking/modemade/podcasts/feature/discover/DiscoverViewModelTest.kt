@@ -9,6 +9,7 @@ import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.data.search.AppleCharts
+import com.gregmking.modemade.podcasts.data.search.ChartShows
 import com.gregmking.modemade.podcasts.data.search.DiscoverRepository
 import com.gregmking.modemade.podcasts.data.search.FakeWeb
 import com.gregmking.modemade.podcasts.data.search.PodcastCategory
@@ -46,7 +47,7 @@ class DiscoverViewModelTest {
         }
     }
 
-    private fun repository() = DiscoverRepository(AppleCharts(web.client, folder.root, System::currentTimeMillis), PodcastIndex(web.client), PodcastRepository(db, web.client))
+    private fun repository() = DiscoverRepository(AppleCharts(web.client, folder.root, System::currentTimeMillis), PodcastIndex(web.client), PodcastRepository(db, web.client), ChartShows(PodcastIndex(web.client), folder.root.resolve("shows.json")))
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), EarnestDatabase::class.java).allowMainThreadQueries().build()
@@ -88,7 +89,7 @@ class DiscoverViewModelTest {
                 else -> if (charts.getAndIncrement() == 0) 500 to "" else 200 to chartJson(1, 2, 3)
             }
         }
-        val vm = DiscoverViewModel(DiscoverRepository(AppleCharts(stuck.client, folder.root, System::currentTimeMillis), PodcastIndex(stuck.client), PodcastRepository(db, stuck.client)))
+        val vm = DiscoverViewModel(DiscoverRepository(AppleCharts(stuck.client, folder.root, System::currentTimeMillis), PodcastIndex(stuck.client), PodcastRepository(db, stuck.client), ChartShows(PodcastIndex(stuck.client), folder.root.resolve("shows.json"))))
         vm.refresh()
         await("top fails") { vm.top.value == Section.Failed }
         await("suggestions are asked for") { stuck.asked.any { "genre=" in it } }

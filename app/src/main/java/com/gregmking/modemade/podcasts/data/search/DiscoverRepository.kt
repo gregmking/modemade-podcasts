@@ -24,6 +24,7 @@ class DiscoverRepository @Inject constructor(
     private val charts: AppleCharts,
     private val index: PodcastIndex,
     private val podcasts: PodcastRepository,
+    private val chartShows: ChartShows,
 ) {
     /** The phone's own country, whose charts are shown. */
     val country: String get() = Locale.getDefault().country.takeIf { it.length == 2 && it.all(Char::isLetter) } ?: "US"
@@ -44,9 +45,10 @@ class DiscoverRepository @Inject constructor(
             show.categoryList.firstNotNullOfOrNull(PodcastCategory::named)?.let { show to it }
         } ?: return null
         val chart = topShows(category)
-        val known = podcasts.followedFeedUrls().first().mapTo(HashSet(), ::feedKey)
-        shown.mapTo(known) { feedKey(it.feedUrl) }
-        val shows = chart.filter { feedKey(it.feedUrl) !in known }
+        val followed = podcasts.followed().first()
+        chartShows.load()
+        val known = shown.mapTo(HashSet()) { feedKey(it.feedUrl) }
+        val shows = chart.filter { feedKey(it.feedUrl) !in known && followed.find(it, chartShows.known.value[it.appleId]) == null }
         return if (shows.size < FewestSuggestions) null else Suggestions(show.title, category, shows)
     }
 
