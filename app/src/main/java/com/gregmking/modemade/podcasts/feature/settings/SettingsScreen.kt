@@ -358,7 +358,7 @@ fun LicensesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
     val texts = remember(context) {
         License.entries.map { LicenseText(it.title) { rewrapped(context.resources.openRawResource(it.text).bufferedReader().use { file -> file.readText() }) } } +
-            skinLicenseTitles().mapIndexed { i, title -> LicenseText(title) { skinLicenseText(context, i) } }
+            skinLicenseTitles().mapIndexed { i, title -> LicenseText(title) { rewrapped(skinLicenseText(context, i)) } }
     }
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
     SubScreen(stringResource(R.string.licenses), contentPadding, onBack) {
