@@ -77,20 +77,14 @@ internal fun PlatformPodcastPlayer(parts: PodcastPlayerParts) {
                 transitionSpec = { fadeIn(tween(160, 60)) togetherWith fadeOut(tween(90)) }, label = "view") { transcript ->
                 if (transcript) Column(Modifier.fillMaxSize().padding(top = 8.dp)) {
                     AppStyledText(parts.title, type.titleLarge, Modifier.padding(horizontal = 24.dp).semantics { heading() }, maxLines = 1)
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp)) {
-                        parts.Transcript(Modifier.fillMaxSize())
-                        parts.AdButtons(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
-                    }
+                    parts.Transcript(Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp))
                 } else Column(Modifier.fillMaxSize()) {
                     MaterialPlayerStage(parts.title, { room ->
                         val side = room - if (parts.hasVideoChoice) 60.dp else 0.dp
-                        Box(contentAlignment = Alignment.BottomCenter) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                parts.VideoChoice()
-                                if (parts.watching) parts.Video(Modifier.padding(horizontal = 16.dp).fillMaxWidth().aspectRatio(16f / 9))
-                                else parts.Picture(side, RoundedCornerShape(PlayerCorner), tween(500))
-                            }
-                            parts.AdButtons(Modifier.padding(bottom = 16.dp))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            parts.VideoChoice()
+                            if (parts.watching) parts.Video(Modifier.padding(horizontal = 16.dp).fillMaxWidth().aspectRatio(16f / 9))
+                            else parts.Picture(side, RoundedCornerShape(PlayerCorner), tween(500))
                         }
                     }) {
                         AppStyledText(parts.show, type.bodyLarge, parts.showLink(), colors.secondaryText, maxLines = 1)

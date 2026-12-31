@@ -7,9 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -31,23 +29,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
-import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppIconGroup
 import com.gregmking.modemade.design.api.AppSeekBar
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppTransport
-import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.PlayerAction
 import com.gregmking.modemade.design.api.SeekChapter
-import com.gregmking.modemade.design.api.SeekRange
 import com.gregmking.modemade.design.api.SoundLevels
 import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.clockTime
-import com.gregmking.modemade.podcasts.data.ads.AdBreak
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import java.text.DecimalFormat
 
@@ -90,10 +84,6 @@ internal class PodcastPlayerParts(
     private val onScrubbing: (Boolean) -> Unit,
     private val elapsedText: State<String>,
     private val remainingText: State<String?>,
-    private val ads: List<AdBreak>,
-    private val adNow: State<AdBreak?>,
-    private val onSkipAd: (AdBreak) -> Unit,
-    private val onNotAnAd: (AdBreak) -> Unit,
     val failed: Boolean,
     val speed: Float,
     private val onSpeed: () -> Unit,
@@ -127,8 +117,6 @@ internal class PodcastPlayerParts(
     val hasChapters get() = chapters.size > 1
     val chapterIndex get() = chapterNow.value
     val chapterTitle get() = chapters.getOrNull(chapterIndex)?.title ?: chapters.firstOrNull()?.title.orEmpty()
-    val ad get() = adNow.value
-    val hasAds get() = ads.isNotEmpty()
     val hasVideoChoice get() = hasVideo && view == PlayerView.Cover
 
     @Composable
@@ -210,16 +198,6 @@ internal class PodcastPlayerParts(
         if (hasVideoChoice) AudioVideoToggle(watching, onWatch, modifier)
     }
 
-    /** Shown over an ad break: past it, or a word that it isn't one. */
-    @Composable
-    fun AdButtons(modifier: Modifier = Modifier) {
-        val current = ad ?: return
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppButton(stringResource(R.string.skip_ad), { onSkipAd(current) })
-            AppButton(stringResource(R.string.not_an_ad), { onNotAnAd(current) }, kind = ButtonKind.Secondary)
-        }
-    }
-
     @Composable
     fun Problem(modifier: Modifier = Modifier) {
         if (failed) AppText(stringResource(R.string.playback_failed), modifier.fillMaxWidth(), tone = TextTone.Error, maxLines = 2)
@@ -257,15 +235,10 @@ internal class PodcastPlayerParts(
             if (duration <= 0 || chapters.size < 2) listOf(SeekChapter(0f, ""))
             else chapters.map { SeekChapter((it.startMs.toFloat() / duration).coerceIn(0f, 1f), it.title) }
         }
-        val stretches = remember(ads, duration) {
-            if (duration <= 0) emptyList() else ads.map {
-                SeekRange((it.startMs.toFloat() / duration).coerceIn(0f, 1f), (it.endMs.toFloat() / duration).coerceIn(0f, 1f))
-            }
-        }
         AppSeekBar(
             position = { if (duration > 0) position().toFloat() / duration else null }, label = stringResource(R.string.seek),
             onCommit = onSeek, modifier = modifier, enabled = canSeek,
-            positionLabel = { clockTime((it * duration).toLong()) }, highlights = stretches, interactionKey = seekKey,
+            positionLabel = { clockTime((it * duration).toLong()) }, interactionKey = seekKey,
             onPreviewChange = onPreview, playing = moving, onTouchChange = onScrubbing, levels = levels, chapters = pieces,
         )
     }

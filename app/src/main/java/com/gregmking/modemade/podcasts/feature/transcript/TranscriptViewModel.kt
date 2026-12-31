@@ -3,8 +3,6 @@ package com.gregmking.modemade.podcasts.feature.transcript
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.ads.AdBreak
-import com.gregmking.modemade.podcasts.data.ads.AdRepository
 import com.gregmking.modemade.podcasts.data.ai.TranscriptAnalyzer
 import com.gregmking.modemade.podcasts.data.transcript.FetchOutcome
 import com.gregmking.modemade.podcasts.data.transcript.StoredTranscript
@@ -60,7 +58,6 @@ class TranscriptViewModel @Inject constructor(
     private val transcriptions: Transcriptions,
     private val models: SpeechModels,
     private val settings: SettingsRepository,
-    private val adRepository: AdRepository,
     private val analyzer: TranscriptAnalyzer,
 ) : ViewModel() {
     private val episodeId = MutableStateFlow<Long?>(null)
@@ -87,20 +84,13 @@ class TranscriptViewModel @Inject constructor(
                 else -> TranscriptState.None(download, run as? TranscriptionStatus.Failed)
             }
         }.onEach { shown ->
-            // A finished timed transcript is analyzed for ads and auto-chapters once, while on screen.
+            // A finished timed transcript is read for chapters once, while on screen.
             val t = (shown as? TranscriptState.Ready)?.transcript?.transcript
-            if (t != null && t.complete && t.timed && (!t.adsChecked || !t.chaptersChecked)) {
+            if (t != null && t.complete && t.timed && !t.chaptersChecked) {
                 viewModelScope.launch { analyzer.analyze(id) }
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranscriptState.Loading)
-
-    /** The episode's ad breaks, marked in its transcript; none when Skip ad is off. */
-    val ads: StateFlow<List<AdBreak>> = combine(
-        episodeId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else adRepository.adBreaks(id) },
-        settings.skipAdButton,
-    ) { found, enabled -> if (!enabled) emptyList() else found }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Shows [id]'s transcript, fetching the show's own the first time. */
     fun show(id: Long) {

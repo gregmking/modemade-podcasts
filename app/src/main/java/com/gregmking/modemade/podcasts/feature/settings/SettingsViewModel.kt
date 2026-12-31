@@ -42,7 +42,6 @@ class SettingsViewModel @Inject constructor(
     fun setSkipBackSeconds(seconds: Int) { viewModelScope.launch { settings.setSkipBackSeconds(seconds) } }
     fun setSkipForwardSeconds(seconds: Int) { viewModelScope.launch { settings.setSkipForwardSeconds(seconds) } }
     fun setKeepPlaying(on: Boolean) { viewModelScope.launch { settings.setKeepPlaying(on) } }
-    fun setSkipAdButton(on: Boolean) { viewModelScope.launch { settings.setSkipAdButton(on) } }
     fun setAutoDownload(on: Boolean) { viewModelScope.launch { settings.setAutoDownload(on) } }
     fun setDownloadOnWifiOnly(on: Boolean) { viewModelScope.launch { settings.setDownloadOnWifiOnly(on) } }
     fun setRemovePlayedDownloads(on: Boolean) { viewModelScope.launch { settings.setRemovePlayedDownloads(on) } }

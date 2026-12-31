@@ -144,12 +144,10 @@ fun AppShell(
     // Read only by the rows and buttons that show it, so a new percent doesn't recompose the shell.
     val activeDownloads = playerVm.activeDownloads.collectAsStateWithLifecycle()
     val downloadState = remember(activeDownloads) { DownloadState { activeDownloads.value } }
-    val skipAdButton by playerVm.skipAdButton.collectAsStateWithLifecycle()
-    val miniAds by remember(nowPlaying.episodeId) { playerVm.adBreaks(nowPlaying.episodeId) }.collectAsStateWithLifecycle(emptyList())
     val transcriptReady by remember(nowPlaying.episodeId) { playerVm.transcriptReady(nowPlaying.episodeId) }.collectAsStateWithLifecycle(false)
     // Whenever the playing episode has a complete timed transcript (fetched automatically from its
-    // feed or transcribed on-device) and Podcasts is on screen, run on-device ad & chapter analysis.
-    LaunchedEffect(nowPlaying.episodeId, transcriptReady, skipAdButton) {
+    // feed or transcribed on-device) and Podcasts is on screen, make its chapters if it has none.
+    LaunchedEffect(nowPlaying.episodeId, transcriptReady) {
         val id = nowPlaying.episodeId
         if (id != null && transcriptReady) playerVm.analyzeTranscript(id)
     }
@@ -438,11 +436,7 @@ fun AppShell(
         accessory = {
             // The top of New already offers the episode that's on.
             if (current !is RecapRoute && !(current is NewRoute && unfinished != null && unfinished == nowPlaying.episodeId)) player?.let { p ->
-                MiniPlayer(
-                    p, expanded = playerOpen, onOpen = { playerOpen = true },
-                    ads = if (!skipAdButton) emptyList() else miniAds,
-                    onSkipAd = playerVm::skipAd,
-                )
+                MiniPlayer(p, expanded = playerOpen, onOpen = { playerOpen = true })
             }
         },
     ) {
@@ -475,10 +469,6 @@ fun AppShell(
                 onOpenShow = { id -> playerOpen = false; if (backStack.lastOrNull() != ShowRoute(id)) push(ShowRoute(id)) },
                 onScrubbing = { scrubbing = it },
                 covers = playerCovers,
-                onNotAnAd = { id, ad ->
-                    playerVm.notAnAd(id, ad)
-                    undoable(R.string.marked_not_ad) { playerVm.undoNotAnAd(id, ad) }
-                },
                 modifier = modifier,
             )
         }

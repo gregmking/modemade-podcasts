@@ -82,10 +82,7 @@ internal fun PlatformPodcastPlayer(parts: PodcastPlayerParts) {
             PlayerView.Transcript -> {
                 AppStyledText(if (parts.hasChapters) parts.chapterTitle else parts.title, type.headline,
                     page.padding(top = 12.dp).then(if (parts.hasChapters) parts.chapterLink() else Modifier).semantics { heading() }, maxLines = 1)
-                Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
-                    parts.Transcript(Modifier.fillMaxSize())
-                    parts.AdButtons(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 12.dp))
-                }
+                parts.Transcript(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp))
             }
             PlayerView.Sleep -> SleepPage(parts, page.weight(1f).padding(top = 12.dp))
         }
@@ -110,14 +107,13 @@ private fun Readout(parts: PodcastPlayerParts, modifier: Modifier) {
     }
 }
 
-/** Which chapter, and its name; or the way past an ad while one plays. An episode with neither has no line for them. */
+/** Which chapter, and its name. An episode without chapters has no line for them. */
 @Composable
 private fun Chapter(parts: PodcastPlayerParts, modifier: Modifier) {
-    if (!parts.hasChapters && !parts.hasAds) return Spacer(Modifier.height(8.dp))
+    if (!parts.hasChapters) return Spacer(Modifier.height(8.dp))
     val type = Modemade.tokens.typography
     Box(modifier.padding(top = 8.dp).heightIn(min = 56.dp), Alignment.CenterStart) {
-        if (parts.ad != null) parts.AdButtons()
-        else if (parts.hasChapters) Row(Modifier.fillMaxWidth().then(parts.chapterLink()).heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
+        Row(Modifier.fillMaxWidth().then(parts.chapterLink()).heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AppStyledText(parts.chapterTitle, type.body, Modifier.weight(1f), maxLines = 1)
             AppStyledText(stringResource(R.string.position_of_duration, "${parts.chapterIndex + 1}", "${parts.chapters.size}"), type.supporting,

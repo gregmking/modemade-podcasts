@@ -14,7 +14,7 @@ Reference: [Earnest v1.4.4](https://github.com/gregmking/Earnest/releases/tag/v1
 - [ ] Discover (Apple's charts, suggestions from follows, categories and their topics, new and rising shows), Podcast Index search (optional credentials), direct public and authenticated private HTTPS feed URLs, New list, season/archive filter, OPML import/export and JSON backups.
 - [ ] Saved episodes, offline downloads, Wi-Fi auto-download and inactive-show pause, optional per-show new-episode notifications.
 - [ ] Audio/video podcasts and HLS, fullscreen and picture-in-picture, background audio.
-- [ ] Publisher transcripts, private on-device transcription, transcript search and quote sharing; Podcasting 2.0/Podlove/ID3/notes/inferred chapters and chapter art; optional on-device ad-break detection.
+- [ ] Publisher transcripts, private on-device transcription, transcript search and quote sharing; Podcasting 2.0/Podlove/ID3/notes/inferred chapters and chapter art.
 - [ ] Playback speed, trim silence, enhance dialogue, configurable skips, sleep timer, end-of-chapter stop and extend controls, reorderable Up Next and instant resume.
 - [ ] Listening stats, saved time, streaks, history and yearly recap.
 - [ ] Media3/Android Auto, Cast, launcher widget, media notification, Bluetooth/lockscreen controls, adaptive UI and themed launcher icon.

@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Shared handle on Android's on-device Gemini Nano (via AICore / ML Kit GenAI Prompt API).
- * Serializes inference calls with a mutex so concurrent ad and chapter checks never collide with
+ * Serializes inference calls with a mutex so two episodes' chapters never collide with
  * AICore's single-request limit. Nothing leaves the phone.
  */
 @Singleton

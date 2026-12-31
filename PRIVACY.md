@@ -15,7 +15,7 @@ Everything Modemade Podcasts keeps is stored in its own private app storage on y
 - transcripts you've loaded or generated on your phone, along with optional cached episode audio and downloaded speech models
 - up to five recent search terms, which you can remove in Search
 - the podcast charts you've looked at, kept in the app's cache
-- listening sessions, time saved by trimming silence and skipping ads, and your yearly recap
+- listening sessions, time saved by trimming silence, time saved by skipping ads in older versions, and your yearly recap
 - private feed credentials, encrypted using Android Keystore and excluded from backups
 - your settings
 

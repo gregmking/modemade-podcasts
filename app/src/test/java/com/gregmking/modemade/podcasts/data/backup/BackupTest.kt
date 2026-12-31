@@ -13,6 +13,7 @@ import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
+import com.gregmking.modemade.podcasts.data.db.ListenSessionEntity
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.feature.settings.message
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
@@ -111,7 +112,6 @@ class BackupTest {
         ).single()
         settings.setThemeMode(ThemeMode.Dark)
         settings.setSpeed(1.5f)
-        settings.setSkipAdButton(false)
         settings.setQueue(listOf(epId))
         settings.setLastEpisodeId(epId)
         stats.recordListening(epId, "Field Notes", elapsedMs = 300_000L, trimmedMs = 15_000L, playedAt = 700L)
@@ -136,7 +136,6 @@ class BackupTest {
         db.episodes().setSaved(epId, null)
         settings.setThemeMode(ThemeMode.Light)
         settings.setSpeed(1f)
-        settings.setSkipAdButton(true)
         settings.setQueue(emptyList())
         settings.setLastEpisodeId(null)
 
@@ -150,7 +149,6 @@ class BackupTest {
         assertEquals(600L, after.savedAt)
         assertEquals(ThemeMode.Dark, settings.themeMode.first())
         assertEquals(1.5f, settings.speed.first())
-        assertEquals(false, settings.skipAdButton.first())
         assertEquals(listOf(epId), settings.queue.first())
         assertEquals(emptySet<Long>(), settings.pickedInQueue.first())
         assertEquals(epId, settings.lastEpisodeId.first())
@@ -177,6 +175,15 @@ class BackupTest {
 
     private fun reread(b: BackupContents) =
         BackupFile.read(ByteArrayInputStream(ByteArrayOutputStream().also { BackupFile.write(it, b) }.toByteArray()))
+
+    @Test fun `time once saved by skipping ads survives a backup and restore`() = runBlocking {
+        db.stats().insert(ListenSessionEntity(playedAt = 700L, showTitle = "Field Notes", msPlayed = 60_000L, adsSkippedMs = 30_000L))
+        val bytes = ByteArrayOutputStream().also { BackupFile.write(it, backup.collect()) }.toByteArray()
+        db.openHelper.writableDatabase.execSQL("DELETE FROM listening_sessions")
+
+        assertEquals(1, backup.restore(BackupFile.read(ByteArrayInputStream(bytes))).listens)
+        assertEquals(30_000L, db.stats().allNow().single().adsSkippedMs)
+    }
 
     private suspend fun show(url: String, followed: Boolean) = db.shows().insert(
         ShowEntity(
