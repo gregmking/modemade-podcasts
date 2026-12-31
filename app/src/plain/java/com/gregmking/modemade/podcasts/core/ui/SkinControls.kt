@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.isSpecified
@@ -11,8 +12,12 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import com.gregmking.modemade.design.api.AppBusyMark
 import androidx.compose.foundation.background
@@ -90,10 +95,23 @@ fun Text(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspe
     textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip, softWrap: Boolean = true) =
     BasicText(text, modifier, inked(style, color, textAlign), overflow = overflow, softWrap = softWrap, maxLines = maxLines)
 
+/** Links that bring no look of their own, such as those in show notes, are underlined: the accent alone can be the ink's own color. */
+@Composable
+private fun linked(text: AnnotatedString): AnnotatedString {
+    val accent = Modemade.tokens.colors.accent
+    return remember(text, accent) {
+        val styles = TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline))
+        text.mapAnnotations { range ->
+            val link = range.item
+            if (link is LinkAnnotation.Url && link.styles == null) AnnotatedString.Range(link.copy(styles = styles), range.start, range.end, range.tag) else range
+        }
+    }
+}
+
 @Composable
 fun Text(text: AnnotatedString, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle? = null,
     textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip, softWrap: Boolean = true) =
-    BasicText(text, modifier, inked(style, color, textAlign), overflow = overflow, softWrap = softWrap, maxLines = maxLines)
+    BasicText(linked(text), modifier, inked(style, color, textAlign), overflow = overflow, softWrap = softWrap, maxLines = maxLines)
 
 @Composable
 fun Icon(painter: Painter, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = currentInk()) =

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,6 +19,11 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.design.api.ThemeMode
@@ -76,6 +82,16 @@ class SkinControlsTest {
         rule.onNodeWithText("Wait").assertIsNotEnabled()
         rule.onNodeWithText("Season 2").assertIsSelected().performClick()
         rule.runOnIdle { assertEquals(2, taps) }
+    }
+
+    @Test
+    fun aLinkInShowNotesIsUnderlined() {
+        rule.setContent { PodcastsTheme(ThemeMode.Light) { Text(AnnotatedString.fromHtml("Thanks to <a href=\"https://example.org\">our sponsor</a>.")) } }
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText("our sponsor", substring = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val drawn = layouts.single().layoutInput.text
+        val underlined = drawn.spanStyles.filter { it.item.textDecoration == TextDecoration.Underline }
+        assertEquals(listOf("our sponsor"), underlined.map { drawn.text.substring(it.start, it.end) }.distinct())
     }
 
     @Test
