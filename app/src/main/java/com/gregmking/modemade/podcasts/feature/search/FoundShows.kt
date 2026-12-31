@@ -114,7 +114,7 @@ class FoundShowsViewModel @Inject constructor(
     }
 
     private suspend fun carryOut(feedUrl: String, task: ShowTask, login: FeedLogin?, listing: SearchResult?) {
-        val id = repository.openShow(feedUrl, login, listOfNotNull(listing, chartShows.known.value[listing?.appleId]))
+        val id = repository.openShow(feedUrl, login, listOfNotNull(listing, chartShows.known.value[listing?.appleId]), onAdded = downloads::enqueueAutoDownloads)
         if (listing != null && repository.seemsBehind(id, listing.feedUrl, listing.newestAt)) inTime { repository.catchUp(id, listing.feedUrl, listing.newestAt) }
         when (task) {
             ShowTask.Open -> if (stillWanted(feedUrl, task)) events.send(ShowEvent.Open(id))

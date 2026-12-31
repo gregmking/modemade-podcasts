@@ -315,6 +315,73 @@ class SameShowTest {
         assertEquals(60, episodes(here).size)
     }
 
+    @Test fun `a slow show you only looked at doesn't get a second copy`() = runBlocking {
+        feeds[mine] = rss(items(9), guid = id)
+        val here = repository.openShow(mine)
+        db.shows().setRefreshedAt(here, 1)
+        slow += mine
+        feeds[apple] = rss(items(9, host = "elsewhere.example"), guid = id)
+        assertEquals(here, tap(listing(guid = id)))
+        assertEquals(1, db.shows().count())
+    }
+
+    @Test fun `one failure doesn't move a show to an address with less`() = runBlocking {
+        val bonus = listOf(Item(100, 2, "bonus1"), Item(101, 4, "bonus2"))
+        for (own in listOf(rss(items(60, count = 60)), rss(items(60, count = 40) + bonus))) {
+            db.clearAllTables()
+            redirects.remove(mine)
+            feeds[mine] = own
+            val here = repository.follow(mine)
+            val before = episodes(here).size
+            redirects[mine] = 503 to mine
+            val new = "https://new.example.com/feed"
+            feeds[new] = rss(listOf(Item(61, 0)) + items(60, count = 25))
+            assertEquals(here, repository.follow(new))
+            assertEquals(mine, show(here).feedUrl)
+            redirects.remove(mine)
+            repository.refresh(here)
+            assertEquals(before, episodes(here).size)
+        }
+    }
+
+    @Test fun `a dead show moves to an address that has the same episodes, before there's a newer one`() = runBlocking {
+        for (byHand in listOf(false, true)) {
+            db.clearAllTables()
+            feeds[mine] = rss(items(9), guid = id)
+            val here = repository.follow(mine)
+            feeds.remove(mine)
+            db.shows().setRefreshedAt(here, 1)
+            feeds[apple] = rss(items(9), guid = id)
+            assertEquals(here, if (byHand) repository.follow(apple) else tap(listing(guid = id)))
+            assertEquals(apple, show(here).feedUrl)
+        }
+    }
+
+    @Test fun `new episodes found while opening a show are told about`() = runBlocking {
+        feeds[mine] = rss(items(9, daysAgo = 2), guid = id)
+        val here = repository.follow(mine)
+        db.shows().setRefreshedAt(here, 1)
+        feeds[mine] = rss(items(10, daysAgo = 1), guid = id)
+        val added = mutableListOf<Long>()
+        repository.openShow(apple, listings = listOf(listing(guid = id)), onAdded = { added += it })
+        assertEquals(listOf(episodes(here).first { it.guid == "e10" }.id), added)
+    }
+
+    @Test fun `an address goes with the show that opens by it, also when it sends on to another`() = runBlocking {
+        feeds[mine] = rss(items(9, daysAgo = 20), guid = id)
+        val old = repository.follow(mine)
+        tap(listing(guid = id))
+        redirects[mine] = 403 to mine
+        db.shows().setRefreshedAt(old, 1)
+        val target = "https://target.example.com/feed"
+        feeds[target] = rss(items(14, count = 10, daysAgo = 15, host = "newhost.example"), guid = id)
+        redirects[apple] = 301 to target
+        val works = tap(listing(guid = id))
+        assertNotEquals(old, works)
+        assertEquals(works, repository.followed().first().find(listing(guid = id)))
+        assertEquals(works, repository.followed().first().find(listing(target, guid = id)))
+    }
+
     @Test fun `joining goes on with the feed that has every episode`() = runBlocking {
         for (first in listOf(10, 60)) {
             db.clearAllTables()
@@ -452,6 +519,7 @@ class SameShowTest {
         val here = repository.follow(mine)
         repository.finish(episodes(here).first().id)
         feeds.remove(mine)
+        db.shows().setRefreshedAt(here, 1)
         feeds[apple] = rss(items(11, daysAgo = 28), guid = id)
         assertEquals(here, tap(listing(guid = id, newestAt = System.currentTimeMillis())))
         assertEquals(apple, show(here).feedUrl)
