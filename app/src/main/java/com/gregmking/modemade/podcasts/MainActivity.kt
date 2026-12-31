@@ -34,6 +34,7 @@ import com.gregmking.modemade.podcasts.playback.PlayerConnection
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -97,6 +98,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             initialTheme = settings.themeMode.first()
         }
+        // Again whenever the page starts over, as it does when the phone turns dark: the icons are drawn in one theme.
+        lifecycleScope.launch(Dispatchers.Default) { AppShortcuts.publish(this@MainActivity) }
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {

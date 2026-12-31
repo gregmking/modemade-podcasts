@@ -18,7 +18,7 @@ internal fun hourLabel(context: Context, hour: Int, locale: Locale): String {
 /** Labels under the 24 hour bars: midnight, 6 AM, noon and 6 PM, each over its six hours. */
 internal fun hourAxis(context: Context, locale: Locale): List<String> = List(4) { hourLabel(context, it * 6, locale) }
 
-/** Weekday initials, Monday first, matching [com.gregmking.modemade.podcasts.data.ListenPatterns.byWeekday]. */
+/** Weekday initials, Monday first, matching [com.gregmking.modemade.common.ListenPatterns.byWeekday]. */
 internal fun weekdayAxis(locale: Locale): List<String> =
     DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW, locale) }
 
