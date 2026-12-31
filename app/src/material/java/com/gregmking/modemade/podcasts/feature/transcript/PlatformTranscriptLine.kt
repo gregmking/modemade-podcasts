@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gregmking.modemade.podcasts.core.motion.Motion
 
-/** One stretch of speech. What's being [said] sits in a bubble of the cover's color, and reads heavier. */
+/** One stretch of speech. What's being [said] sits in a bubble of the cover's color. Its weight stays, so its words don't wrap differently. */
 @Composable
 internal fun PlatformTranscriptLine(text: AnnotatedString, time: String?, searching: Boolean, said: Boolean, quiet: Boolean, press: Modifier, above: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -31,6 +31,6 @@ internal fun PlatformTranscriptLine(text: AnnotatedString, time: String?, search
         .padding(horizontal = 16.dp, vertical = room.coerceAtLeast(0.dp))) {
         above()
         if (searching && time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        Text(text, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight(if (said) 680 else 500), letterSpacing = (-0.1).sp), color = ink)
+        Text(text, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.1).sp), color = ink)
     }
 }

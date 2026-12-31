@@ -1,6 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,7 +85,8 @@ fun ChapterRow(
             } else {
                 Box(Modifier.widthIn(min = 24.dp), contentAlignment = Alignment.Center) {
                     if (current) NowPlayingBars(playing = playing, color = content)
-                    else Text(formatNumber(index + 1), style = MaterialTheme.typography.labelLarge, color = content)
+                    // The number keeps its room under the bars, so the name beside it doesn't wrap differently.
+                    Text(formatNumber(index + 1), if (current) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, style = MaterialTheme.typography.labelLarge, color = content)
                 }
             }
         },
