@@ -8,9 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -30,7 +28,7 @@ import com.gregmking.modemade.podcasts.data.db.TopShow
 import com.gregmking.modemade.podcasts.feature.stats.RecapPager
 import com.gregmking.modemade.podcasts.feature.stats.StatsContent
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
-import java.io.File
+import com.gregmking.modemade.podcasts.savePicture
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertTrue
@@ -62,14 +60,7 @@ class ListeningPagesTest {
         )
     }
 
-    private fun save(name: String) {
-        rule.waitForIdle()
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-        assertTrue(bitmap.width > 0 && bitmap.height > 0)
-        val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "$name.png")
-        output.parentFile!!.mkdirs()
-        output.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    private fun save(name: String) = rule.onRoot().savePicture(name)
 
     private fun recap(mode: ThemeMode, name: String) {
         var at by mutableIntStateOf(0)

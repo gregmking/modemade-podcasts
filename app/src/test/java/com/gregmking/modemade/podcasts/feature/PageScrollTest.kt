@@ -1,12 +1,9 @@
 package com.gregmking.modemade.podcasts.feature
 
-import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
+import com.gregmking.modemade.podcasts.savePicture
 import org.robolectric.annotation.GraphicsMode
 import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.core.design.ThemeMode
-import java.io.File
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
@@ -86,12 +83,7 @@ class PageScrollTest {
         rule.setContent {
             PodcastsTheme(ThemeMode.Dark) { StatsContent(StatsPeriod.AllTime, summary, emptyList(), PaddingValues(), {}, {}, {}, {}) }
         }
-        fun capture(edge: String) {
-            val path = File("build/podcast-renders/${BuildConfig.FLAVOR}", "stats-$edge.png")
-            path.parentFile!!.mkdirs()
-            val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-            path.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-        }
+        fun capture(edge: String) = rule.onRoot().savePicture("stats-$edge")
         capture("initial")
         // The Nothing look goes on to its charts.
         dragsTo(if (BuildConfig.FLAVOR == "nothing") "By day" else "Show 19")
