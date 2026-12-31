@@ -73,6 +73,7 @@ class ShowIdentityTest {
         assertTrue("Counted on the way", haveSameEpisodes(marks(20), marks(20, host = "counter.example/track/files.example")))
         assertTrue("One of twenty differs", haveSameEpisodes(marks(20), marks(19)  + EpisodeMark("x", 20_000L, "https://other.example/x.mp3")))
         assertFalse("A version without ads", haveSameEpisodes(marks(20), marks(20, host = "adfree.example")))
+        assertFalse("One that only asks for it differently", haveSameEpisodes(marks(20), marks(20).map { it.copy(audioUrl = it.audioUrl + "?feed=paid") }))
         assertFalse("One has more", haveSameEpisodes(marks(20), marks(20).filterIndexed { i, _ -> i % 3 != 0 }))
         assertFalse("Never at the same time", haveSameEpisodes(marks(5), marks(5, from = 50)))
         assertFalse(haveSameEpisodes(marks(5), emptyList()))
@@ -80,7 +81,7 @@ class ShowIdentityTest {
     }
 
     @Test fun `counting services aren't part of a file's address`() {
-        assertEquals("files.example/show/1.mp3", audioKey("https://counter.example/track/pod.example/e/files.example/show/1.mp3?x=1#t"))
+        assertEquals("files.example/show/1.mp3?x=1", audioKey("https://counter.example/track/pod.example/e/files.example/show/1.mp3?x=1#t"))
         assertEquals("files.example/show/1.mp3", audioKey("http://files.example/show/1.mp3"))
     }
 }

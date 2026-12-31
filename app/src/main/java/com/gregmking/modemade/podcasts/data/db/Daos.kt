@@ -454,12 +454,9 @@ interface TranscriptDao {
     @Query("UPDATE transcripts SET chaptersChecked = 1 WHERE episodeId = :episodeId")
     suspend fun setChaptersChecked(episodeId: Long)
 
-    @Query("SELECT t.episodeId FROM transcripts t JOIN episodes e ON e.id = t.episodeId WHERE e.showId IN (:showIds)")
+    /** Finished ones: with nothing being transcribed, others were given up. */
+    @Query("SELECT t.episodeId FROM transcripts t JOIN episodes e ON e.id = t.episodeId WHERE t.complete = 1 AND e.showId IN (:showIds)")
     suspend fun episodesWithTranscript(showIds: List<Long>): List<Long>
-
-    /** Episodes with a transcript that isn't finished, which may be being made. */
-    @Query("SELECT episodeId FROM transcripts WHERE complete = 0")
-    suspend fun unfinished(): List<Long>
 
     @Query("UPDATE transcripts SET episodeId = :to WHERE episodeId = :from")
     suspend fun moveTranscript(from: Long, to: Long)
@@ -473,10 +470,10 @@ interface TranscriptDao {
     @Query("UPDATE chapters SET episodeId = :to WHERE episodeId = :from")
     suspend fun moveChapters(from: Long, to: Long)
 
-    /** Gives the transcript of [from] to [to], which has none, with the chapters made from it if [to] has none either. */
+    /** Gives the transcript of [from] to [to], which has none or an unfinished one, with the chapters made from it if [to] has none either. */
     @Transaction
     suspend fun move(from: Long, to: Long) {
-        clearLines(to)
+        remove(to)
         moveTranscript(from, to)
         moveLines(from, to)
         dropChapters(from, unless = to)

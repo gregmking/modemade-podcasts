@@ -456,7 +456,7 @@ class Backup @Inject constructor(
                         if (index >= b.shows.size) break
                         val show = b.shows[index]
                         out[index] = try {
-                            val id = podcasts.openShow(show.feedUrl)
+                            val id = podcasts.openShow(show.feedUrl, asIs = true)
                             val existing = db.shows().showNow(id)
                             if (show.followed) {
                                 if (existing?.followed != true) {

@@ -14,7 +14,6 @@ import com.gregmking.modemade.podcasts.data.art.CoverFiles
 import com.gregmking.modemade.podcasts.data.backup.LibrarySnapshot
 import com.gregmking.modemade.podcasts.data.backup.RestoreLibraryWorker
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
-import com.gregmking.modemade.podcasts.data.LibraryDuplicates
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.refresh.EpisodeNotifier
 import com.gregmking.modemade.podcasts.data.refresh.RefreshWorker
@@ -39,7 +38,6 @@ class EarnestApplication : Application(), SingletonImageLoader.Factory, Configur
     @Inject lateinit var notifier: EpisodeNotifier
     @Inject lateinit var library: LibrarySnapshot
     @Inject lateinit var repository: PodcastRepository
-    @Inject lateinit var duplicates: LibraryDuplicates
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var covers: CoverFiles
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
@@ -64,7 +62,6 @@ class EarnestApplication : Application(), SingletonImageLoader.Factory, Configur
         EarnestWidget.refreshPreview(this)
         // The player's service keeps the other one.
         scope.launch(Dispatchers.IO) { UpNextWidget.keep(this@EarnestApplication, settings, repository, covers) }
-        scope.launch(Dispatchers.IO) { duplicates.watch() }
         // Housekeeping that nothing on screen waits for: off the main thread, so the first frame
         // (or the playback service, when that's what started the process) isn't held up by
         // system calls, drawing the shortcut icons and starting WorkManager.

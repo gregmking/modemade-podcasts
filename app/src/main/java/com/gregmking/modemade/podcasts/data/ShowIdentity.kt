@@ -9,15 +9,16 @@ import java.security.MessageDigest
 
 /*
  * How a show is recognized, whichever way it comes in. An address of a show in the library is that show. Failing
- * that it takes two things that agree: its name, and an id it shares or the same episodes. A name alone never
- * decides, since shows share those, and neither does an id alone, since feeds copy those from each other. A private
- * feed is only ever itself: a paid version without ads isn't the show everyone gets.
+ * that it takes two things that agree: its name, and an id a directory knows it by or the same episodes. A name alone
+ * never decides, since shows share those, and neither does an id alone, since feeds copy those from each other. A
+ * private feed is only ever itself: a paid version without ads isn't the show everyone gets. Not every one says that
+ * it's private, so an address you give yourself, and joining two shows in the library, go by the episodes' files.
  */
 
 /** The shows in [all], to find one a directory lists. Where several fit, the first in the list is it. */
 class ShowLookup(all: List<ShowIds>) {
     private val byAddress = HashMap<String, ShowIds>()
-    private val byName: Map<String, List<ShowIds>> = all.filter { it.isPrivate == false }.groupBy { nameKey(it.title) } - ""
+    private val byName: Map<String, List<ShowIds>> by lazy { all.filter { it.isPrivate == false }.groupBy { nameKey(it.title) } - "" }
 
     init {
         // Where a show is now comes before where another one used to be.
@@ -45,9 +46,6 @@ internal fun ShowIds.sharesId(listing: SearchResult): Boolean =
     (listing.guid != null && listing.guid.lowercase() in guids) ||
         (listing.appleId != null && listing.appleId == appleId) ||
         (listing.formerUrl != null && feedKey(listing.formerUrl).let { key -> urls.any { feedKey(it) == key } })
-
-internal fun ShowIds.sharesId(other: ShowIds): Boolean =
-    guids.any { it in other.guids } || (appleId != null && appleId == other.appleId) || urls.mapTo(HashSet(), ::feedKey).let { mine -> other.urls.any { feedKey(it) in mine } }
 
 /** The show's own id, and those a directory gives it for its addresses when it has none. */
 internal val ShowIds.guids: Set<String> get() = urls.mapTo(HashSet(), ::feedGuid).apply { guid?.let { add(it) } }
@@ -80,11 +78,15 @@ internal fun shareAnEpisode(a: List<EpisodeMark>, b: List<EpisodeMark>): Boolean
     return b.any { it.guid in guids || it.publishedAt in times }
 }
 
-/** [url] without the counting services it passes through on the way ("counter.example/track/files.example/1.mp3") and what comes after the "?". */
+/**
+ * [url] without the counting services it passes through on the way ("counter.example/track/files.example/1.mp3"). What
+ * comes after the "?" stays: some hosts give paid feeds the same file name, and only that says to leave out the ads.
+ */
 internal fun audioKey(url: String): String {
-    val parts = url.substringBefore('#').substringBefore('?').substringAfter("://").split('/')
+    val address = url.substringBefore('#').substringAfter("://")
+    val parts = address.substringBefore('?').split('/')
     val host = parts.dropLast(1).indexOfLast { Host.matches(it) }.coerceAtLeast(0)
-    return parts.drop(host).joinToString("/")
+    return parts.drop(host).joinToString("/") + address.substringAfter('?', "").let { if (it.isEmpty()) "" else "?$it" }
 }
 
 /**

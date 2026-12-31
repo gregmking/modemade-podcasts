@@ -33,10 +33,12 @@ class RefreshWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val summary = downloads.autoDownloadAfter(RefreshSummary::newEpisodeIds) {
-            repository.refreshAll().also { notifier.notifyNewEpisodes(it.newEpisodeIds) }
+            val read = repository.refreshAll()
+            // Reading a show can be what shows that it's another one's double. Before anything is told or
+            // downloaded about its new episodes, so that neither is for one that goes.
+            val joined = duplicates.tryJoin()
+            read.copy(newEpisodeIds = read.newEpisodeIds.map { joined[it] ?: it }.distinct()).also { notifier.notifyNewEpisodes(it.newEpisodeIds) }
         }
-        // Reading a show can be what shows that it's another one's double.
-        duplicates.tryJoin()
         // What's been played since the app was last on screen, for Android's backup.
         library.trySave()
         // Some feeds failing is normal (a host is down). All of them failing is more likely the

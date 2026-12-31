@@ -5,6 +5,9 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
+import com.gregmking.modemade.podcasts.data.backup.Backup
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
@@ -16,17 +19,19 @@ import com.gregmking.modemade.podcasts.data.opml.OpmlFeed
 import com.gregmking.modemade.podcasts.data.search.SearchResult
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
+import com.gregmking.modemade.podcasts.transcription.Transcriptions
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -68,6 +73,7 @@ class SameShowTest {
     private lateinit var db: EarnestDatabase
     private lateinit var repository: PodcastRepository
     private lateinit var settings: SettingsRepository
+    private lateinit var downloads: DownloadRepository
     private lateinit var duplicates: LibraryDuplicates
 
     @Before fun setUp() {
@@ -80,7 +86,8 @@ class SameShowTest {
         repository = PodcastRepository(db, client)
         settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("s.preferences_pb") }, scope)
         val audio = EpisodeAudio(context, client)
-        duplicates = LibraryDuplicates(db, repository, settings, DownloadRepository(context, db.episodes(), db.shows(), audio, settings, scope), audio)
+        downloads = DownloadRepository(context, db.episodes(), db.shows(), audio, settings, scope)
+        duplicates = LibraryDuplicates(db, settings, downloads, audio, Transcriptions(context))
     }
 
     @After fun tearDown() { scope.cancel(); db.close() }
@@ -107,7 +114,18 @@ class SameShowTest {
     private fun listing(url: String = apple, title: String = "Harbor Lights", guid: String? = null, appleId: Long? = 7, newestAt: Long? = null) =
         SearchResult(url, title, null, null, null, null, newestAt, appleId, guid)
 
-    private suspend fun tap(vararg listings: SearchResult) = repository.openShow(listings[0].feedUrl, listings = listings.toList()).also { repository.follow(it) }
+    /** Follows a show in Discover, as FoundShows does. */
+    private suspend fun tap(vararg listings: SearchResult) = repository.openShow(listings[0].feedUrl, listings = listings.toList()).also {
+        if (repository.seemsBehind(it, listings[0])) repository.catchUp(it, listings[0])
+        repository.follow(it)
+    }
+
+    /** Returns how many shows went into another. */
+    private suspend fun join(downloading: Set<Long> = emptySet()): Int {
+        val before = db.shows().count()
+        duplicates.join { downloading }
+        return before - db.shows().count()
+    }
     private suspend fun show(id: Long) = db.shows().showNow(id)!!
     private suspend fun episodes(show: Long) = repository.episodes(show).first()
 
@@ -165,7 +183,7 @@ class SameShowTest {
         feeds[copied] = rss(items(3, host = "copied.example", guid = "c"), title = "Harbor Lights Extra", guid = id)
         repository.follow(copied)
         assertEquals(3, db.shows().followedNow().size)
-        assertEquals(0, duplicates.join(emptySet()))
+        assertEquals(0, join())
     }
 
     @Test fun `a paid feed stays apart from the public one`() = runBlocking {
@@ -176,7 +194,7 @@ class SameShowTest {
         feeds[apple] = rss(items(9), guid = id)
         val ids = listOf(repository.follow(paid), repository.follow(unlisted), tap(listing(guid = id)))
         assertEquals(3, ids.toSet().size)
-        assertEquals(0, duplicates.join(emptySet()))
+        assertEquals(0, join())
         assertNull(show(ids[0]).appleId)
     }
 
@@ -187,6 +205,47 @@ class SameShowTest {
         feeds[paid] = rss(items(9), extra = "<itunes:new-feed-url>$apple</itunes:new-feed-url>")
         assertNotEquals(public, repository.follow(paid))
         assertNull(show(public).formerUrls)
+    }
+
+    @Test fun `a paid feed that doesn't say so stays apart by the files it plays`() = runBlocking {
+        val paid = "https://members.example.com/feed/8f3a11"
+        feeds[apple] = rss(items(10), guid = id)
+        val public = tap(listing(guid = id))
+        feeds[paid] = rss(items(9, daysAgo = 1, host = "adfree.example"), guid = id)
+        val mine = repository.follow(paid)
+        assertNotEquals(public, mine)
+        assertNull(show(public).formerUrls)
+        assertEquals(0, join())
+        assertEquals("adfree.example", episodes(mine).first().audioUrl.substringAfter("://").substringBefore('/'))
+    }
+
+    @Test fun `a show never moves to a directory's address that stopped earlier`() = runBlocking {
+        feeds[mine] = rss(items(11), guid = id)
+        feeds[apple] = rss(items(7, daysAgo = 40), guid = id)
+        val here = repository.follow(mine)
+        // Another directory knows of newer episodes, at an address of its own.
+        assertEquals(here, tap(listing(guid = id, newestAt = 1), listing("https://index.example.com/feed", guid = id, newestAt = System.currentTimeMillis() + 30 * 86_400_000L)))
+        assertEquals(mine, show(here).feedUrl)
+        // Its own can't be read just now, and hasn't been for long.
+        val own = feeds.remove(mine)!!
+        db.shows().setRefreshedAt(here, 1)
+        tap(listing(guid = id, newestAt = 1))
+        assertEquals(mine, show(here).feedUrl)
+        assertEquals((7..11).map { "e$it" }.toSet(), episodes(here).map { it.guid }.toSet())
+        feeds[mine] = own
+        repository.refresh(here)
+        assertEquals(5, episodes(here).size)
+    }
+
+    @Test fun `a feed behind the publisher's own address stays at that`() = runBlocking {
+        val own = "https://publisher.example.com/feed"
+        feeds[mine] = rss(items(9), extra = "<itunes:new-feed-url>$own</itunes:new-feed-url>")
+        redirects[own] = 301 to mine
+        val here = repository.follow(mine)
+        repeat(4) {
+            repository.refresh(here)
+            assertEquals(own, show(here).feedUrl)
+        }
     }
 
     @Test fun `a permanent redirect moves a show, a temporary one doesn't`() = runBlocking {
@@ -289,7 +348,7 @@ class SameShowTest {
         val queued = listOf(appleBy.getValue("e4").id, mineBy.getValue("e5").id)
         settings.setQueue(queued)
 
-        assertEquals(1, duplicates.join(emptySet()))
+        assertEquals(1, join())
         val show = db.shows().followedNow().single()
         assertEquals(1, db.shows().count())
         assertEquals("The one followed first", a, show.id)
@@ -308,7 +367,7 @@ class SameShowTest {
         val listen = db.stats().allNow().single()
         assertEquals(listOf(a, all.getValue("e8").id), listOf(listen.showId, listen.episodeId))
 
-        assertEquals("Again changes nothing", 0, duplicates.join(emptySet()))
+        assertEquals("Again changes nothing", 0, join())
         repository.refresh(a)
         assertEquals(all.keys, episodes(a).map { it.guid }.toSet())
         assertTrue(episodes(a).first { it.guid == "e8" }.played)
@@ -318,7 +377,7 @@ class SameShowTest {
     @Test fun `episodes with other ids are paired by when they came out and their file`() = runBlocking {
         val (a, b) = twice(rss(items(9)), rss(items(9, guid = "host2/")))
         repository.finish(episodes(b).first().id)
-        assertEquals(1, duplicates.join(emptySet()))
+        assertEquals(1, join())
         assertEquals(5, episodes(a).size)
         assertTrue(episodes(a).first().played)
     }
@@ -327,16 +386,85 @@ class SameShowTest {
         val (a, b) = twice(rss(items(9)), rss(items(9)))
         val both = listOf(episodes(a), episodes(b)).map { it.first().id }
         settings.setLastEpisodeId(both[0])
-        assertEquals(0, duplicates.join(setOf(both[1])))
+        assertEquals(0, join(setOf(both[1])))
         assertEquals(2, db.shows().followedNow().size)
-        assertEquals(1, duplicates.join(emptySet()))
+        assertEquals(1, join())
         assertEquals(both[0], episodes(a).first().id)
     }
+
+    @Test fun `what's in the player goes on from its own place`() = runBlocking {
+        val (a, b) = twice(rss(items(9)), rss(items(9)))
+        repository.finish(episodes(a).first().id)
+        val playing = episodes(b).first().id
+        repository.savePosition(playing, 2_400_000)
+        settings.setLastEpisodeId(playing)
+        assertEquals(1, join())
+        val kept = episodes(a).first()
+        assertEquals(playing, kept.id)
+        assertFalse(kept.played)
+        assertEquals(2_400_000L, kept.positionMs)
+    }
+
+    @Test fun `a finished transcript wins from one that was given up`() = runBlocking {
+        val (a, b) = twice(rss(items(9)), rss(items(9)))
+        val (done, given) = listOf(a, b).map { episodes(it).first().id }
+        for ((episode, text) in listOf(done to "All of it", given to "Some")) {
+            db.transcripts().upsert(TranscriptEntity(episode, TranscriptEntity.SOURCE_DEVICE, timed = true, complete = episode == done, createdAt = 1))
+            db.transcripts().insertLines(listOf(TranscriptLineEntity(episode, 0, 0, 1, null, text)))
+        }
+        settings.setLastEpisodeId(given)
+        assertEquals(1, join())
+        assertEquals(given, episodes(a).first().id)
+        assertTrue(db.transcripts().transcriptNow(given)!!.complete)
+        assertEquals("All of it", db.transcripts().linesNow(given).single().text)
+    }
+
+    @Test fun `it says where episodes went, with the ids of the feed that's read from now on`() = runBlocking {
+        val (a, b) = twice(rss(items(9, daysAgo = 1)), rss(items(10, count = 6, guid = "new/")))
+        val new = episodes(b).associateBy { it.guid }
+        val moved = duplicates.join { emptySet() }
+        val all = episodes(a)
+        assertEquals((5..10).map { "new/$it" }.toSet(), all.map { it.guid }.toSet())
+        assertEquals(all.first { it.guid == "new/9" }.id, moved[new.getValue("new/9").id])
+        assertNull("It only moved along", moved[new.getValue("new/10").id])
+    }
+
+    @Test fun `a backup with both copies brings back what you did with each, to be joined after`() = runBlocking {
+        val (a, b) = twice(rss(items(9)), rss(items(9, guid = "host2/")))
+        repository.finish(episodes(a)[0].id)
+        repository.finish(episodes(b)[1].id)
+        repository.setNotifyNew(a, true)
+        val backup = Backup(ApplicationProvider.getApplicationContext(), db, repository, settings, ListeningStats(db))
+        val file = backup.collect()
+        db.clearAllTables()
+        assertEquals(0, backup.restore(file).missingEpisodes)
+        assertEquals(2, db.shows().followedNow().size)
+        assertEquals(1, join())
+        val show = db.shows().followedNow().single()
+        assertTrue(show.notifyNew)
+        assertEquals(listOf(true, true, false, false, false), episodes(show.id).map { it.played })
+    }
+
+    @Test fun `a download that waits is known in a process that just started`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        WorkManager.initialize(context, Configuration.Builder().build())
+        val (a, b) = twice(rss(items(9)), rss(items(9)))
+        downloads.enqueue(episodes(b).first().id)
+        await { WorkManager.getInstance(context).getWorkInfosByTagFlow(DownloadRepository.TAG_DOWNLOAD).first().isNotEmpty() }
+        val fresh = DownloadRepository(context, db.episodes(), db.shows(), EpisodeAudio(context, OkHttpClient()), settings, scope)
+        val waiting = episodes(b).first().id
+        assertEquals(setOf(waiting), fresh.underway())
+        assertTrue("Not while the app is on screen, as it is in tests", duplicates.tryJoin().isEmpty())
+        duplicates.join(fresh::underway)
+        assertEquals(waiting, episodes(a).first().id)
+    }
+
+    private suspend fun await(check: suspend () -> Boolean) = withTimeout(10_000) { while (!check()) delay(20) }
 
     @Test fun `copies whose ids mean different episodes stay apart`() = runBlocking {
         val (_, _) = twice(rss(items(9, guid = "n"), guid = id),
             rss(listOf(Item(50, 0, "n5", "files2.example", "Something else"), Item(8, 1, "k8")), guid = id))
-        assertEquals(0, duplicates.join(emptySet()))
+        assertEquals(0, join())
         assertEquals(2, db.shows().followedNow().size)
     }
 
@@ -344,9 +472,9 @@ class SameShowTest {
         val (a, b) = twice(rss(items(9)), rss(items(9)))
         repository.unfollow(a)
         repository.unfollow(b)
-        assertEquals(0, duplicates.join(emptySet()))
+        assertEquals(0, join())
         repository.follow(b)
-        assertEquals(1, duplicates.join(emptySet()))
+        assertEquals(1, join())
         assertEquals(b, db.shows().followedNow().single().id)
     }
 }

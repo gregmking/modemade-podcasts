@@ -115,6 +115,7 @@ class FoundShowsViewModel @Inject constructor(
 
     private suspend fun carryOut(feedUrl: String, task: ShowTask, login: FeedLogin?, listing: SearchResult?) {
         val id = repository.openShow(feedUrl, login, listOfNotNull(listing, chartShows.known.value[listing?.appleId]))
+        if (listing != null && repository.seemsBehind(id, listing)) inTime { repository.catchUp(id, listing) }
         when (task) {
             ShowTask.Open -> if (stillWanted(feedUrl, task)) events.send(ShowEvent.Open(id))
             ShowTask.Follow -> repository.follow(id)
@@ -131,9 +132,13 @@ class FoundShowsViewModel @Inject constructor(
 
     /** A show opened before may have newer episodes by now. Without a good connection, the ones it has will do; the rest arrive later. */
     private suspend fun readAgain(showId: Long, login: FeedLogin?) {
-        if (!repository.isOld(showId)) return
+        if (repository.isOld(showId)) inTime { repository.refreshWithNewIds(showId, login) }
+    }
+
+    /** Waits a while for [read], which returns the new episodes it found. Without a good connection it goes on by itself. */
+    private suspend fun inTime(read: suspend () -> List<Long>) {
         try {
-            withTimeoutOrNull(LongestWait) { downloads.autoDownloadAfter({ ids: List<Long> -> ids }) { repository.refreshWithNewIds(showId, login) } }
+            withTimeoutOrNull(LongestWait) { downloads.autoDownloadAfter({ ids: List<Long> -> ids }, read) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: LoginRequired) {

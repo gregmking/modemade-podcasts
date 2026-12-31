@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.data
 
+import android.app.ActivityManager
+import android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
 import android.util.Log
 import androidx.room.withTransaction
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
@@ -8,14 +10,12 @@ import com.gregmking.modemade.podcasts.data.db.ShowIds
 import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
+import com.gregmking.modemade.podcasts.transcription.Transcriptions
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,68 +28,69 @@ import kotlin.math.abs
 @Singleton
 class LibraryDuplicates @Inject constructor(
     private val db: EarnestDatabase,
-    private val podcasts: PodcastRepository,
     private val settings: SettingsRepository,
     private val downloads: DownloadRepository,
     private val audio: EpisodeAudio,
+    private val transcriptions: Transcriptions,
 ) {
     private val lock = Mutex()
 
-    /** Joins what is there twice now, and again whenever what you follow changes. Never returns. */
-    @OptIn(FlowPreview::class)
-    suspend fun watch() {
-        // An import follows many at once.
-        podcasts.followed().debounce(SettleMs).collect { tryJoin() }
+    /**
+     * Joins what is there twice, once it's clear that nobody is using it: not while the app is on screen, where a page
+     * may show the copy that goes, nor while something is transcribed. Then a later check for new episodes does it.
+     * Returns the episodes that went into another, with that one. Not managing to is no reason to stop.
+     */
+    suspend fun tryJoin(): Map<Long, Long> = try {
+        if (isOnScreen() || transcriptions.anyUnderway()) emptyMap() else join(downloads::underway)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("LibraryDuplicates", "Couldn't join shows", e)
+        emptyMap()
     }
 
-    /** [join], where not managing to is no reason to stop. */
-    suspend fun tryJoin() {
-        try {
-            join(downloads.tasks.value.keys)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("LibraryDuplicates", "Couldn't join shows", e)
-        }
-    }
+    private fun isOnScreen() = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance == IMPORTANCE_FOREGROUND
 
-    /** Returns how many shows went into another. Episodes that are [downloading], in the player or being transcribed keep their ids. */
-    internal suspend fun join(downloading: Set<Long>): Int = lock.withLock {
+    /** Episodes that are [downloading] or in the player keep their ids. */
+    internal suspend fun join(downloading: suspend () -> Set<Long>): Map<Long, Long> = lock.withLock {
         withContext(Dispatchers.IO) {
             val twice = db.shows().idsNow().filter { it.isPrivate == false }.groupBy { nameKey(it.title) }
                 .filter { (name, all) -> name.isNotEmpty() && all.size > 1 && all.any { it.followed } }.values
-            if (twice.isEmpty()) return@withContext 0
-            val playback = settings.playbackSnapshot()
-            val held = downloading + playback.queue + listOfNotNull(playback.last) + db.transcripts().unfinished()
-            var joined = 0
+            val moved = HashMap<Long, Long>()
             for (group in twice) {
                 val kept = mutableListOf<ShowIds>()
                 for (show in group) {
                     val into = kept.firstOrNull { (it.followed || show.followed) && isSame(it, show) }
-                    val files = into?.let { db.withTransaction { joinShows(it.id, show.id, held) } }
-                    if (files == null) {
+                    val underway = if (into == null) emptySet() else downloading()
+                    val joined = into?.let { db.withTransaction { joinShows(it.id, show.id, underway) } }
+                    if (joined == null) {
                         kept += show
                     } else {
-                        joined++
-                        for (url in files) if (db.episodes().countOtherDownloadsWithUrl(url, excludeId = 0) == 0) audio.delete(url)
+                        for ((from, to) in moved) joined.episodes[to]?.let { moved[from] = it }
+                        moved += joined.episodes
+                        for (url in joined.files) if (db.episodes().countOtherDownloadsWithUrl(url, excludeId = 0) == 0) audio.delete(url)
                     }
                 }
             }
-            joined
+            moved
         }
     }
 
-    /** Joining can't be undone, so sharing an id isn't enough here without an episode in common. */
-    private suspend fun isSame(a: ShowIds, b: ShowIds): Boolean {
-        val (one, two) = listOf(a, b).map { db.episodes().marks(it.id) }
-        return (a.sharesId(b) && shareAnEpisode(one, two)) || haveSameEpisodes(one, two)
-    }
+    /**
+     * Joining can't be undone, so only the episodes count here. An id isn't proof: a paid feed that doesn't say so can
+     * have the public one's, and what tells them apart is that it plays other files.
+     */
+    private suspend fun isSame(a: ShowIds, b: ShowIds) = haveSameEpisodes(db.episodes().marks(a.id), db.episodes().marks(b.id))
+
+    /** The [episodes] that went into another, and the audio [files] there's no more use for. */
+    private class Joined(val episodes: Map<Long, Long>, val files: List<String>)
 
     /**
-     * Puts everything of the show [fromId] into [intoId]. Returns the addresses of audio copies there's no
-     * more use for, or null if they have to stay apart for now.
+     * Puts everything of the show [fromId] into [intoId], or returns null if they have to stay apart for now.
      */
-    private suspend fun joinShows(intoId: Long, fromId: Long, held: Set<Long>): List<String>? {
+    private suspend fun joinShows(intoId: Long, fromId: Long, downloading: Set<Long>): Joined? {
+        val playback = settings.playbackSnapshot()
+        val held = downloading + playback.queue + listOfNotNull(playback.last)
         val into = db.shows().showNow(intoId) ?: return null
         val from = db.shows().showNow(fromId) ?: return null
         val here = db.episodes().forShowNow(intoId)
@@ -109,12 +110,14 @@ class LibraryDuplicates @Inject constructor(
         }
         // Some feeds number their episodes from 1 again somewhere else, so one id can be two episodes.
         if (pairs.any { (a, b) -> !isSameEpisode(a, b) }) return null
-        // The player, a running download and a transcription know an episode by its id, so neither of these can go yet.
+        // The player and a running download know an episode by its id, so neither of these can go yet.
         if (pairs.any { (a, b) -> a.id in held && b.id in held }) return null
 
         val withTranscript = db.transcripts().episodesWithTranscript(listOf(intoId, fromId)).toSet()
         val updates = alone.mapTo(mutableListOf()) { it.copy(showId = intoId) }
-        val gone = mutableListOf<Long>()
+        val gone = HashMap<Long, Long>()
+        // The one with newer episodes is where the show is now.
+        val newer = if ((incoming.maxOfOrNull { it.publishedAt } ?: 0L) > (here.maxOfOrNull { it.publishedAt } ?: 0L)) from else into
         val files = mutableListOf<String>()
         for ((a, b) in pairs) {
             val keepB = when {
@@ -126,18 +129,19 @@ class LibraryDuplicates @Inject constructor(
             if (keep.isDownloaded && drop.isDownloaded && keep.playbackUrl != drop.playbackUrl) files += drop.playbackUrl
             if (keep.id !in withTranscript && drop.id in withTranscript) db.transcripts().move(from = drop.id, to = keep.id)
             if (drop.lastPlayedAt != null) db.stats().moveEpisode(from = drop.id, to = keep.id)
-            gone += drop.id
-            updates += keep.copy(showId = intoId).withStateOf(drop)
+            gone[drop.id] = keep.id
+            // What's in the player goes on from where it is there, whatever the other copy says.
+            val state = if (keep.id == playback.last) keep.withStateOf(drop).copy(played = keep.played, positionMs = keep.positionMs) else keep.withStateOf(drop)
+            // By the id that the feed it's read from now has for it, which a backup goes by too.
+            updates += state.copy(showId = intoId, guid = if (newer === into) a.guid else b.guid)
         }
-        gone.chunked(900).forEach { db.episodes().delete(it) }
+        gone.keys.chunked(900).forEach { db.episodes().delete(it) }
         if (updates.isNotEmpty()) db.episodes().update(updates)
 
-        val newer = if ((incoming.maxOfOrNull { it.publishedAt } ?: 0L) > (here.maxOfOrNull { it.publishedAt } ?: 0L)) from else into
         val following = listOf(into, from).filter { it.followed }
         db.stats().moveShow(from = fromId, to = intoId, feedUrl = newer.feedUrl)
         db.shows().delete(fromId)
         db.shows().update(
-            // The one with newer episodes is where the show is now.
             newer.copy(
                 id = intoId,
                 followed = following.isNotEmpty(),
@@ -157,7 +161,7 @@ class LibraryDuplicates @Inject constructor(
                 lastModified = null,
             ),
         )
-        return files
+        return Joined(gone, files)
     }
 
     private fun isSameEpisode(a: EpisodeEntity, b: EpisodeEntity) = a.title.equals(b.title, ignoreCase = true) ||
@@ -179,9 +183,5 @@ class LibraryDuplicates @Inject constructor(
             downloadedUrl = downloaded?.playbackUrl,
             autoDownloaded = downloaded?.autoDownloaded == true,
         )
-    }
-
-    private companion object {
-        const val SettleMs = 2_000L
     }
 }
