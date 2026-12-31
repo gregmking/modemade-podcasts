@@ -10,6 +10,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.gregmking.modemade.podcasts.data.LibraryDuplicates
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.RefreshSummary
 import com.gregmking.modemade.podcasts.data.backup.LibrarySnapshot
@@ -27,12 +28,15 @@ class RefreshWorker @AssistedInject constructor(
     private val downloads: DownloadRepository,
     private val notifier: EpisodeNotifier,
     private val library: LibrarySnapshot,
+    private val duplicates: LibraryDuplicates,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val summary = downloads.autoDownloadAfter(RefreshSummary::newEpisodeIds) {
             repository.refreshAll().also { notifier.notifyNewEpisodes(it.newEpisodeIds) }
         }
+        // Reading a show can be what shows that it's another one's double.
+        duplicates.tryJoin()
         // What's been played since the app was last on screen, for Android's backup.
         library.trySave()
         // Some feeds failing is normal (a host is down). All of them failing is more likely the

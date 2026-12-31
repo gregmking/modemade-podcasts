@@ -63,6 +63,19 @@ Search opens on Discover, without the keyboard; tapping the field there starts t
 - Private feed addresses never go to a directory, and searching your own episodes sends nothing.
 - `FoundShows` follows and opens shows for every list, and `ShowRowParts` holds what a row says, so the skins only lay it out.
 
+### One copy of each show
+
+Imports, Podcast Index and Apple can each have a different address for one show. `ShowIdentity.kt` has the rules for telling that it's the same one, and every way into the library goes through them in `PodcastRepository.openShow`:
+
+1. Any address a show has or had is that show (`ShowEntity.feedUrl` and `formerUrls`).
+2. A private feed is only ever itself: one behind a sign-in, one that asks to stay out of directories, or one whose address looks personal.
+3. The same name with the same `podcast:guid`, Apple number or earlier address is the same show. Neither a name nor an id is enough alone, and ids aren't unique in the database, because feeds copy them from each other.
+4. The same name with the same recent episodes, playing the same files, is the same show. This needs the other feed, so it only happens when a show is opened, followed or imported.
+
+- Rows in search and Discover use the first three. `ChartShows` keeps what Podcast Index already answers when asked for a chart show's cover, which links Apple's number to the address and id it has there.
+- A show's address changes when its feed names a new one, when every step of a redirect is permanent, or when a directory's address works and the show's own is dead or a week behind.
+- `LibraryDuplicates` joins copies from before these rules, in one transaction for each pair. It also wants an episode in common, since joining can't be undone. Episodes in the player, being downloaded or being transcribed keep their ids; if both copies are in use, it waits.
+
 ### Icon, launch and widget
 
 `ic_launcher_foreground`, `ic_launcher_monochrome` and `launch_mark` live in each flavor's resources. Android draws the launch mark on the skin's page color, and `handOverLaunch(SelectedSkin)` then lets the skin end it.

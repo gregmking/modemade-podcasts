@@ -1,0 +1,352 @@
+package com.gregmking.modemade.podcasts.data
+
+import android.app.Application
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.gregmking.modemade.podcasts.data.db.ChapterEntity
+import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
+import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
+import com.gregmking.modemade.podcasts.data.db.ListenSessionEntity
+import com.gregmking.modemade.podcasts.data.db.TranscriptEntity
+import com.gregmking.modemade.podcasts.data.db.TranscriptLineEntity
+import com.gregmking.modemade.podcasts.data.downloads.DownloadRepository
+import com.gregmking.modemade.podcasts.data.opml.OpmlFeed
+import com.gregmking.modemade.podcasts.data.search.SearchResult
+import com.gregmking.modemade.podcasts.settings.SettingsRepository
+import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** One show that comes in by several addresses: from an import, a search and Discover. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = Application::class)
+class SameShowTest {
+    @get:Rule val folder = TemporaryFolder()
+    private class Item(val n: Int, val daysAgo: Long, val guid: String = "e$n", val host: String = "files.example", val title: String = "Episode $n")
+
+    private val mine = "https://imported.example.com/feed"
+    private val apple = "https://apple.example.com/feed"
+    private val id = "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    private val now = ZonedDateTime.now(ZoneOffset.UTC).withNano(0)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** What each address answers with; any other is 404. */
+    private val feeds = mutableMapOf<String, String>()
+    /** Where an address sends on to, and how. */
+    private val redirects = mutableMapOf<String, Pair<Int, String>>()
+    private val asked = CopyOnWriteArrayList<String>()
+    private lateinit var db: EarnestDatabase
+    private lateinit var repository: PodcastRepository
+    private lateinit var settings: SettingsRepository
+    private lateinit var duplicates: LibraryDuplicates
+
+    @Before fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, EarnestDatabase::class.java).allowMainThreadQueries().build()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            asked += chain.request().url.toString()
+            answer(chain.request(), null)
+        }.build()
+        repository = PodcastRepository(db, client)
+        settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("s.preferences_pb") }, scope)
+        val audio = EpisodeAudio(context, client)
+        duplicates = LibraryDuplicates(db, repository, settings, DownloadRepository(context, db.episodes(), db.shows(), audio, settings, scope), audio)
+    }
+
+    @After fun tearDown() { scope.cancel(); db.close() }
+
+    private fun answer(request: Request, prior: Response?): Response {
+        val url = request.url.toString()
+        val base = Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("").priorResponse(prior)
+        redirects[url]?.let { (code, to) -> return answer(request.newBuilder().url(to).build(), base.code(code).build()) }
+        val body = feeds[url]
+        return base.header("ETag", "\"1\"").code(if (body == null) 404 else 200).body(body.orEmpty().toResponseBody("application/rss+xml".toMediaType())).build()
+    }
+
+    private fun items(newest: Int, daysAgo: Long = 0, count: Int = 5, host: String = "files.example", guid: String = "e") =
+        (0 until count).map { Item(newest - it, daysAgo + it, "$guid${newest - it}", host) }
+
+    private fun rss(items: List<Item>, title: String = "Harbor Lights", guid: String? = null, extra: String = "") =
+        """<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>$title</title>$extra""" +
+            guid?.let { "<podcast:guid>$it</podcast:guid>" }.orEmpty() +
+            items.joinToString("") {
+                "<item><title>${it.title}</title><guid>${it.guid}</guid><pubDate>${DateTimeFormatter.RFC_1123_DATE_TIME.format(now.minusDays(it.daysAgo))}</pubDate>" +
+                    """<enclosure url="https://${it.host}/${it.n}.mp3" type="audio/mpeg"/></item>"""
+            } + "</channel></rss>"
+
+    private fun listing(url: String = apple, title: String = "Harbor Lights", guid: String? = null, appleId: Long? = 7, newestAt: Long? = null) =
+        SearchResult(url, title, null, null, null, null, newestAt, appleId, guid)
+
+    private suspend fun tap(vararg listings: SearchResult) = repository.openShow(listings[0].feedUrl, listings = listings.toList()).also { repository.follow(it) }
+    private suspend fun show(id: Long) = db.shows().showNow(id)!!
+    private suspend fun episodes(show: Long) = repository.episodes(show).first()
+
+    /** Two copies of a show, as they were stored before shows were told apart this way. */
+    private suspend fun twice(first: String, second: String): Pair<Long, Long> {
+        feeds[mine] = first
+        feeds[apple] = second
+        val a = repository.follow(mine)
+        // Under another name while it's added, so it isn't taken for the first.
+        val before = show(a)
+        db.shows().update(before.copy(title = "x", isPrivate = null))
+        val b = repository.follow(apple)
+        db.shows().update(before)
+        assertNotEquals(a, b)
+        return a to b
+    }
+
+    @Test fun `an imported show is the one in Discover, by its episodes`() = runBlocking {
+        feeds[mine] = rss(items(9))
+        feeds[apple] = rss(items(9))
+        repository.importOpml(listOf(OpmlFeed(mine, "Harbor Lights")))
+        val here = db.shows().followedNow().single()
+        assertEquals(here.id, tap(listing()))
+        assertEquals(1, db.shows().count())
+        assertEquals("It stays where you follow it", mine, show(here.id).feedUrl)
+        assertEquals(here.followedAt, show(here.id).followedAt)
+        // Known from now on, without reading anything.
+        assertEquals(here.id, repository.followed().first().find(listing()))
+        assertEquals(here.id, repository.followed().first().find(listing("https://third.example.com/feed")))
+    }
+
+    @Test fun `a show followed from Discover is the one that is imported or added by address later`() = runBlocking {
+        feeds[mine] = rss(items(9))
+        feeds[apple] = rss(items(9))
+        val here = tap(listing())
+        repository.importOpml(listOf(OpmlFeed(mine, "Harbor Lights")))
+        assertEquals(here, db.shows().followedNow().single().id)
+        assertEquals(1, db.shows().count())
+    }
+
+    @Test fun `an id settles it without reading the other feed`() = runBlocking {
+        feeds[mine] = rss(items(9), guid = id)
+        val here = repository.follow(mine)
+        assertEquals(here, tap(listing(), listing("https://index.example.com/feed", guid = id)))
+        assertEquals(listOf(mine), asked)
+        assertEquals(1, db.shows().count())
+    }
+
+    @Test fun `shows that only share a name, or only an id, are two`() = runBlocking {
+        feeds[mine] = rss(items(9), guid = id)
+        val here = repository.follow(mine)
+        feeds[apple] = rss(items(9, host = "others.example", guid = "o"))
+        assertNotEquals(here, tap(listing()))
+        val copied = "https://copied.example.com/feed"
+        feeds[copied] = rss(items(3, host = "copied.example", guid = "c"), title = "Harbor Lights Extra", guid = id)
+        repository.follow(copied)
+        assertEquals(3, db.shows().followedNow().size)
+        assertEquals(0, duplicates.join(emptySet()))
+    }
+
+    @Test fun `a paid feed stays apart from the public one`() = runBlocking {
+        val paid = "https://www.patreon.com/rss/harbor?auth=abc"
+        val unlisted = "https://members.example.com/feed"
+        feeds[paid] = rss(items(9), guid = id)
+        feeds[unlisted] = rss(items(9), guid = id, extra = "<itunes:block>Yes</itunes:block>")
+        feeds[apple] = rss(items(9), guid = id)
+        val ids = listOf(repository.follow(paid), repository.follow(unlisted), tap(listing(guid = id)))
+        assertEquals(3, ids.toSet().size)
+        assertEquals(0, duplicates.join(emptySet()))
+        assertNull(show(ids[0]).appleId)
+    }
+
+    @Test fun `a paid feed made from the public one's template stays apart as well`() = runBlocking {
+        feeds[apple] = rss(items(9))
+        val public = tap(listing())
+        val paid = "https://www.patreon.com/rss/harbor?auth=abc"
+        feeds[paid] = rss(items(9), extra = "<itunes:new-feed-url>$apple</itunes:new-feed-url>")
+        assertNotEquals(public, repository.follow(paid))
+        assertNull(show(public).formerUrls)
+    }
+
+    @Test fun `a permanent redirect moves a show, a temporary one doesn't`() = runBlocking {
+        val new = "https://new.example.com/feed"
+        feeds[mine] = rss(items(9))
+        val here = repository.follow(mine)
+        feeds[new] = rss(items(9))
+        redirects[mine] = 302 to new
+        repository.refresh(here)
+        assertEquals(mine, show(here).feedUrl)
+        val between = "https://between.example.com/feed"
+        redirects[mine] = 301 to between
+        redirects[between] = 302 to new
+        repository.refresh(here)
+        assertEquals("One step is temporary", mine, show(here).feedUrl)
+        redirects[between] = 308 to new
+        repository.refresh(here)
+        assertEquals(new, show(here).feedUrl)
+        assertEquals(here, repository.follow(mine))
+        assertEquals(5, episodes(here).size)
+    }
+
+    @Test fun `a redirect to something else doesn't take over a show's address`() = runBlocking {
+        feeds[mine] = rss(items(9))
+        val here = repository.follow(mine)
+        val new = "https://new.example.com/feed"
+        feeds[new] = rss(listOf(Item(1, 100, "z")), title = "Domain for sale")
+        redirects[mine] = 301 to new
+        repository.refresh(here)
+        assertEquals(mine, show(here).feedUrl)
+    }
+
+    @Test fun `a new show is stored where its address sends on to for good`() = runBlocking {
+        feeds[apple] = rss(items(9))
+        redirects[mine] = 301 to apple
+        val here = repository.follow(mine)
+        assertEquals(apple, show(here).feedUrl)
+        assertEquals(here, tap(listing()))
+        assertEquals(here, repository.follow(mine))
+        assertEquals(1, db.shows().count())
+    }
+
+    @Test fun `a show whose address has died moves to the one that works when you open it`() = runBlocking {
+        feeds[mine] = rss(items(9, daysAgo = 30), guid = id)
+        val here = repository.follow(mine)
+        repository.finish(episodes(here).first().id)
+        feeds.remove(mine)
+        feeds[apple] = rss(items(11), guid = id)
+        assertEquals(here, tap(listing(guid = id, newestAt = System.currentTimeMillis())))
+        assertEquals(apple, show(here).feedUrl)
+        assertEquals(here, repository.follow(mine))
+        assertTrue(episodes(here).first { it.guid == "e9" }.played)
+        assertTrue(episodes(here).any { it.guid == "e11" })
+    }
+
+    @Test fun `a show that keeps up stays at its own address`() = runBlocking {
+        feeds[mine] = rss(items(9, daysAgo = 3), guid = id)
+        feeds[apple] = rss(items(10), guid = id)
+        val here = repository.follow(mine)
+        assertEquals(here, tap(listing(guid = id, newestAt = System.currentTimeMillis())))
+        assertEquals(mine, show(here).feedUrl)
+        // Behind, but only because it hasn't been checked.
+        db.shows().setRefreshedAt(here, 1)
+        assertEquals(here, tap(listing(guid = id, newestAt = System.currentTimeMillis())))
+        assertEquals(mine, show(here).feedUrl)
+    }
+
+    @Test fun `the publisher can still name an address a directory gave first`() = runBlocking {
+        feeds[mine] = rss(items(9), guid = id)
+        val here = repository.follow(mine)
+        tap(listing(guid = id))
+        feeds[apple] = rss(items(9), guid = id)
+        feeds[mine] = rss(items(9), guid = id, extra = "<itunes:new-feed-url>$apple</itunes:new-feed-url>")
+        repository.refresh(here)
+        assertEquals(apple, show(here).feedUrl)
+    }
+
+    @Test fun `following a show again changes nothing`() = runBlocking {
+        feeds[mine] = rss(items(9))
+        val here = repository.follow(mine)
+        val before = show(here)
+        repository.follow(here)
+        assertEquals(before, show(here))
+    }
+
+    @Test fun `joining keeps what you did with either copy`() = runBlocking {
+        val (a, b) = twice(rss(items(9, daysAgo = 1, count = 6)), rss(items(10, count = 7)))
+        val (mineBy, appleBy) = listOf(a, b).map { show -> episodes(show).associateBy { it.guid } }
+        repository.savePosition(mineBy.getValue("e9").id, 60_000)
+        repository.savePosition(appleBy.getValue("e9").id, 90_000)
+        repository.finish(appleBy.getValue("e8").id)
+        repository.setSaved(mineBy.getValue("e7").id, true)
+        db.episodes().setDownloaded(appleBy.getValue("e6").id, 5L, 100L, false)
+        db.transcripts().upsert(TranscriptEntity(appleBy.getValue("e5").id, TranscriptEntity.SOURCE_DEVICE, timed = true, createdAt = 1))
+        db.transcripts().insertLines(listOf(TranscriptLineEntity(appleBy.getValue("e5").id, 0, 0, 1, null, "Hello")))
+        db.chapters().replace(appleBy.getValue("e5").id, listOf(ChapterEntity(appleBy.getValue("e5").id, 0, "Start", null, null)))
+        db.stats().insert(ListenSessionEntity(playedAt = 1, showId = b, feedUrl = apple, showTitle = "Harbor Lights", episodeId = appleBy.getValue("e8").id,
+            episodeGuid = "e8", episodeTitle = "Episode 8", msPlayed = 5, trimmedMs = 0, adsSkippedMs = 0))
+        repository.setNotifyNew(b, true)
+        val queued = listOf(appleBy.getValue("e4").id, mineBy.getValue("e5").id)
+        settings.setQueue(queued)
+
+        assertEquals(1, duplicates.join(emptySet()))
+        val show = db.shows().followedNow().single()
+        assertEquals(1, db.shows().count())
+        assertEquals("The one followed first", a, show.id)
+        assertEquals("Where the newer episodes are", apple, show.feedUrl)
+        assertEquals(mine, show.formerUrls)
+        assertTrue(show.notifyNew)
+        val all = episodes(a).associateBy { it.guid }
+        assertEquals((4..10).map { "e$it" }.toSet(), all.keys)
+        assertEquals(90_000L, all.getValue("e9").positionMs)
+        assertTrue(all.getValue("e8").played)
+        assertTrue(all.getValue("e7").isSaved)
+        assertTrue(all.getValue("e6").isDownloaded)
+        assertEquals("Hello", db.transcripts().linesNow(all.getValue("e5").id).single().text)
+        assertEquals("Start", repository.chapters(all.getValue("e5").id).first().single().title)
+        assertEquals("Up Next still finds them", queued, listOf("e4", "e5").map { all.getValue(it).id })
+        val listen = db.stats().allNow().single()
+        assertEquals(listOf(a, all.getValue("e8").id), listOf(listen.showId, listen.episodeId))
+
+        assertEquals("Again changes nothing", 0, duplicates.join(emptySet()))
+        repository.refresh(a)
+        assertEquals(all.keys, episodes(a).map { it.guid }.toSet())
+        assertTrue(episodes(a).first { it.guid == "e8" }.played)
+        assertEquals(a, repository.follow(mine))
+    }
+
+    @Test fun `episodes with other ids are paired by when they came out and their file`() = runBlocking {
+        val (a, b) = twice(rss(items(9)), rss(items(9, guid = "host2/")))
+        repository.finish(episodes(b).first().id)
+        assertEquals(1, duplicates.join(emptySet()))
+        assertEquals(5, episodes(a).size)
+        assertTrue(episodes(a).first().played)
+    }
+
+    @Test fun `copies that are both in use wait`() = runBlocking {
+        val (a, b) = twice(rss(items(9)), rss(items(9)))
+        val both = listOf(episodes(a), episodes(b)).map { it.first().id }
+        settings.setLastEpisodeId(both[0])
+        assertEquals(0, duplicates.join(setOf(both[1])))
+        assertEquals(2, db.shows().followedNow().size)
+        assertEquals(1, duplicates.join(emptySet()))
+        assertEquals(both[0], episodes(a).first().id)
+    }
+
+    @Test fun `copies whose ids mean different episodes stay apart`() = runBlocking {
+        val (_, _) = twice(rss(items(9, guid = "n"), guid = id),
+            rss(listOf(Item(50, 0, "n5", "files2.example", "Something else"), Item(8, 1, "k8")), guid = id))
+        assertEquals(0, duplicates.join(emptySet()))
+        assertEquals(2, db.shows().followedNow().size)
+    }
+
+    @Test fun `shows only looked at aren't joined with each other`() = runBlocking {
+        val (a, b) = twice(rss(items(9)), rss(items(9)))
+        repository.unfollow(a)
+        repository.unfollow(b)
+        assertEquals(0, duplicates.join(emptySet()))
+        repository.follow(b)
+        assertEquals(1, duplicates.join(emptySet()))
+        assertEquals(b, db.shows().followedNow().single().id)
+    }
+}

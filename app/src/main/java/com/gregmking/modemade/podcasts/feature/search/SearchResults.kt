@@ -35,7 +35,7 @@ internal fun LazyListScope.searchResults(state: SearchState, filter: SearchScope
         val haptics = rememberHaptics()
         PlatformSearchFilters(filter) { haptics.tick(); links.scope(it) }
     } else item(key = "url", contentType = "address") {
-        PlatformAddressRow(stringResource(R.string.search_add_by_url), feedUrl, shows.isBusy(feedUrl), { shows.open(feedUrl) }, Modifier)
+        PlatformAddressRow(stringResource(R.string.search_add_by_url), feedUrl, shows.isBusy(feedUrl), { shows.openAddress(feedUrl) }, Modifier)
     }
     when (state) {
         SearchState.Idle -> {}
@@ -98,6 +98,6 @@ private fun BestMatch(show: SearchResult, shows: FoundShows, modifier: Modifier)
     val current = latest != null && nowPlaying.isCurrent(latest)
     PlatformBestMatch(showRowParts(show, shows, ShowListPlace.Mixed), current && nowPlaying.playing, {
         haptics.press()
-        if (current) actions.togglePause() else shows.play(show.feedUrl)
+        if (current) actions.togglePause() else shows.play(show)
     }, modifier)
 }

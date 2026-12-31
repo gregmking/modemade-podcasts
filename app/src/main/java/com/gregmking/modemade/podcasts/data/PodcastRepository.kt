@@ -6,6 +6,8 @@ import androidx.room.withTransaction
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
+import com.gregmking.modemade.podcasts.data.db.EpisodeMark
+import com.gregmking.modemade.podcasts.data.db.ShowIds
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.data.network.FeedAuth
@@ -23,6 +25,8 @@ import com.gregmking.modemade.podcasts.data.network.await
 import com.gregmking.modemade.podcasts.data.network.boundedString
 import com.gregmking.modemade.podcasts.data.opml.Opml
 import com.gregmking.modemade.podcasts.data.opml.OpmlFeed
+import com.gregmking.modemade.podcasts.data.search.SearchResult
+import com.gregmking.modemade.podcasts.data.search.feedKey
 import java.io.IOException
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -37,6 +41,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -44,10 +49,12 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.CacheControl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 // A chapter list normally needs only a few kilobytes, even with links and artwork URLs.
 private const val MAX_CHAPTER_BYTES = 1024 * 1024
@@ -73,10 +80,8 @@ class PodcastRepository @Inject constructor(
 
     suspend fun followedByLastPlayed(): List<ShowEntity> = shows.followedByLastPlayed()
 
-    /** Every address the shows you follow are known by, past ones included. */
-    fun followedFeedUrls(): Flow<Set<String>> = shows.followedAddresses().map { all ->
-        all.flatMapTo(HashSet()) { listOf(it.feedUrl) + it.formerUrls.orEmpty().lines().filter(String::isNotEmpty) }
-    }
+    /** The shows you follow, to find one that a directory lists. */
+    fun followed(): Flow<ShowLookup> = shows.followedIds().distinctUntilChanged().map(::ShowLookup)
 
     suspend fun markBefore(id: Long, before: Long): Set<Long> = db.withTransaction {
         val changed = episodes.unplayedBefore(id, before).toSet()
@@ -235,28 +240,90 @@ class PodcastRepository @Inject constructor(
 
     /**
      * The show at [feedUrl], read from its feed the first time and stored (unfollowed) so its page
-     * can show it. Returns its id. A show already known comes back at once, also by an address it
-     * has since moved from.
+     * can show it. Returns its id. A show already here comes back instead of a second copy, also by
+     * an address it has since moved from or another one it has (see [ShowLookup]), which it then keeps.
+     *
+     * [listings] is what directories say about the show, if that's where the address comes from.
      */
-    suspend fun openShow(feedUrl: String, login: FeedLogin? = null): Long {
+    suspend fun openShow(feedUrl: String, login: FeedLogin? = null, listings: List<SearchResult> = emptyList()): Long {
         val url = normalizeFeedUrl(feedUrl) ?: throw NotAFeedException()
-        shows.byAnyFeedUrl(url)?.let { return it.id }
+        val known = shows.byAnyFeedUrl(url)?.id ?: ShowLookup(shows.idsNow()).let { it.at(url) ?: if (login == null) it.find(listings) else null }
+        if (known != null) {
+            learn(known, url, listings)
+            // It's here, so it opens soon whatever the connection is like.
+            if (login == null) withTimeoutOrNull(CatchUpMs) { catchUp(known, url, listings.mapNotNull { it.newestAt }.maxOrNull()) }
+            return known
+        }
         val fetched = fetch(url, null, null, login) as? FetchResult.Fetched ?: throw NotAFeedException()
-        return db.withTransaction {
-            // Opened twice at once: the first one stored it.
-            shows.byAnyFeedUrl(url)?.id ?: moved(fetched.feed, url)?.let { shows.byFeedUrl(it) }?.let { known ->
-                // The old address of a show that's already here by its new one.
-                shows.setFormerUrls(known.id, known.formerUrls.plusLine(url))
-                known.id
-            } ?: run {
-                val id = shows.insert(fetched.feed.toShow(url, fetched.etag, fetched.lastModified))
-                merge(id, fetched.feed.episodes, markNew = false)
-                id
+        val address = fetched.movedTo ?: url
+        var isNew = false
+        val id = db.withTransaction {
+            // Opened twice at once: the first one stored it. Or it's here by the address it moved to.
+            shows.byAnyFeedUrl(url)?.id ?: shows.byAnyFeedUrl(address)?.id ?: moved(fetched.feed, address)?.let { shows.byFeedUrl(it) }?.takeUnless { fetched.isPrivate && it.isPrivate == false }?.id
+                ?: sameShow(fetched, address, listings) ?: run {
+                    isNew = true
+                    val show = fetched.feed.toShow(address, fetched)
+                    shows.insert(show).also { merge(it, fetched.feed.episodes, markNew = false) }
+                }
+        }
+        learn(id, url, listings)
+        if (!isNew && !fetched.isPrivate) catchUp(id, address, fetched.feed.episodes.maxOfOrNull { it.publishedAt }, fetched)
+        return id
+    }
+
+    /** The show here that the feed [read] from [url] is, by an id or its episodes. */
+    private suspend fun sameShow(read: FetchResult.Fetched, url: String, listings: List<SearchResult>): Long? {
+        if (read.isPrivate) return null
+        val name = nameKey(read.feed.title).ifEmpty { return null }
+        val marks = read.feed.marks()
+        val named = shows.idsNow().filter { it.isPrivate == false && nameKey(it.title) == name }
+        val ids = ShowIds(0, url, null, read.feed.title, read.feed.guid, listings.firstNotNullOfOrNull { it.appleId }, isPrivate = false, followed = false)
+        return (named.firstOrNull { it.sharesId(ids) } ?: named.firstOrNull { haveSameEpisodes(episodes.marks(it.id), marks) })?.id
+    }
+
+    private fun Feed.marks() = episodes.map { EpisodeMark(it.guid, it.publishedAt, it.audioUrl) }
+
+    /** Keeps [url], which the show [showId] turned out to have too, and the number Apple gives it. */
+    private suspend fun learn(showId: Long, url: String, listings: List<SearchResult>) = db.withTransaction {
+        val show = shows.showNow(showId) ?: return@withTransaction
+        if (url != show.feedUrl && url !in show.formerUrls.orEmpty().lines()) shows.setFormerUrls(showId, show.formerUrls.plusLine(url))
+        if (show.isPrivate == false) listings.firstNotNullOfOrNull { it.appleId }?.let { shows.learnAppleId(showId, it) }
+    }
+
+    /**
+     * Moves a show to [url], another address of it, if its own no longer keeps up: it can't be read, or is well
+     * behind the episode that came out at [newest]. [there] is what's at [url], if that was just read.
+     */
+    private suspend fun catchUp(showId: Long, url: String, newest: Long?, there: FetchResult.Fetched? = null) {
+        val show = shows.showNow(showId) ?: return
+        if (feedKey(url) == feedKey(show.feedUrl) || show.isPrivate != false || isPrivateAddress(url)) return
+        val patience = TimeUnit.DAYS.toMillis(BehindAfterDays)
+        suspend fun isBehind(newest: Long?) = newest != null && newest - patience > (episodes.newestAt(showId) ?: 0L)
+        // One that's checked daily and hasn't been read for so long can't be.
+        if (!isBehind(newest) && System.currentTimeMillis() - show.refreshedAt < patience) return
+        try {
+            val readable = try {
+                refreshWithNewIds(showId)
+                true
+            } catch (e: LoginRequired) {
+                throw e
+            } catch (_: IOException) {
+                false
             }
+            if (readable && !isBehind(newest)) return
+            val read = there ?: fetch(url, null, null, null) as? FetchResult.Fetched ?: return
+            if (read.isPrivate || nameKey(read.feed.title) != nameKey(show.title) || !shareAnEpisode(episodes.marks(showId), read.feed.marks())) return
+            store(showId, read, Move.To(url, read))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // It opens as it is.
         }
     }
 
     suspend fun follow(showId: Long) = db.withTransaction {
+        // Following it again would only change its place in the order.
+        if (shows.showNow(showId)?.followed == true) return@withTransaction
         shows.setFollowed(showId, true, System.currentTimeMillis())
         // The newest episode goes to New, so a show you just followed has something to play.
         val all = episodes.forShowNow(showId)
@@ -328,7 +395,7 @@ class PodcastRepository @Inject constructor(
                 shows.setRefreshedAt(show.id, System.currentTimeMillis())
                 emptyList()
             }
-            is FetchResult.Fetched -> store(showId, result, atNewAddress(show, result.feed))
+            is FetchResult.Fetched -> store(showId, result, atNewAddress(show, result))
         }
     }
 
@@ -344,24 +411,37 @@ class PodcastRepository @Inject constructor(
     }
 
     /**
-     * Reads [feed] from its new address before going by it: a mistyped or dead one would otherwise
-     * take the place of an address that works. An address of a show already here isn't taken, nor
-     * is one this show came from, which would send it back and forth.
+     * Where [show] has moved, going by what was [read] at its address: the feed says so, or the address only
+     * sends on to another. The feed there is read before going by it, since a mistyped or dead address would
+     * otherwise take the place of one that works. An address of another show here isn't taken, nor is one this
+     * show came from if that sends it here, which would go back and forth.
      */
-    private suspend fun atNewAddress(show: ShowEntity, feed: Feed): Move {
-        val url = moved(feed, show.feedUrl) ?: return Move.None
-        shows.byAnyFeedUrl(url)?.let { there ->
+    private suspend fun atNewAddress(show: ShowEntity, read: FetchResult.Fetched): Move {
+        val url = moved(read.feed, show.feedUrl) ?: return sentOn(show, read)
+        shows.byAnyFeedUrl(url)?.takeIf { it.id != show.id }?.let { there ->
             // One only looked at is cleared away in time, and then the move can go ahead.
-            return if (there.id != show.id && !there.followed) Move.Failed else Move.None
+            return if (!there.followed) Move.Failed else Move.None
         }
         return try {
             val there = fetch(url, null, null, null) as? FetchResult.Fetched
-            if (there == null || (there.feed.episodes.isEmpty() && feed.episodes.isNotEmpty())) Move.Failed else Move.To(url, there)
+            when {
+                there == null || (there.feed.episodes.isEmpty() && read.feed.episodes.isNotEmpty()) -> Move.Failed
+                url in show.formerUrls.orEmpty().lines() && moved(there.feed, url) == show.feedUrl -> Move.None
+                else -> Move.To(url, there)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             Move.Failed
         }
+    }
+
+    /** The address that [show]'s own sends on to for good, if it's the same show there and nobody else's. */
+    private suspend fun sentOn(show: ShowEntity, read: FetchResult.Fetched): Move {
+        val url = read.movedTo ?: return Move.None
+        if (shows.byAnyFeedUrl(url).let { it != null && it.id != show.id }) return Move.None
+        val here = episodes.marks(show.id)
+        return if (here.isEmpty() || shareAnEpisode(here, read.feed.marks())) Move.To(url, read) else Move.None
     }
 
     private suspend fun store(showId: Long, read: FetchResult.Fetched, move: Move): List<Long> = db.withTransaction {
@@ -372,14 +452,12 @@ class PodcastRepository @Inject constructor(
         val result = to?.result ?: read
         // Without validators the feed is read in full next time, so a move that didn't work is tried again.
         val unsettled = move == Move.Failed
-        val updated = result.feed.toShow(
-            to?.url ?: current.feedUrl,
-            result.etag.takeUnless { unsettled },
-            result.lastModified.takeUnless { unsettled },
-        )
+        val updated = result.feed.toShow(to?.url ?: current.feedUrl, result)
         shows.update(
             updated.copy(
                 id = current.id,
+                etag = updated.etag.takeUnless { unsettled },
+                lastModified = updated.lastModified.takeUnless { unsettled },
                 followed = current.followed,
                 followedAt = current.followedAt,
                 notifyNew = current.notifyNew,
@@ -388,7 +466,9 @@ class PodcastRepository @Inject constructor(
                 outroSeconds = current.outroSeconds,
                 autoDownload = current.autoDownload,
                 autoDownloadPaused = current.autoDownloadPaused,
-                formerUrls = if (to != null) current.formerUrls.plusLine(current.feedUrl) else current.formerUrls,
+                formerUrls = if (to != null) current.formerUrls.plusLine(current.feedUrl).lines().minus(to.url).joinToString("\n") else current.formerUrls,
+                guid = updated.guid ?: current.guid,
+                appleId = current.appleId,
             ),
         )
         merge(current.id, result.feed.episodes, markNew = current.followed)
@@ -496,7 +576,8 @@ class PodcastRepository @Inject constructor(
 
     private sealed interface FetchResult {
         data object NotModified : FetchResult
-        class Fetched(val feed: Feed, val etag: String?, val lastModified: String?) : FetchResult
+        /** [movedTo] is where the address asked for sends everyone from now on, if it does. */
+        class Fetched(val feed: Feed, val etag: String?, val lastModified: String?, val isPrivate: Boolean, val movedTo: String?) : FetchResult
     }
 
     private suspend fun fetch(url: String, etag: String?, lastModified: String?, login: FeedLogin?): FetchResult {
@@ -536,11 +617,19 @@ class PodcastRepository @Inject constructor(
             if (login != null && response.request.header("Authorization") == login.header) {
                 withContext(Dispatchers.IO) { (client.authenticator as? FeedAuth)?.save(login) }
             }
-            FetchResult.Fetched(feed, response.header("ETag"), response.header("Last-Modified"))
+            val isPrivate = feed.unlisted || response.request.header("Authorization") != null || isPrivateAddress(url)
+            val movedTo = if (isPrivate) null else permanentAddress(response)?.takeIf { it != url && !isPrivateAddress(it) }
+            FetchResult.Fetched(feed, response.header("ETag"), response.header("Last-Modified"), isPrivate, movedTo)
         }
     }
 
-    private fun Feed.toShow(feedUrl: String, etag: String?, lastModified: String?) = ShowEntity(
+    /** Where [response] came from, if every step on the way there was a permanent redirect. A temporary one says nothing about later. */
+    private fun permanentAddress(response: Response): String? {
+        val steps = generateSequence(response.priorResponse) { it.priorResponse }.toList()
+        return if (steps.isNotEmpty() && steps.all { it.code == 301 || it.code == 308 }) response.request.url.toString() else null
+    }
+
+    private fun Feed.toShow(feedUrl: String, read: FetchResult.Fetched) = ShowEntity(
         feedUrl = feedUrl,
         title = title,
         author = author,
@@ -551,9 +640,11 @@ class PodcastRepository @Inject constructor(
         categories = categories.joinToString("\n"),
         followed = false,
         followedAt = null,
-        etag = etag,
-        lastModified = lastModified,
+        etag = read.etag,
+        lastModified = read.lastModified,
         refreshedAt = System.currentTimeMillis(),
+        guid = guid,
+        isPrivate = read.isPrivate,
     )
 
     private fun FeedEpisode.toEntity(showId: Long) = EpisodeEntity(
@@ -580,6 +671,9 @@ class PodcastRepository @Inject constructor(
 
     companion object {
         private const val OldAfterMs = 60 * 60 * 1000L
+        /** How far another address of a show has to be ahead before the show moves there. */
+        private const val BehindAfterDays = 7L
+        private const val CatchUpMs = 8_000L
         /** How long a new episode stays in New. */
         const val NEW_DAYS = 30L
 

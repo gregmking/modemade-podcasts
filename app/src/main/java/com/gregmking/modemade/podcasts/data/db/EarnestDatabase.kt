@@ -27,8 +27,8 @@ import javax.inject.Singleton
         TranscriptEntity::class, TranscriptLineEntity::class,
         ListenSessionEntity::class,
     ],
-    version = 11,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 7, to = 8), AutoMigration(from = 10, to = 11, spec = RemoveAdMarks::class)], // 2->3 ReadFeedsAfresh, 3->4 AddVideoAndChapterArtwork, 4->5 AddAutoChapters, 5->6 AddDownloadsSavedNotifications, 6->7 ShowPreferences, 8->9 AddListeningSessions, 9->10 AddFormerUrls
+    version = 12,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 7, to = 8), AutoMigration(from = 10, to = 11, spec = RemoveAdMarks::class), AutoMigration(from = 11, to = 12, spec = AddShowIds::class)], // 2->3 ReadFeedsAfresh, 3->4 AddVideoAndChapterArtwork, 4->5 AddAutoChapters, 5->6 AddDownloadsSavedNotifications, 6->7 ShowPreferences, 8->9 AddListeningSessions, 9->10 AddFormerUrls
 )
 abstract class EarnestDatabase : RoomDatabase() {
     abstract fun shows(): ShowDao
@@ -143,6 +143,11 @@ internal val AddFormerUrls = object : Migration(9, 10) {
 @DeleteTable(tableName = "ad_marks")
 @DeleteColumn(tableName = "transcripts", columnName = "adsChecked")
 internal class RemoveAdMarks : AutoMigrationSpec
+
+/** Version 12 keeps what a show is known by besides its address. Clearing feed validators re-reads followed feeds once, which fills that in. */
+internal class AddShowIds : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL("UPDATE shows SET etag = NULL, lastModified = NULL")
+}
 
 @Module
 @InstallIn(SingletonComponent::class)

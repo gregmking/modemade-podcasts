@@ -84,7 +84,7 @@ internal fun PodcastSearch(search: AppSearchState, found: FoundShows, onOpenEpis
             }
         }
     }
-    if (askingAddress) AddressDialog(open = shows.open, close = { askingAddress = false })
+    if (askingAddress) AddressDialog(open = shows.openAddress, close = { askingAddress = false })
 }
 
 @Composable
