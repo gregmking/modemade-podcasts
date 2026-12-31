@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Three cells wide it's the strip without the skip and the progress. -->
+    <item name="widget_row" type="layout">@layout/widget_strip</item>
+
     <!-- The same layouts under names of their own. Android draws one size over another whose layout has the same name,
          and what was made smaller for a low widget would stay so in the next size up. -->
     <item name="widget_compact_small" type="layout">@layout/widget_compact</item>
