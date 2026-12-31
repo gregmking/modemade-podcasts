@@ -2,14 +2,9 @@ package com.gregmking.modemade.podcasts.core.design
 
 import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.BuildConfig
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
-import androidx.compose.material3.SnackbarDefaults
 import android.app.Application
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +27,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.UiMessage
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.design.api.LocalUiMessages
+import com.gregmking.modemade.design.api.AppMessageBar
+import androidx.compose.runtime.CompositionLocalProvider
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h914dp-xhdpi")
@@ -75,49 +76,20 @@ class NothingAppearanceTest {
         }
     }
 
-    @Test fun inverseSnackbarKeepsUndoAction() {
-        val state = SnackbarHostState()
-        var result: SnackbarResult? = null
-        rule.setContent {
-            PodcastsTheme(ThemeMode.Dark) {
-                AppSnackbarHost(state)
-                LaunchedEffect(state) { result = state.showSnackbar("Removed", actionLabel = "Undo") }
-            }
-        }
+    @Test fun aMessageKeepsItsUndo() {
+        var undone = false
+        val messages = UiMessages().apply { show(UiMessage("Removed", LabeledAction("Undo", { undone = true }))) }
+        rule.setContent { PodcastsTheme(ThemeMode.Dark) { CompositionLocalProvider(LocalUiMessages provides messages) { AppMessageBar("Close") } } }
         rule.onNodeWithText("Undo").performClick()
-        rule.runOnIdle { assertEquals(SnackbarResult.ActionPerformed, result) }
-    }
-
-    @Test fun sharedMessageCanBeClosed() {
-        assumeTrue(BuildConfig.FLAVOR == "nothing")
-        val state = SnackbarHostState()
-        var result: SnackbarResult? = null
-        rule.setContent {
-            PodcastsTheme(ThemeMode.Dark) {
-                AppSnackbarHost(state)
-                LaunchedEffect(state) { result = state.showSnackbar("Removed", actionLabel = "Undo") }
-            }
-        }
-        rule.onNodeWithContentDescription("Close").performClick()
-        rule.runOnIdle { assertEquals(SnackbarResult.Dismissed, result) }
+        rule.runOnIdle { assertTrue(undone) }
         rule.onNodeWithText("Removed").assertDoesNotExist()
     }
 
-    @Test fun snackbarActionContrastsOnInverseSurfaceInBothThemes() {
-        assumeTrue(BuildConfig.FLAVOR == "nothing")
-        var mode by mutableStateOf(ThemeMode.Light)
-        var ratio = 0.0
-        rule.setContent {
-            PodcastsTheme(mode) {
-                ratio = ColorUtils.calculateContrast(
-                    SnackbarDefaults.actionContentColor.toArgb(), SnackbarDefaults.color.toArgb(),
-                )
-            }
-        }
-        for (theme in listOf(ThemeMode.Light, ThemeMode.Dark)) {
-            rule.runOnIdle { mode = theme }
-            rule.runOnIdle { assertTrue("$theme contrast=$ratio", ratio >= 4.5) }
-        }
+    @Test fun aMessageCanBeClosed() {
+        val messages = UiMessages().apply { show("Removed") }
+        rule.setContent { PodcastsTheme(ThemeMode.Dark) { CompositionLocalProvider(LocalUiMessages provides messages) { AppMessageBar("Close") } } }
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.onNodeWithText("Removed").assertDoesNotExist()
     }
 
     @Test fun statsPillsAreReadableInBothThemes() {

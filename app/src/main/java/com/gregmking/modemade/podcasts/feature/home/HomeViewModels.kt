@@ -60,7 +60,7 @@ abstract class RefreshingViewModel(
         }
     }
 
-    /** [shown] has had its time on screen. A newer problem stays, to be shown next. */
+    /** [shown] has been put in a message. A newer problem stays, to be shown next. */
     fun problemShown(shown: RefreshProblem) { problem.compareAndSet(shown, null) }
 }
 

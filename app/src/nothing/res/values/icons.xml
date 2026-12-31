@@ -53,4 +53,5 @@
     <item name="ic_cast_connected" type="drawable">@drawable/modemade_n_cast</item>
     <item name="ic_skip_back" type="drawable">@drawable/modemade_n_rotate_ccw</item>
     <item name="ic_skip_forward" type="drawable">@drawable/modemade_n_rotate_cw</item>
+    <item name="ic_privacy_tip" type="drawable">@drawable/modemade_n_shield</item>
 </resources>

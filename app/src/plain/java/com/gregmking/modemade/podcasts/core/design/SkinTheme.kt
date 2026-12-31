@@ -23,6 +23,10 @@ import com.gregmking.modemade.design.api.Modemade
 internal fun SkinTheme(mode: ThemeMode, content: @Composable () -> Unit) =
     ModemadeTheme(SelectedSkin, mode) { SkinCompatibilityTheme(content) }
 
+/** The platform's own touch feedback is all this skin needs. */
+@Composable
+internal fun SkinHaptics(content: @Composable () -> Unit) = content()
+
 /**
  * Token bridge for specialized existing controls that still need Material composition locals
  * (navigation transitions, rich HTML/link text, progress/loading and platform dialogs).
@@ -39,8 +43,6 @@ internal fun SkinCompatibilityTheme(content: @Composable () -> Unit) {
     val colors = base.copy(
         primary = c.accent, onPrimary = c.onAccent,
         primaryContainer = c.selected, onPrimaryContainer = c.onSelected,
-        // Snackbar actions sit on the inverse surface. The normal accent is tuned for the page.
-        inversePrimary = c.onSelected,
         secondary = c.secondaryText, onSecondary = c.surface,
         secondaryContainer = c.raised, onSecondaryContainer = c.onRaised,
         tertiary = c.accent, onTertiary = c.onAccent,

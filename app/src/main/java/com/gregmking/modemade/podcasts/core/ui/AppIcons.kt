@@ -3,7 +3,7 @@ package com.gregmking.modemade.podcasts.core.ui
 import androidx.annotation.DrawableRes
 import com.gregmking.modemade.podcasts.R
 
-/** Material Symbols Rounded, bundled as vector drawables. Outline + filled where a selected state needs it. */
+/** The icons, by what they mean here. Most are the shared ones: see each skin's `res/values/icons.xml`. Outline and filled where a selected state needs it. */
 object AppIcons {
     @DrawableRes val Search = R.drawable.ic_search
     @DrawableRes val Settings = R.drawable.ic_settings

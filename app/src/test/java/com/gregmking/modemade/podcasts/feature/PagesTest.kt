@@ -3,7 +3,6 @@ package com.gregmking.modemade.podcasts.feature
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,7 +36,6 @@ import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.NowPlaying
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.gregmking.modemade.podcasts.data.PodcastRepository
@@ -77,6 +75,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.LocalUiMessages
 
 /** A show's page and an episode's page, on a database with a weekly show. */
 @RunWith(RobolectricTestRunner::class)
@@ -166,7 +166,7 @@ class PagesTest {
                 CompositionLocalProvider(
                     LocalPlayerActions provides actions,
                     LocalNowPlaying provides NowPlaying(loaded, playing = false),
-                    LocalSnackbarHostState provides remember { SnackbarHostState() },
+                    LocalUiMessages provides remember { UiMessages() },
                 ) {
                     Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.page) { content() }
                 }
