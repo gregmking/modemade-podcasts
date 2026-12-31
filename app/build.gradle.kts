@@ -1,6 +1,4 @@
 import java.util.Properties
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -89,12 +87,6 @@ tasks.withType<Test>().configureEach {
     val renders = layout.buildDirectory.dir("podcast-renders/${if ("Nothing" in name) "nothing" else "material"}")
     outputs.dir(renders)
     doFirst { renders.get().asFile.deleteRecursively() }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
