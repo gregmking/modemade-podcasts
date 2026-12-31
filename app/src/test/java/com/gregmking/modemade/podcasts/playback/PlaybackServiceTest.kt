@@ -787,6 +787,14 @@ class PlaybackServiceTest {
         assertFalse(runBlocking { repository.episodeNow(ids[0])!!.played })
     }
 
+    @Test fun `an episode is first in History as soon as it plays from its start`() {
+        runBlocking { db.episodes().setState(ids[0], played = false, positionMs = 0, lastPlayedAt = null) }
+        send(Commands.PLAY_EPISODE, Args.playEpisode(ids[0], null))
+        until("first in History") { runBlocking { repository.history(0).first().firstOrNull()?.episode?.id == ids[0] } }
+        // Not from the save made every 10 seconds.
+        assertEquals(1L, runBlocking { repository.episodeNow(ids[0])!!.positionMs })
+    }
+
     @Test fun `moving your place while paused survives the app being closed`() {
         send(Commands.PLAY_EPISODE, Args.playEpisode(ids[1], null))
         until("the queue saved") { runBlocking { settings.lastEpisodeId.first() == ids[1] } }

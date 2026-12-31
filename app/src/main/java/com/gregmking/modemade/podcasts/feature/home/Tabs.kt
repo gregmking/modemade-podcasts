@@ -144,7 +144,7 @@ fun NewTab(
         },
     ) {
         if (s == null) return@TabScaffold
-        if (s.episodes.isEmpty() && s.total > 0) item(key = "filtered") { FilterEmpty() }
+        if (s.episodes.isEmpty() && s.total > 0) item(key = "filtered") { FilterEmpty(s.filter) }
         episodes(s.episodes, stack, onOpenEpisode)
     }
 }
@@ -393,11 +393,11 @@ private fun emptyTab(@StringRes tab: Int, @StringRes title: Int, @StringRes mess
         onAction?.let { LabeledAction(stringResource(R.string.no_shows_action), { haptics(UiHaptic.Press); it() }) })
 }
 
-/** A filter that leaves nothing to show. */
+/** A filter that leaves nothing to show. With Unplayed, which New opens on, you've heard everything. */
 @Composable
-private fun FilterEmpty() {
+private fun FilterEmpty(filter: NewFilter) {
     Text(
-        stringResource(R.string.no_matches),
+        stringResource(if (filter == NewFilter.Unplayed) R.string.up_to_date else R.string.no_matches),
         style = Modemade.tokens.typography.body,
         color = Modemade.tokens.colors.secondaryText,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp),

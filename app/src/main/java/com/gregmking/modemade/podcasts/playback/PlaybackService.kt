@@ -939,7 +939,9 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         if (!player.playWhenReady) return
-        if (saved.played) repository.startAgain(id, player.currentPosition) else repository.savePosition(id, player.currentPosition)
+        // An episode at 0 isn't in History, so one playing from its start is kept just past it.
+        val position = player.currentPosition.coerceAtLeast(1)
+        if (saved.played) repository.startAgain(id, position) else repository.savePosition(id, position)
     }
 
     private fun saveCurrent() {
