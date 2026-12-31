@@ -34,7 +34,6 @@ enum class RefreshProblem { SomeFailed, Offline }
 /** Pull to refresh for the tabs: checks every followed show. */
 abstract class RefreshingViewModel(
     private val repository: PodcastRepository,
-    private val settings: SettingsRepository,
     private val downloads: DownloadRepository,
 ) : ViewModel() {
     val refreshing = MutableStateFlow(false)
@@ -45,9 +44,7 @@ abstract class RefreshingViewModel(
         viewModelScope.launch {
             refreshing.value = true
             try {
-                val summary = downloads.autoDownloadAfter(RefreshSummary::newEpisodeIds) {
-                    repository.refreshAll().also { if (!it.allFailed) settings.setLastChecked(System.currentTimeMillis()) }
-                }
+                val summary = downloads.autoDownloadAfter(RefreshSummary::newEpisodeIds) { repository.refreshAll() }
                 problem.value = when {
                     summary.allFailed -> RefreshProblem.Offline
                     summary.failed > 0 -> RefreshProblem.SomeFailed
@@ -89,7 +86,7 @@ class NewViewModel @Inject constructor(
     repository: PodcastRepository,
     settings: SettingsRepository,
     downloads: DownloadRepository,
-) : RefreshingViewModel(repository, settings, downloads) {
+) : RefreshingViewModel(repository, downloads) {
     private val filter = MutableStateFlow(NewFilter.All)
 
     private val unfinished = settings.historyClearedAt.flatMapLatest { repository.history(it) }
@@ -124,7 +121,7 @@ class ShowsViewModel @Inject constructor(
     repository: PodcastRepository,
     private val settings: SettingsRepository,
     downloads: DownloadRepository,
-) : RefreshingViewModel(repository, settings, downloads) {
+) : RefreshingViewModel(repository, downloads) {
     private val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
 
     val state: StateFlow<ShowsState?> = combine(repository.followedShows(), settings.showsSort, settings.showsGrid) { shows, sort, grid ->

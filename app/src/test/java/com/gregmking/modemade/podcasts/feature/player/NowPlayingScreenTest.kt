@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.app.Application
-import android.graphics.Bitmap
 import android.net.Uri
 import android.content.Context
 import android.os.Bundle
@@ -53,7 +52,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.decodeImagesOnAnyComputer
-import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
@@ -73,6 +71,7 @@ import com.gregmking.modemade.podcasts.feature.transcript.TranscriptViewModel
 import com.gregmking.modemade.podcasts.playback.Args
 import com.gregmking.modemade.podcasts.playback.EpisodeLevels
 import com.gregmking.modemade.podcasts.playback.PlayerConnection
+import com.gregmking.modemade.podcasts.savePicture
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import com.gregmking.modemade.podcasts.transcription.EpisodeAudio
 import com.gregmking.modemade.podcasts.transcription.SpeechModels
@@ -92,7 +91,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -245,14 +243,8 @@ class NowPlayingScreenTest {
         }
     }
 
-    private fun capture(name: String) {
-        val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "$name.png")
-        output.parentFile!!.mkdirs()
-        rule.waitForIdle()
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-        assertTrue(bitmap.width > 0 && bitmap.height > 0)
-        output.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-    }
+    /** The player takes the cover's colors a moment after the cover shows. */
+    private fun capture(name: String) = rule.onRoot().savePicture(name, still = 5)
 
     @Test @Config(qualifiers = "w320dp-h568dp-mdpi")
     fun `everything can be reached on a small phone`() = checkControls()

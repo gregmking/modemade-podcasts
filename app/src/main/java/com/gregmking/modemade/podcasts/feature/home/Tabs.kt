@@ -316,7 +316,7 @@ fun HistoryTab(
         head = TabHead(
             title = stringResource(R.string.tab_history),
             action = if (s == null || emptyHistory) null else HeaderAction(AppIcons.DeleteSweep, stringResource(R.string.clear_history),
-                line = stringResource(R.string.clear_history), tonal = true) { confirmClear = true },
+                line = stringResource(R.string.clear_history)) { confirmClear = true },
         ),
         contentPadding = padding,
         onSettings = onSettings,

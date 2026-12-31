@@ -1,7 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.discover
 
 import android.app.Application
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -12,15 +11,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -54,10 +50,10 @@ import com.gregmking.modemade.podcasts.feature.search.SearchList
 import com.gregmking.modemade.podcasts.feature.search.SearchState
 import com.gregmking.modemade.podcasts.feature.search.recentSearches
 import com.gregmking.modemade.podcasts.feature.search.searchResults
+import com.gregmking.modemade.podcasts.savePicture
 import java.io.File
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -150,39 +146,32 @@ class SearchPagesTest {
         CategoryPage(PodcastCategory.Science, topic, { topic = it }, Section.Ready(science), "US", shows, PaddingValues(), pageLinks) {}
     }
 
-    private fun SemanticsNodeInteraction.save(name: String) {
-        val bitmap = captureToImage().asAndroidBitmap()
-        val file = File("build/podcast-renders/${BuildConfig.FLAVOR}", "$name.png")
-        file.parentFile?.mkdirs()
-        file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-    }
-
     private fun window() = rule.onNode(isDialog())
     private val ThemeMode.word get() = name.lowercase()
     private fun scrollTo(matcher: SemanticsMatcher) {
         rule.onAllNodes(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange))[0].performScrollToNode(matcher)
     }
 
-    @Test @Config(qualifiers = "w390dp-h1692dp-xhdpi") fun discoverLight() { searchPage(null); window().save("discover-light") }
-    @Test @Config(qualifiers = "w390dp-h1692dp-xhdpi") fun discoverDark() { searchPage(null, ThemeMode.Dark); window().save("discover-dark") }
-    @Test fun searchLight() { searchPage(SearchState.Idle); window().save("search-light") }
-    @Test fun searchDark() { searchPage(SearchState.Idle, ThemeMode.Dark); window().save("search-dark") }
-    @Test @Config(qualifiers = "w390dp-h935dp-xhdpi") fun resultsLight() { searchPage(found, query = "harbor"); window().save("results-light") }
-    @Test @Config(qualifiers = "w390dp-h935dp-xhdpi") fun resultsDark() { searchPage(found, ThemeMode.Dark, "harbor"); window().save("results-dark") }
-    @Test fun nothingFoundLight() { searchPage(nothing, query = "harbr lites"); window().save("nothing-found-light") }
-    @Test fun nothingFoundDark() { searchPage(nothing, ThemeMode.Dark, "harbr lites"); window().save("nothing-found-dark") }
-    @Test @Config(qualifiers = "w390dp-h894dp-xhdpi") fun categoryLight() { category(); rule.onNode(isRoot()).save("category-light") }
-    @Test @Config(qualifiers = "w390dp-h894dp-xhdpi") fun categoryDark() { category(ThemeMode.Dark); rule.onNode(isRoot()).save("category-dark") }
+    @Test @Config(qualifiers = "w390dp-h1692dp-xhdpi") fun discoverLight() { searchPage(null); window().savePicture("discover-light") }
+    @Test @Config(qualifiers = "w390dp-h1692dp-xhdpi") fun discoverDark() { searchPage(null, ThemeMode.Dark); window().savePicture("discover-dark") }
+    @Test fun searchLight() { searchPage(SearchState.Idle); window().savePicture("search-light") }
+    @Test fun searchDark() { searchPage(SearchState.Idle, ThemeMode.Dark); window().savePicture("search-dark") }
+    @Test @Config(qualifiers = "w390dp-h935dp-xhdpi") fun resultsLight() { searchPage(found, query = "harbor"); window().savePicture("results-light") }
+    @Test @Config(qualifiers = "w390dp-h935dp-xhdpi") fun resultsDark() { searchPage(found, ThemeMode.Dark, "harbor"); window().savePicture("results-dark") }
+    @Test fun nothingFoundLight() { searchPage(nothing, query = "harbr lites"); window().savePicture("nothing-found-light") }
+    @Test fun nothingFoundDark() { searchPage(nothing, ThemeMode.Dark, "harbr lites"); window().savePicture("nothing-found-dark") }
+    @Test @Config(qualifiers = "w390dp-h894dp-xhdpi") fun categoryLight() { category(); rule.onNode(isRoot()).savePicture("category-light") }
+    @Test @Config(qualifiers = "w390dp-h894dp-xhdpi") fun categoryDark() { category(ThemeMode.Dark); rule.onNode(isRoot()).savePicture("category-dark") }
 
-    @Test @Config(qualifiers = "w390dp-h2600dp-xhdpi", fontScale = 2f) fun discoverLarge() { searchPage(null); window().save("discover-large") }
-    @Test @Config(qualifiers = "w390dp-h1692dp-xhdpi") fun discoverRtl() { searchPage(null, rtl = true); window().save("discover-rtl") }
-    @Test @Config(qualifiers = "w840dp-h1200dp-xhdpi") fun discoverWide() { searchPage(null); window().save("discover-wide") }
-    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi", fontScale = 2f) fun resultsLarge() { searchPage(found, query = "harbor"); window().save("results-large") }
-    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi", fontScale = 2f) fun categoryLarge() { category(); rule.onNode(isRoot()).save("category-large") }
-    @Test fun categoryRtl() { category(rtl = true); rule.onNode(isRoot()).save("category-rtl") }
+    @Test @Config(qualifiers = "w390dp-h2600dp-xhdpi", fontScale = 2f) fun discoverLarge() { searchPage(null); window().savePicture("discover-large") }
+    @Test @Config(qualifiers = "w390dp-h1692dp-xhdpi") fun discoverRtl() { searchPage(null, rtl = true); window().savePicture("discover-rtl") }
+    @Test @Config(qualifiers = "w840dp-h1200dp-xhdpi") fun discoverWide() { searchPage(null); window().savePicture("discover-wide") }
+    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi", fontScale = 2f) fun resultsLarge() { searchPage(found, query = "harbor"); window().savePicture("results-large") }
+    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi", fontScale = 2f) fun categoryLarge() { category(); rule.onNode(isRoot()).savePicture("category-large") }
+    @Test fun categoryRtl() { category(rtl = true); rule.onNode(isRoot()).savePicture("category-rtl") }
     @Test @Config(qualifiers = "w390dp-h1200dp-xhdpi") fun allCategories() {
         content { CategoriesPage(counts, PaddingValues(), pageLinks) { done += "category $it" } }
-        rule.onNode(isRoot()).save("categories")
+        rule.onNode(isRoot()).savePicture("categories")
         rule.onNodeWithText("Arts").performClick()
         rule.runOnIdle { assertEquals(listOf("category Arts"), done) }
     }

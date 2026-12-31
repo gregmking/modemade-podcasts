@@ -14,19 +14,16 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.DownloadMark
@@ -37,9 +34,9 @@ import com.gregmking.modemade.podcasts.feature.settings.SettingRow
 import com.gregmking.modemade.podcasts.feature.settings.importingLabel
 import com.gregmking.modemade.podcasts.feature.transcript.TranscribingProgress
 import com.gregmking.modemade.podcasts.feature.welcome.WelcomeScreen
+import com.gregmking.modemade.podcasts.savePicture
 import com.gregmking.modemade.podcasts.transcription.TranscriptionStatus
 import com.gregmking.modemade.podcasts.transcription.TranscriptionWorker
-import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,9 +84,5 @@ class LoadingTest {
         save("loading-pieces")
     }
 
-    private fun save(name: String) {
-        val output = File("build/podcast-renders/${BuildConfig.FLAVOR}", "$name.png")
-        output.parentFile!!.mkdirs()
-        output.outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    private fun save(name: String) = rule.onRoot().savePicture(name)
 }

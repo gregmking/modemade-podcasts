@@ -110,7 +110,7 @@ class RefreshTest {
         val show = follow()
         assertEquals(listOf("Second", "First"), titles(show))
         feed = listOf("c" to "Third") + feed!!
-        assertEquals(1, repository.refreshAll().newEpisodes)
+        assertEquals(1, repository.refreshAll().newEpisodeIds.size)
         assertEquals(listOf("Third", "Second"), repository.newEpisodes().first().map { it.episode.title })
     }
 

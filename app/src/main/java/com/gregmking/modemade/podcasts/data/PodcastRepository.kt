@@ -410,7 +410,6 @@ class PodcastRepository @Inject constructor(
         val newIds = results.flatMap { it.getOrDefault(emptyList()) }
         RefreshSummary(
             checked = results.size,
-            newEpisodes = newIds.size,
             failed = results.count { it.isFailure },
             newEpisodeIds = newIds,
         )
@@ -603,7 +602,6 @@ data class ImportSummary(val followed: Int, val failed: Int)
 
 data class RefreshSummary(
     val checked: Int,
-    val newEpisodes: Int,
     val failed: Int,
     val newEpisodeIds: List<Long> = emptyList(),
 ) {
