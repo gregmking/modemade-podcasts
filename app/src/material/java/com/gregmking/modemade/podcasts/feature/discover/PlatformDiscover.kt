@@ -71,7 +71,8 @@ import com.gregmking.modemade.design.api.LocalDockPadding
 import com.gregmking.modemade.design.material.LobedShape
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
 import com.gregmking.modemade.podcasts.data.search.CategoryCount
@@ -154,8 +155,8 @@ internal fun PlatformTopShows(list: List<SearchResult>, country: String, shows: 
     SectionHeader(stringResource(R.string.top_shows), country, onAll)
     val shown = remember(list) { list.take(DiscoverViewModel.TopShown) }
     val pager = rememberPagerState { shown.size }
-    val haptics = rememberHaptics()
-    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { haptics.tick() } }
+    val haptics = rememberUiHaptics()
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { haptics(UiHaptic.Select) } }
     BoxWithConstraints(Modifier.padding(top = 8.dp).bleed(PageSide).fillMaxWidth()) {
         HorizontalPager(
             pager, Modifier.fillMaxWidth().height(Lead),

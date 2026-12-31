@@ -72,7 +72,8 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.openSafely
 import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.design.page
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.ConnectedButton
@@ -186,7 +187,7 @@ fun EpisodeScreen(
     val nowPlaying = LocalNowPlaying.current
     val downloads = LocalDownloads.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
     val uriHandler = LocalUriHandler.current
@@ -201,7 +202,7 @@ fun EpisodeScreen(
                     val downloadProgress = task?.progress
                     IconToggleButton(
                         checked = ep.isSaved,
-                        onCheckedChange = { haptics.toggle(it); actions.setSaved(ep.id, it) },
+                        onCheckedChange = { haptics(UiHaptic.Select); actions.setSaved(ep.id, it) },
                         shapes = IconButtonDefaults.toggleableShapes(),
                     ) {
                         Icon(
@@ -214,7 +215,7 @@ fun EpisodeScreen(
                         task != null && task.status != DownloadStatus.Running -> {
                             val retry = task.status == DownloadStatus.Failed
                             IconButton(onClick = {
-                                haptics.press()
+                                haptics(UiHaptic.Press)
                                 if (retry) actions.download(ep.id) else actions.cancelDownload(ep.id)
                             }, shapes = IconButtonDefaults.shapes()) {
                                 val action = stringResource(if (retry) R.string.retry_download else R.string.cancel_download)
@@ -230,7 +231,7 @@ fun EpisodeScreen(
                         }
                         // One tap away from deleting the file, so it asks first.
                         ep.isDownloaded -> IconButton(
-                            onClick = { haptics.press(); confirmRemoveDownload = true },
+                            onClick = { haptics(UiHaptic.Press); confirmRemoveDownload = true },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -240,7 +241,7 @@ fun EpisodeScreen(
                             )
                         }
                         ep.canDownload -> IconButton(
-                            onClick = { haptics.press(); actions.download(ep.id) },
+                            onClick = { haptics(UiHaptic.Press); actions.download(ep.id) },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -394,7 +395,7 @@ fun EpisodeScreen(
                         else -> null
                     }
                     SegmentedListItem(
-                        onClick = { haptics.press(); onOpenTranscript(episode.id, episode.title) },
+                        onClick = { haptics(UiHaptic.Press); onOpenTranscript(episode.id, episode.title) },
                         shapes = ListItemDefaults.segmentedShapes(0, 1),
                         colors = segmentedColors(),
                         leadingContent = { Icon(painterResource(AppIcons.Transcript), contentDescription = null) },
@@ -431,7 +432,7 @@ fun EpisodeScreen(
                             current = i == here,
                             playing = playing,
                             container = MaterialTheme.colorScheme.listItem,
-                            onClick = { haptics.press(); actions.play(episode.id, chapter.startMs) },
+                            onClick = { haptics(UiHaptic.Press); actions.play(episode.id, chapter.startMs) },
                             showArtwork = hasChapterArt,
                             fallbackArtUrl = e.imageUrl,
                         )

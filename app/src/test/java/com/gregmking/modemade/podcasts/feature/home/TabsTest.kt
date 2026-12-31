@@ -6,7 +6,6 @@ import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import com.gregmking.modemade.design.api.rememberAppSearchState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,7 +22,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
@@ -45,6 +43,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.LocalUiMessages
 
 /** What the tabs have in common: their refresh messages, and keeping their place. */
 @RunWith(RobolectricTestRunner::class)
@@ -69,22 +69,21 @@ class TabsTest {
         return create(PodcastRepository(db, client), settings, downloads)
     }
 
-    @Test fun `a refresh problem's message stays for its time, then is done with`() {
+    @Test fun `a refresh problem is said once, and its message stays`() {
         val vm = refreshing()
-        val host = SnackbarHostState()
+        val messages = UiMessages()
         rule.mainClock.autoAdvance = false
-        rule.setContent { CompositionLocalProvider(LocalSnackbarHostState provides host) { RefreshProblems(vm) } }
+        rule.setContent { CompositionLocalProvider(LocalUiMessages provides messages) { RefreshProblems(vm) } }
         rule.mainClock.advanceTimeBy(200)
         vm.problem.value = RefreshProblem.Offline
         rule.mainClock.advanceTimeBy(1_000)
-        rule.runOnIdle { assertNotNull(host.currentSnackbarData) }
-
-        rule.runOnIdle { host.currentSnackbarData?.dismiss() }
-        rule.mainClock.advanceTimeBy(200)
         rule.runOnIdle {
-            assertNull(host.currentSnackbarData)
             assertNull(vm.problem.value)
+            assertNotNull(messages.current)
+            messages.dismiss()
         }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.runOnIdle { assertNull(messages.current) }
     }
 
     @Test fun `a newer refresh problem isn't cleared with the one before it`() {

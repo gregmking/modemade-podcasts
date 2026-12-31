@@ -13,9 +13,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Pixel primitive haptic compositions (magnetic detach, follow); honors USAGE_TOUCH system setting. -->
-    <uses-permission android:name="android.permission.VIBRATE" />
-
     <!-- Optional alerts when shows you choose publish new episodes. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

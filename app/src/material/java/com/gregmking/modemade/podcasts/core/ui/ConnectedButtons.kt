@@ -28,7 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 
 /**
@@ -41,13 +42,13 @@ import com.gregmking.modemade.podcasts.core.motion.Motion
 @Composable
 fun ConnectedButtons(primary: ConnectedButton, secondary: ConnectedButton?, modifier: Modifier = Modifier) {
     if (LocalDensity.current.fontScale >= 1.3f) {
-        val feedback = rememberHaptics()
+        val feedback = rememberUiHaptics()
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button({ primary.feedback(feedback); primary.onClick() }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Button({ feedback(UiHaptic.Press); primary.onClick() }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(primary.label)
             }
             if (secondary != null) {
-                FilledTonalButton({ secondary.feedback(feedback); secondary.onClick() }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                FilledTonalButton({ feedback(UiHaptic.Press); secondary.onClick() }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(secondary.label)
                 }
             }
@@ -55,7 +56,7 @@ fun ConnectedButtons(primary: ConnectedButton, secondary: ConnectedButton?, modi
         return
     }
     val pressed = RoundedCornerShape(16.dp)
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val firstSource = remember { MutableInteractionSource() }
     val secondSource = remember { MutableInteractionSource() }
     val firstDown by firstSource.collectIsPressedAsState()
@@ -72,13 +73,13 @@ fun ConnectedButtons(primary: ConnectedButton, secondary: ConnectedButton?, modi
     )
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Button(
-            onClick = { primary.feedback(haptics); primary.onClick() },
+            onClick = { haptics(UiHaptic.Press); primary.onClick() },
             shapes = ButtonShapes(if (secondary == null) CircleShape else RoundedCornerShape(28.dp, 8.dp, 8.dp, 28.dp), pressed),
             interactionSource = firstSource,
             modifier = Modifier.weight(firstWeight).height(56.dp),
         ) { ButtonContent(primary) }
         if (secondary != null) FilledTonalButton(
-            onClick = { secondary.feedback(haptics); secondary.onClick() },
+            onClick = { haptics(UiHaptic.Press); secondary.onClick() },
             shapes = ButtonShapes(RoundedCornerShape(8.dp, 28.dp, 28.dp, 8.dp), pressed),
             interactionSource = secondSource,
             modifier = Modifier.weight(secondWeight).height(56.dp),

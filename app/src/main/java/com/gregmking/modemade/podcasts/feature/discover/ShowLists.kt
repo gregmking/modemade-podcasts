@@ -27,7 +27,8 @@ import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.StatusKind
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.data.search.CategoryCount
 import com.gregmking.modemade.podcasts.data.search.PodcastCategory
 import com.gregmking.modemade.podcasts.data.search.PodcastTopic
@@ -52,11 +53,11 @@ internal fun CategoryScreen(category: PodcastCategory, shows: FoundShows, conten
 @Composable
 internal fun CategoryPage(category: PodcastCategory, topic: PodcastTopic?, onTopic: (PodcastTopic?) -> Unit, list: Section<List<SearchResult>>, country: String,
     shows: FoundShows, contentPadding: PaddingValues, links: DiscoverPageLinks, onRetry: () -> Unit) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     LinkedPage(stringResource(category.label), contentPadding, links, restart = topic) {
         if (category.topics.isNotEmpty()) item(key = "topics", contentType = "topics") {
             PlatformChoiceChips(stringResource(R.string.search_filter_all), category.topics.map { stringResource(it.label) }, category.topics.indexOf(topic).takeIf { it >= 0 }, { i ->
-                haptics.tick()
+                haptics(UiHaptic.Select)
                 onTopic(i?.let(category.topics::get))
             })
         }

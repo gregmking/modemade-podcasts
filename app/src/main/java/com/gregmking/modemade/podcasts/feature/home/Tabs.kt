@@ -63,11 +63,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.design.api.AppDialog
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.DateGroup
 import com.gregmking.modemade.podcasts.core.ui.FillArtwork
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.MagneticStackState
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.count
@@ -82,6 +82,7 @@ import com.gregmking.modemade.podcasts.feature.episodes.sectionHeader
 import com.gregmking.modemade.podcasts.feature.player.LocalPlayerActions
 import com.gregmking.modemade.podcasts.feature.stats.ListeningRowViewModel
 import com.gregmking.modemade.podcasts.settings.ShowsSort
+import com.gregmking.modemade.design.api.LocalUiMessages
 
 /**
  * New: the episode you left off in, then new episodes from the shows you follow, newest first.
@@ -103,7 +104,7 @@ fun NewTab(
     RefreshProblems(vm)
     val s = state
     val actions = LocalPlayerActions.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val stack = rememberMagneticStackState()
     val unfinished = s?.unfinished
     val nothing = s != null && s.total == 0 && unfinished == null
@@ -123,8 +124,8 @@ fun NewTab(
                     stringResource(R.string.filter_episodes),
                     stringResource(NewFilterLabels.getValue(current.filter)),
                     listOf(
-                        listOf(MenuAction(R.string.play_all, AppIcons.PlayArrowFilled) { haptics.press(); actions.playNew(current.filter == NewFilter.Started) }),
-                        NewFilterLabels.map { (filter, label) -> MenuAction(label, AppIcons.Check.takeIf { filter == current.filter }) { haptics.tick(); vm.setFilter(filter) } },
+                        listOf(MenuAction(R.string.play_all, AppIcons.PlayArrowFilled) { haptics(UiHaptic.Press); actions.playNew(current.filter == NewFilter.Started) }),
+                        NewFilterLabels.map { (filter, label) -> MenuAction(label, AppIcons.Check.takeIf { filter == current.filter }) { haptics(UiHaptic.Select); vm.setFilter(filter) } },
                     ),
                 )
             },
@@ -187,7 +188,7 @@ private fun Resume(unfinished: Unfinished, onOpenPlayer: () -> Unit, onOpenEpiso
     val episode = item.episode
     val actions = LocalPlayerActions.current
     val nowPlaying = LocalNowPlaying.current
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     val current = nowPlaying.isCurrent(episode.id)
     val playing = current && nowPlaying.playing
     val position by produceState(episode.positionMs, episode.id, episode.positionMs, current, playing) {
@@ -208,7 +209,7 @@ private fun Resume(unfinished: Unfinished, onOpenPlayer: () -> Unit, onOpenEpiso
         positionMs = position,
         durationMs = duration,
         left = if (duration > 0) stringResource(R.string.time_left, runningTime((duration - position).coerceAtLeast(0))) else null,
-        onPlay = { haptics.press(); if (current) actions.togglePause() else actions.play(episode.id, null) },
+        onPlay = { haptics(UiHaptic.Press); if (current) actions.togglePause() else actions.play(episode.id, null) },
         onOpen = { if (current) onOpenPlayer() else onOpenEpisode(episode.id) },
     ))
 }
@@ -227,7 +228,7 @@ fun ShowsTab(
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     RefreshProblems(vm)
     val s = state
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     BoxWithConstraints {
         val covers = Modemade.decisions.coverGrid
         val columns = covers.columnsIn(maxWidth, LocalDensity.current.fontScale)
@@ -243,10 +244,10 @@ fun ShowsTab(
                         stringResource(R.string.sort_and_view),
                         stringResource(SortLines.getValue(current.sort)),
                         listOf(
-                            SortLabels.map { (sort, label) -> MenuAction(label, AppIcons.Check.takeIf { sort == current.sort }) { haptics.tick(); vm.setSort(sort) } },
+                            SortLabels.map { (sort, label) -> MenuAction(label, AppIcons.Check.takeIf { sort == current.sort }) { haptics(UiHaptic.Select); vm.setSort(sort) } },
                             listOf(
-                                MenuAction(R.string.view_grid, AppIcons.Check.takeIf { current.grid }) { haptics.tick(); vm.setGrid(true) },
-                                MenuAction(R.string.view_list, AppIcons.Check.takeIf { !current.grid }) { haptics.tick(); vm.setGrid(false) },
+                                MenuAction(R.string.view_grid, AppIcons.Check.takeIf { current.grid }) { haptics(UiHaptic.Select); vm.setGrid(true) },
+                                MenuAction(R.string.view_list, AppIcons.Check.takeIf { !current.grid }) { haptics(UiHaptic.Select); vm.setGrid(false) },
                             ),
                         ),
                     )
@@ -388,9 +389,9 @@ private val Blank: @Composable () -> Unit = {}
 
 /** A tab with nothing in it, with a way to fill it when there is one. */
 private fun emptyTab(@StringRes tab: Int, @StringRes title: Int, @StringRes message: Int, onAction: (() -> Unit)? = null): @Composable () -> Unit = {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     PlatformTabEmpty(stringResource(tab), stringResource(title), stringResource(message),
-        onAction?.let { LabeledAction(stringResource(R.string.no_shows_action), { haptics.press(); it() }) })
+        onAction?.let { LabeledAction(stringResource(R.string.no_shows_action), { haptics(UiHaptic.Press); it() }) })
 }
 
 /** A filter that leaves nothing to show. With Unplayed, which New opens on, you've heard everything. */
@@ -421,11 +422,11 @@ private fun latestStatus(summary: ShowSummary): String = when (summary.latestAt?
     else -> showStatus(summary)
 }
 
-/** Shows a pull to refresh's problem once, in the app's snackbar. */
+/** Shows a pull to refresh's problem once, in the app's message bar. */
 @Composable
 internal fun RefreshProblems(vm: RefreshingViewModel) {
     val problem by vm.problem.collectAsStateWithLifecycle()
-    val snackbar = LocalSnackbarHostState.current
+    val messages = LocalUiMessages.current
     val message = when (problem) {
         RefreshProblem.SomeFailed -> stringResource(R.string.refresh_failed)
         RefreshProblem.Offline -> stringResource(R.string.refresh_offline)
@@ -433,8 +434,7 @@ internal fun RefreshProblems(vm: RefreshingViewModel) {
     }
     LaunchedEffect(problem) {
         val shown = problem ?: return@LaunchedEffect
-        // Cleared only afterwards: clearing it restarts this effect, which takes the message down.
-        snackbar.showSnackbar(message.orEmpty())
+        messages?.show(message.orEmpty())
         vm.problemShown(shown)
     }
 }

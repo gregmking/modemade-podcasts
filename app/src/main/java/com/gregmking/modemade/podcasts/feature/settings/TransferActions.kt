@@ -7,18 +7,15 @@ import android.content.res.Resources
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.data.backup.BackupFile
 import com.gregmking.modemade.podcasts.data.backup.LibraryTransfers
@@ -29,6 +26,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import com.gregmking.modemade.design.api.UiMessages
+import com.gregmking.modemade.design.api.LocalUiMessages
 
 /** The screens' way to [LibraryTransfers], which outlives them. */
 @HiltViewModel
@@ -57,23 +56,22 @@ class TransferActions(
 @Composable
 fun rememberTransferActions(
     vm: TransfersViewModel = hiltViewModel(),
-    snackbar: SnackbarHostState = LocalSnackbarHostState.current,
+    messages: UiMessages? = LocalUiMessages.current,
 ): TransferActions {
     val running by vm.running.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupFile.MIME)) { uri -> uri?.let(vm::backUp) }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::restore) }
     val saveOpml = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-opml")) { uri -> uri?.let(vm::exportOpml) }
     val openOpml = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importOpml) }
-    return remember(running, progress, resources, snackbar) {
+    return remember(running, progress, resources, messages) {
         // A phone without a file picker can't do any of these.
         fun pick(transfer: Transfer, launch: () -> Unit): () -> Unit = {
             try {
                 launch()
             } catch (_: ActivityNotFoundException) {
-                scope.launch { snackbar.showSnackbar(resources.failed(transfer)) }
+                messages?.show(resources.failed(transfer))
             }
         }
         TransferActions(

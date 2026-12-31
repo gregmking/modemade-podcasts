@@ -49,7 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
@@ -95,7 +96,7 @@ private fun rememberUpNext(player: Player): List<MediaItem> {
 @Composable
 fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
     val queue = rememberUpNext(player)
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     // The list as shown: follows the player, except mid-drag, when it follows the finger.
     var shown by remember { mutableStateOf(queue) }
     var dragging by remember { mutableStateOf(false) }
@@ -118,7 +119,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
         val a = shown.indexOfFirst { it.mediaId == from.key }
         val b = shown.indexOfFirst { it.mediaId == to.key }
         if (a >= 0 && b >= 0 && a != b) {
-            haptics.scrubTick()
+            haptics(UiHaptic.ScrubTick)
             shown = shown.toMutableList().apply { add(b, removeAt(a)) }
             stack.reorderingIndex = b
         }
@@ -137,7 +138,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             )
             if (shown.isNotEmpty()) {
                 TextButton(enabled = !clearing, onClick = {
-                    haptics.press()
+                    haptics(UiHaptic.Press)
                     clearing = true
                     scope.launch {
                         try { cleared = player.clearUpNextResolved() }
@@ -147,7 +148,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                     }
                 }) { Text(stringResource(R.string.clear_queue)) }
             } else if (cleared.isNotEmpty() && !clearing) {
-                TextButton(onClick = { haptics.press(); player.restoreUpNext(cleared); cleared = emptyList() }) { Text(stringResource(R.string.undo)) }
+                TextButton(onClick = { haptics(UiHaptic.Press); player.restoreUpNext(cleared); cleared = emptyList() }) { Text(stringResource(R.string.undo)) }
             }
         }
         LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
@@ -179,7 +180,7 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                         UpNextRow(
                             item = item,
                             shape = shape,
-                            onClick = { haptics.press(); player.playUpNext(id) },
+                            onClick = { haptics(UiHaptic.Press); player.playUpNext(id) },
                             modifier = Modifier.padding(bottom = SegmentGap).graphicsLayer { scaleX = scale; scaleY = scale }.shadow(lift.coerceAtLeast(0.dp), shape),
                         ) {
                             Box(
@@ -189,14 +190,14 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
                                         onDragStarted = {
                                             dragging = true
                                             stack.reorderingIndex = i
-                                            haptics.threshold()
+                                            haptics(UiHaptic.Threshold)
                                         },
                                         onDragStopped = {
                                             stack.reorderingIndex = -1
                                             moveShown(id, shown.indexOfFirst { it.mediaId == item.mediaId })
                                             dropped = queue
                                             dragging = false
-                                            haptics.release()
+                                            haptics(UiHaptic.Confirm)
                                         },
                                     ),
                                 contentAlignment = Alignment.Center,

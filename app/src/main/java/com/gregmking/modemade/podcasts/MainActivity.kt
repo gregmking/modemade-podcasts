@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
+import com.gregmking.modemade.podcasts.core.design.SkinHaptics
 import com.gregmking.modemade.design.api.ThemeMode
 import com.gregmking.modemade.podcasts.data.backup.LibrarySnapshot
 import com.gregmking.modemade.podcasts.navigation.AppShell
@@ -113,15 +114,17 @@ class MainActivity : ComponentActivity() {
             if (first != null) {
                 val theme by settings.themeMode.collectAsStateWithLifecycle(first)
                 PodcastsTheme(theme) {
-                    FoldAwareWindow {
-                        AppShell(
-                            openNowPlaying = openNowPlaying,
-                            openSearch = openSearch,
-                            sharedFeed = feed,
-                            document = document,
-                            consumed = { feed = null; document = null },
-                            openEpisode = openEpisode,
-                        )
+                    SkinHaptics {
+                        FoldAwareWindow {
+                            AppShell(
+                                openNowPlaying = openNowPlaying,
+                                openSearch = openSearch,
+                                sharedFeed = feed,
+                                document = document,
+                                consumed = { feed = null; document = null },
+                                openEpisode = openEpisode,
+                            )
+                        }
                     }
                 }
             }

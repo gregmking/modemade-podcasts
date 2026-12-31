@@ -48,7 +48,8 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.CardCorner
 import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.podcasts.core.design.rememberCoverShades
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
@@ -57,12 +58,12 @@ import com.gregmking.modemade.podcasts.data.db.ShowEntity
 /** What matters most first, on a card of its own; then the tab's name with its buttons beside it. */
 @Composable
 internal fun PlatformTabHead(head: TabHead, lead: (@Composable () -> Unit)?) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
         lead?.invoke()
         // With only that card to show, there's no list for a name to stand over.
         if (lead == null || head.menu != null || head.action != null) MaterialTabHead(head.title, Modifier.padding(start = 8.dp),
-            head.action?.let { action -> LabeledAction(action.label, { haptics.press(); action.onClick() }, action.enabled, { Icon(painterResource(action.icon), null) }) },
+            head.action?.let { action -> LabeledAction(action.label, { haptics(UiHaptic.Press); action.onClick() }, action.enabled, { Icon(painterResource(action.icon), null) }) },
             head.menu?.let { menu -> { TabMenuButton(menu) } })
     }
 }

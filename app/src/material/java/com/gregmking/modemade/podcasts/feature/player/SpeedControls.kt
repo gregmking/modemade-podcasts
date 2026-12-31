@@ -44,7 +44,8 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.CheckSwitch
 import com.gregmking.modemade.podcasts.core.ui.segmentedColors
@@ -60,7 +61,7 @@ internal fun SpeedControls(
     enhanceDialogue: Boolean = false,
     onEnhanceDialogue: (Boolean) -> Unit = {},
 ) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     var shown by remember { mutableFloatStateOf(speed) }
     var committed by remember { mutableFloatStateOf(speed) }
     fun set(value: Float) {
@@ -71,7 +72,7 @@ internal fun SpeedControls(
     Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.playback_speed), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
-            TextButton(onClick = { haptics.press(); set(1f) }, enabled = shown != 1f) { Text(stringResource(R.string.reset)) }
+            TextButton(onClick = { haptics(UiHaptic.Press); set(1f) }, enabled = shown != 1f) { Text(stringResource(R.string.reset)) }
         }
         Text(
             stringResource(R.string.speed_value, formatSpeed(shown)),
@@ -79,21 +80,21 @@ internal fun SpeedControls(
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
         )
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StepButton(AppIcons.Remove, R.string.slower, enabled = shown > MIN_SPEED) { haptics.tick(); set(shown - 0.1f) }
+            StepButton(AppIcons.Remove, R.string.slower, enabled = shown > MIN_SPEED) { haptics(UiHaptic.Select); set(shown - 0.1f) }
             val label = stringResource(R.string.playback_speed)
             Slider(
                 value = shown,
                 onValueChange = {
                     // Steps of 0.05, ticking as it passes each tenth.
                     val stepped = (it * 20).roundToInt() / 20f
-                    if ((stepped * 10).roundToInt() != (shown * 10).roundToInt()) haptics.scrubTick()
+                    if ((stepped * 10).roundToInt() != (shown * 10).roundToInt()) haptics(UiHaptic.ScrubTick)
                     shown = stepped
                 },
                 onValueChangeFinished = { onSpeed(shown) },
                 valueRange = MIN_SPEED..MAX_SPEED,
                 modifier = Modifier.weight(1f).semantics { contentDescription = label },
             )
-            StepButton(AppIcons.Add, R.string.faster, enabled = shown < MAX_SPEED) { haptics.tick(); set(shown + 0.1f) }
+            StepButton(AppIcons.Add, R.string.faster, enabled = shown < MAX_SPEED) { haptics(UiHaptic.Select); set(shown + 0.1f) }
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -102,7 +103,7 @@ internal fun SpeedControls(
             Presets.forEachIndexed { i, preset ->
                 ToggleButton(
                     checked = kotlin.math.abs(shown - preset) < 0.01f,
-                    onCheckedChange = { haptics.tick(); set(preset) },
+                    onCheckedChange = { haptics(UiHaptic.Select); set(preset) },
                     shapes = when (i) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         Presets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -117,7 +118,7 @@ internal fun SpeedControls(
             }
         }
         SegmentedListItem(
-            onClick = { haptics.toggle(!trimSilence); onTrimSilence(!trimSilence) },
+            onClick = { haptics(UiHaptic.Select); onTrimSilence(!trimSilence) },
             shapes = ListItemDefaults.segmentedShapes(0, 2),
             colors = segmentedColors(MaterialTheme.colorScheme.surfaceContainerHigh),
             leadingContent = { Icon(painterResource(AppIcons.TrimSilence), contentDescription = null) },
@@ -131,7 +132,7 @@ internal fun SpeedControls(
             Text(stringResource(R.string.trim_silence), style = MaterialTheme.typography.titleMedium)
         }
         SegmentedListItem(
-            onClick = { haptics.toggle(!enhanceDialogue); onEnhanceDialogue(!enhanceDialogue) },
+            onClick = { haptics(UiHaptic.Select); onEnhanceDialogue(!enhanceDialogue) },
             shapes = ListItemDefaults.segmentedShapes(1, 2),
             colors = segmentedColors(MaterialTheme.colorScheme.surfaceContainerHigh),
             leadingContent = { Icon(painterResource(AppIcons.EnhanceDialogue), contentDescription = null) },

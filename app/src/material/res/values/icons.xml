@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The shared icons, under the names both versions use. The rest are in src/main. -->
+    <drawable name="ic_add">@drawable/modemade_ic_add</drawable>
+    <drawable name="ic_arrow_back">@drawable/modemade_ic_arrow_back</drawable>
+    <drawable name="ic_bookmark">@drawable/modemade_ic_bookmark</drawable>
+    <drawable name="ic_bookmark_fill">@drawable/modemade_ic_bookmark_fill</drawable>
+    <drawable name="ic_check">@drawable/modemade_ic_check</drawable>
+    <drawable name="ic_chevron_right">@drawable/modemade_ic_chevron_right</drawable>
+    <drawable name="ic_close">@drawable/modemade_ic_close</drawable>
+    <drawable name="ic_delete">@drawable/modemade_ic_delete</drawable>
+    <drawable name="ic_download_done">@drawable/modemade_ic_download_done</drawable>
+    <drawable name="ic_drag_handle">@drawable/modemade_ic_drag_handle</drawable>
+    <drawable name="ic_fullscreen">@drawable/modemade_ic_fullscreen</drawable>
+    <drawable name="ic_fullscreen_exit">@drawable/modemade_ic_fullscreen_exit</drawable>
+    <drawable name="ic_grid_view">@drawable/modemade_ic_grid_view</drawable>
+    <drawable name="ic_grid_view_fill">@drawable/modemade_ic_grid_view_fill</drawable>
+    <drawable name="ic_headphones">@drawable/modemade_ic_headphones</drawable>
+    <drawable name="ic_history">@drawable/modemade_ic_history</drawable>
+    <drawable name="ic_history_fill">@drawable/modemade_ic_history_fill</drawable>
+    <drawable name="ic_inbox">@drawable/modemade_ic_inbox</drawable>
+    <drawable name="ic_inbox_fill">@drawable/modemade_ic_inbox_fill</drawable>
+    <drawable name="ic_more_vert">@drawable/modemade_ic_more_vert</drawable>
+    <drawable name="ic_open_in_new">@drawable/modemade_ic_open_in_new</drawable>
+    <drawable name="ic_pause_fill">@drawable/modemade_ic_pause_fill</drawable>
+    <drawable name="ic_play_arrow_fill">@drawable/modemade_ic_play_arrow_fill</drawable>
+    <drawable name="ic_playlist_add">@drawable/modemade_ic_playlist_add</drawable>
+    <drawable name="ic_playlist_play">@drawable/modemade_ic_playlist_play</drawable>
+    <drawable name="ic_playlist_remove">@drawable/modemade_ic_playlist_remove</drawable>
+    <drawable name="ic_podcasts">@drawable/modemade_ic_podcasts</drawable>
+    <drawable name="ic_queue_music">@drawable/modemade_ic_queue_music</drawable>
+    <drawable name="ic_remove">@drawable/modemade_ic_remove</drawable>
+    <drawable name="ic_search">@drawable/modemade_ic_search</drawable>
+    <drawable name="ic_segment">@drawable/modemade_ic_segment</drawable>
+    <drawable name="ic_settings">@drawable/modemade_ic_settings</drawable>
+    <drawable name="ic_share">@drawable/modemade_ic_share</drawable>
+    <drawable name="ic_skip_back">@drawable/modemade_ic_skip_back</drawable>
+    <drawable name="ic_skip_forward">@drawable/modemade_ic_skip_forward</drawable>
+    <drawable name="ic_skip_next_fill">@drawable/modemade_ic_skip_next_fill</drawable>
+    <drawable name="ic_sort">@drawable/modemade_ic_sort</drawable>
+    <drawable name="ic_sync">@drawable/modemade_ic_sync</drawable>
+    <drawable name="ic_transcribe">@drawable/modemade_ic_transcribe</drawable>
+    <drawable name="ic_videocam">@drawable/modemade_ic_videocam</drawable>
+    <drawable name="ic_volume_off">@drawable/modemade_ic_volume_off</drawable>
+    <drawable name="ic_volume_up">@drawable/modemade_ic_volume_up</drawable>
+</resources>

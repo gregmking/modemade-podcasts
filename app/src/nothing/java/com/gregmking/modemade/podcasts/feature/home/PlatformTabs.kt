@@ -39,7 +39,8 @@ import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
-import com.gregmking.modemade.podcasts.core.haptics.rememberHaptics
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.GroupedMenu
 import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
@@ -49,7 +50,7 @@ import com.gregmking.modemade.podcasts.data.db.ShowEntity
 /** The tab's name, what stands out in it, then how much is in it and how it's sorted. */
 @Composable
 internal fun PlatformTabHead(head: TabHead, lead: (@Composable () -> Unit)?) {
-    val haptics = rememberHaptics()
+    val haptics = rememberUiHaptics()
     var open by remember { mutableStateOf(false) }
     val menu = head.menu
     // Without a menu there is nothing to count.
@@ -58,7 +59,7 @@ internal fun PlatformTabHead(head: TabHead, lead: (@Composable () -> Unit)?) {
         NothingTitle(head.title)
         lead?.invoke()
         head.action?.let { action ->
-            NothingActionCard(action.line, { haptics.press(); action.onClick() }, Modifier.padding(top = 16.dp), action.enabled) {
+            NothingActionCard(action.line, { haptics(UiHaptic.Press); action.onClick() }, Modifier.padding(top = 16.dp), action.enabled) {
                 SkinGlyph(action.icon, modifier = Modifier.size(22.dp))
             }
         }

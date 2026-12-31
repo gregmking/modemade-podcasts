@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -29,10 +30,9 @@ import com.gregmking.modemade.design.api.AppSearchState
 import com.gregmking.modemade.design.api.LocalDockPadding
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.PageSide
-import com.gregmking.modemade.podcasts.core.ui.AppSnackbarHost
-import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.feature.discover.Discover
 import com.gregmking.modemade.podcasts.feature.discover.DiscoverLinks
+import com.gregmking.modemade.design.api.AppMessageBar
 
 /**
  * Search, over the whole app. It lands on Discover; the field leads to recent searches and then to results: shows
@@ -97,5 +97,5 @@ internal fun SearchList(state: LazyListState = rememberLazyListState(), content:
 @Composable
 private fun WithMessages(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
     content()
-    AppSnackbarHost(LocalSnackbarHostState.current, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalDockPadding.current).padding(12.dp))
+    AppMessageBar(stringResource(R.string.close), Modifier.align(Alignment.BottomCenter).padding(bottom = LocalDockPadding.current).padding(vertical = 12.dp).widthIn(max = 560.dp))
 }
