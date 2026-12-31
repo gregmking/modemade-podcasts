@@ -42,6 +42,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -396,7 +397,7 @@ class NowPlayingScreenTest {
         rule.onNodeWithText("End of episode").assertIsDisplayed()
     }
 
-    @Test fun `Up next lists what follows`() {
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun `Up next lists what follows`() {
         player.addMediaItem(
             MediaItem.Builder().setMediaId("99").setUri("https://example.com/b.mp3")
                 .setMediaMetadata(MediaMetadata.Builder().setTitle("What the rain left").setArtist("Field Notes").setDurationMs(2_820_000).build()).build(),
@@ -405,6 +406,7 @@ class NowPlayingScreenTest {
         rule.onNodeWithContentDescription("Up next").performClick()
         rule.onNodeWithText("What the rain left").assertIsDisplayed()
         rule.onNodeWithText("Field Notes · 47 min").assertIsDisplayed()
+        rule.onNode(isDialog()).savePicture("up-next")
         rule.onNodeWithText("Clear queue").performClick()
         rule.onNodeWithText("Nothing up next").assertIsDisplayed()
     }
@@ -461,11 +463,12 @@ class NowPlayingScreenTest {
         capture("player-video-choice")
     }
 
-    @Test fun `the page is held still only while video is fullscreen`() {
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun `the page is held still only while video is fullscreen`() {
         setVideoEpisode(watching = true)
         show()
         assertFalse(held)
         rule.onNodeWithContentDescription("Fullscreen").performClick()
+        capture("fullscreen")
         rule.runOnIdle { assertTrue(held) }
         rule.onNodeWithContentDescription("Exit fullscreen").performClick()
         rule.runOnIdle { assertFalse(held) }

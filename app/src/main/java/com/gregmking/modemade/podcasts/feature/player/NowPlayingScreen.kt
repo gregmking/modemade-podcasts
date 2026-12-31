@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.motion.PredictiveBack
 import androidx.compose.foundation.layout.safeDrawingPadding
 import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.SurfaceTone
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -81,7 +81,6 @@ import kotlinx.coroutines.launch
  * Now Playing. This works out what there is to show and what each control does; the page itself is the
  * skin's, PlatformPodcastPlayer, or one of the shared layouts when the window is wide, short or in large text.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun NowPlayingScreen(
@@ -196,10 +195,10 @@ fun NowPlayingScreen(
     // Back leaves the transcript for the cover first, with a predictive back gesture preview.
     val transcriptBackProgress = remember { Animatable(0f) }
     val backScope = rememberCoroutineScope()
-    val backSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val backSpec = Motion.color<Float>()
     PredictiveBackHandler(enabled = showTranscript) { events ->
         try {
-            events.collect { transcriptBackProgress.snapTo(Motion.PredictiveBack.transform(it.progress)) }
+            events.collect { transcriptBackProgress.snapTo(PredictiveBack.transform(it.progress)) }
             view = PlayerView.Cover
             transcriptBackProgress.snapTo(0f)
         } catch (e: CancellationException) {
@@ -216,7 +215,7 @@ fun NowPlayingScreen(
     }
     val activeArtUrl = chapterArt ?: artUrl
     val activeLook = rememberCoverLook(activeArtUrl) ?: look
-    val appDark = MaterialTheme.colorScheme.isDark
+    val appDark = Modemade.tokens.colors.isDark
     ThemeSystemBarIcons(dark = if (covers) (fullscreenVideo || appDark) else appDark)
 
     val haptics = rememberUiHaptics()

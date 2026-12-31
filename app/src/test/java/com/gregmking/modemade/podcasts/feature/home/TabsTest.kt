@@ -1,12 +1,11 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
 import com.gregmking.modemade.design.api.rememberAppSearchState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -94,7 +93,6 @@ class TabsTest {
         assertEquals(RefreshProblem.Offline, vm.problem.value)
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test fun `a tab comes back to its place once its list has loaded`() {
         val list = LazyListState()
         var shown by mutableStateOf(true)
@@ -106,7 +104,7 @@ class TabsTest {
                     if (shown) TabScaffold(
                         head = TabHead("Shows"), contentPadding = PaddingValues(), onSettings = {},
                         listState = list, loading = loading, empty = if (loading) ({}) else null,
-                    ) { items(100) { Text("Show $it") } }
+                    ) { items(200) { Text("Show $it") } }
                 }
             }
         }

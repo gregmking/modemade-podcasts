@@ -100,9 +100,10 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material3.adaptive) // window size classes
-    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.window) // where a fold splits the window
+    // The Nothing app has no Material 3 in it, which checkSkinIsolation makes sure of.
+    add("materialImplementation", libs.androidx.compose.material3)
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
@@ -134,7 +135,9 @@ dependencies {
 
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls) // HLS video podcasts (podcast:alternateEnclosure)
-    implementation(libs.androidx.media3.cast) // Google Cast (Nest speakers, Chromecast, Google TV)
+    // Google Cast (Nest speakers, Chromecast, Google TV). Only its own cast button needs Material 3,
+    // and the app doesn't show that: it opens the system's list of outputs.
+    implementation(libs.androidx.media3.cast) { exclude(group = "androidx.compose.material3") }
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.datasource.okhttp) // streams through the app's HTTP client
     implementation(libs.androidx.media3.ui.compose)

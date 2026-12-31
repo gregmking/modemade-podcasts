@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gregmking.modemade.podcasts.R
+import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.NowPlayingBars
@@ -62,10 +63,11 @@ fun ChapterRow(
     fallbackArtUrl: String? = null,
     progress: (() -> Float)? = null,
 ) {
+    val haptics = rememberUiHaptics()
     val c = MaterialTheme.colorScheme
     val content = if (current) c.onSecondaryContainer else c.onSurfaceVariant
     SegmentedListItem(
-        onClick = onClick,
+        onClick = { haptics(UiHaptic.Press); onClick() },
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = segmentedColors(if (current) c.secondaryContainer else container),
         leadingContent = {
@@ -89,7 +91,7 @@ fun ChapterRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 chapter.url?.let { url ->
                     val links = LocalUriHandler.current
-                    IconButton(onClick = { links.openSafely(url) }, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { links.openSafely(url) }) {
                         Icon(painterResource(AppIcons.OpenInNew), contentDescription = stringResource(R.string.chapter_link), tint = content)
                     }
                 }

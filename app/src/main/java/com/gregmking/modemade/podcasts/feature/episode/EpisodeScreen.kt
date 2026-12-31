@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.episode
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppLoadingPage
 import com.gregmking.modemade.design.api.bleed
 import com.gregmking.modemade.podcasts.core.ui.DownloadMark
@@ -31,15 +35,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import com.gregmking.modemade.podcasts.core.ui.IconToggleButton
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,8 +67,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.openSafely
-import com.gregmking.modemade.podcasts.core.design.listItem
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.design.api.UiHaptic
 import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
@@ -85,7 +80,6 @@ import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.authorIfNotTitle
 import com.gregmking.modemade.podcasts.core.ui.publishDate
 import com.gregmking.modemade.podcasts.core.ui.runningTime
-import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 import com.gregmking.modemade.podcasts.data.PodcastRepository
 import com.gregmking.modemade.podcasts.data.ai.TranscriptAnalyzer
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
@@ -162,7 +156,6 @@ class EpisodeViewModel @AssistedInject constructor(
  * An episode's page: its artwork and show, when it came out and how long it is, Play (or Resume,
  * or Pause) beside Mark played, its chapters, and its show notes with working links and times.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EpisodeScreen(
     episodeId: Long,
@@ -203,12 +196,11 @@ fun EpisodeScreen(
                     IconToggleButton(
                         checked = ep.isSaved,
                         onCheckedChange = { haptics(UiHaptic.Select); actions.setSaved(ep.id, it) },
-                        shapes = IconButtonDefaults.toggleableShapes(),
                     ) {
                         Icon(
                             painterResource(if (ep.isSaved) AppIcons.BookmarkFilled else AppIcons.Bookmark),
                             contentDescription = stringResource(if (ep.isSaved) R.string.remove_saved else R.string.save_episode),
-                            tint = if (ep.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (ep.isSaved) Modemade.tokens.colors.accent else Modemade.tokens.colors.secondaryText,
                         )
                     }
                     when {
@@ -217,32 +209,29 @@ fun EpisodeScreen(
                             IconButton(onClick = {
                                 haptics(UiHaptic.Press)
                                 if (retry) actions.download(ep.id) else actions.cancelDownload(ep.id)
-                            }, shapes = IconButtonDefaults.shapes()) {
+                            }) {
                                 val action = stringResource(if (retry) R.string.retry_download else R.string.cancel_download)
                                 Icon(painterResource(task.status.icon), "${stringResource(task.status.label)}. $action",
-                                    tint = if (retry) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                                    tint = if (retry) Modemade.tokens.colors.error else Modemade.tokens.colors.accent)
                             }
                         }
                         downloadProgress != null -> IconButton(
                             onClick = { actions.cancelDownload(ep.id) },
-                            shapes = IconButtonDefaults.shapes(),
                         ) {
                             DownloadMark(downloadProgress, stringResource(R.string.cancel_download))
                         }
                         // One tap away from deleting the file, so it asks first.
                         ep.isDownloaded -> IconButton(
                             onClick = { haptics(UiHaptic.Press); confirmRemoveDownload = true },
-                            shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
                                 painterResource(AppIcons.DownloadDone),
                                 contentDescription = stringResource(R.string.remove_download),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Modemade.tokens.colors.accent,
                             )
                         }
                         ep.canDownload -> IconButton(
                             onClick = { haptics(UiHaptic.Press); actions.download(ep.id) },
-                            shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
                                 painterResource(AppIcons.Download),
@@ -250,7 +239,7 @@ fun EpisodeScreen(
                             )
                         }
                     }
-                    IconButton(onClick = { context.startActivity(shareIntent(e)) }, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { context.startActivity(shareIntent(e)) }) {
                         Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
                     }
                     if (confirmRemoveDownload) AppDialog(
@@ -261,7 +250,7 @@ fun EpisodeScreen(
                     )
                 }
                 if (e != null) Box {
-                    IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { menuOpen = true }) {
                         Icon(painterResource(AppIcons.MoreVert), contentDescription = stringResource(R.string.more_options))
                     }
                     GroupedMenu(
@@ -327,22 +316,22 @@ fun EpisodeScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         e.showTitle,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        style = SkinText.name,
+                                        color = Modemade.tokens.colors.accent,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false),
                                     )
-                                    Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = Modemade.tokens.colors.accent, modifier = Modifier.size(20.dp))
                                 }
                                 authorIfNotTitle(author, e.showTitle)?.let {
-                                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(it, style = Modemade.tokens.typography.supporting, color = Modemade.tokens.colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
                         Text(
                             episode.title,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = SkinText.episode,
                             modifier = Modifier.padding(top = 20.dp).semantics { heading() },
                         )
                         val started = !episode.played && position > 0
@@ -362,11 +351,11 @@ fun EpisodeScreen(
                         )
                         Text(
                             details.joinToString(" · "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = Modemade.tokens.typography.supporting,
+                            color = Modemade.tokens.colors.secondaryText,
                             modifier = Modifier.padding(top = 8.dp),
                         )
-                        EpisodeProgress(episode.copy(positionMs = position), Modifier.fillMaxWidth().padding(top = 12.dp), thickness = 6.dp)
+                        EpisodeProgress(episode.copy(positionMs = position), Modifier.fillMaxWidth().padding(top = 12.dp))
                         ConnectedButtons(
                             primary = ConnectedButton(
                                 icon = if (playing) AppIcons.PauseFilled else AppIcons.PlayArrowFilled,
@@ -394,15 +383,9 @@ fun EpisodeScreen(
                         storedTranscript != null || episode.transcriptUrl != null -> R.string.transcript_from_show
                         else -> null
                     }
-                    SegmentedListItem(
-                        onClick = { haptics(UiHaptic.Press); onOpenTranscript(episode.id, episode.title) },
-                        shapes = ListItemDefaults.segmentedShapes(0, 1),
-                        colors = segmentedColors(),
-                        leadingContent = { Icon(painterResource(AppIcons.Transcript), contentDescription = null) },
-                        supportingContent = transcriptNote?.let { note -> { Text(stringResource(note)) } },
-                        trailingContent = { Icon(painterResource(AppIcons.ChevronRight), contentDescription = null) },
-                        modifier = Modifier.padding(top = 20.dp),
-                    ) { Text(stringResource(R.string.transcript)) }
+                    PlatformTranscriptRow(stringResource(R.string.transcript), transcriptNote?.let { stringResource(it) }, Modifier.padding(top = 20.dp)) {
+                        onOpenTranscript(episode.id, episode.title)
+                    }
                 }
                 if (chapters.isNotEmpty()) {
                     if (autoChapters) {
@@ -410,14 +393,14 @@ fun EpisodeScreen(
                             Column(Modifier.padding(start = EpisodeNotesInset, top = 20.dp, bottom = 8.dp)) {
                                 Text(
                                     stringResource(R.string.chapters),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    style = Modemade.tokens.typography.label,
+                                    color = Modemade.tokens.colors.accent,
                                     modifier = Modifier.semantics { heading() },
                                 )
                                 Text(
                                     stringResource(R.string.chapters_auto_generated),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = Modemade.tokens.typography.caption,
+                                    color = Modemade.tokens.colors.secondaryText,
                                     modifier = Modifier.padding(top = 2.dp),
                                 )
                             }
@@ -431,8 +414,8 @@ fun EpisodeScreen(
                             chapter, i, chapters.size,
                             current = i == here,
                             playing = playing,
-                            container = MaterialTheme.colorScheme.listItem,
-                            onClick = { haptics(UiHaptic.Press); actions.play(episode.id, chapter.startMs) },
+                            container = Modemade.tokens.colors.surface,
+                            onClick = { actions.play(episode.id, chapter.startMs) },
                             showArtwork = hasChapterArt,
                             fallbackArtUrl = e.imageUrl,
                         )
@@ -441,7 +424,7 @@ fun EpisodeScreen(
                 episode.description?.let { html ->
                     sectionHeader("notes") { stringResource(R.string.show_notes) }
                     item(key = "notes") {
-                        val linkColor = MaterialTheme.colorScheme.primary
+                        val linkColor = Modemade.tokens.colors.accent
                         val text = remember(html, episode.durationMs, linkColor, actions) {
                             AnnotatedString.fromHtml(html.trim()).withTimestamps(
                                 episode.durationMs,
@@ -450,7 +433,7 @@ fun EpisodeScreen(
                         }
                         Text(
                             text,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = Modemade.tokens.typography.body,
                             modifier = Modifier.padding(horizontal = EpisodeNotesInset),
                         )
                     }

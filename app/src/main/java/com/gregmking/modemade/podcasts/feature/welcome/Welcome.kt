@@ -1,7 +1,12 @@
 package com.gregmking.modemade.podcasts.feature.welcome
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.podcasts.core.ui.Text
+import com.gregmking.modemade.podcasts.core.ui.currentInk
 import com.gregmking.modemade.podcasts.feature.settings.importingLabel
-import androidx.compose.material3.LocalContentColor
 import com.gregmking.modemade.podcasts.data.backup.TransferProgress
 import com.gregmking.modemade.design.api.AppBusyMark
 import com.gregmking.modemade.design.api.AppText
@@ -23,13 +28,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.gregmking.modemade.podcasts.core.ui.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.gregmking.modemade.podcasts.core.ui.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gregmking.modemade.podcasts.R
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.design.api.UiHaptic
 import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
@@ -72,7 +70,6 @@ class WelcomeViewModel @Inject constructor(private val settings: SettingsReposit
  * The first thing a new install shows: what Podcasts is, then two ways in, searching for a show
  * or bringing shows over from another app.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WelcomeScreen(
     importing: Boolean,
@@ -83,7 +80,7 @@ fun WelcomeScreen(
     progress: TransferProgress? = null,
 ) {
     val haptics = rememberUiHaptics()
-    Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize()) {
+    Surface(color = Modemade.tokens.colors.page, modifier = Modifier.fillMaxSize()) {
         // Scrolls when the screen is short (landscape, large text), so the buttons are always reachable.
         // At least screen height, so on a normal screen the art still takes up all the spare room.
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -104,32 +101,30 @@ fun WelcomeScreen(
                 AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
                 Text(
                     stringResource(R.string.welcome_message),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = Modemade.tokens.typography.body.copy(fontSize = 17.sp, lineHeight = 26.sp),
+                    color = Modemade.tokens.colors.secondaryText,
                     modifier = Modifier.padding(top = 16.dp, bottom = 36.dp),
                 )
                 Button(
                     onClick = { haptics(UiHaptic.Press); onFindShow() },
-                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
-                    Text(stringResource(R.string.find_a_show), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.find_a_show), style = SkinText.button)
                 }
                 FilledTonalButton(
                     onClick = { haptics(UiHaptic.Press); onImport() },
-                    shapes = ButtonDefaults.shapes(),
                     enabled = !importing,
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
                 ) {
-                    if (importing) AppBusyMark(progress = progress?.let { { it.fraction } }, size = 22.dp, color = LocalContentColor.current)
+                    if (importing) AppBusyMark(progress = progress?.let { { it.fraction } }, size = 22.dp, color = currentInk())
                     else Icon(painterResource(AppIcons.UploadFile), contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (importing) importingLabel(progress) else stringResource(R.string.welcome_import), style = MaterialTheme.typography.titleMedium)
+                    Text(if (importing) importingLabel(progress) else stringResource(R.string.welcome_import), style = SkinText.button)
                 }
                 Text(
                     stringResource(R.string.welcome_import_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = Modemade.tokens.typography.caption,
+                    color = Modemade.tokens.colors.secondaryText,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 16.dp),
                 )

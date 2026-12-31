@@ -1,9 +1,10 @@
 package com.gregmking.modemade.podcasts.feature
 
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.design.api.Modemade
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -34,7 +35,6 @@ import com.gregmking.modemade.podcasts.renderCover
 import com.gregmking.modemade.podcasts.containsRenderCover
 import com.gregmking.modemade.podcasts.core.design.PodcastsTheme
 import com.gregmking.modemade.design.api.ThemeMode
-import com.gregmking.modemade.podcasts.core.design.page
 import com.gregmking.modemade.podcasts.core.ui.LocalNowPlaying
 import com.gregmking.modemade.podcasts.core.ui.NowPlaying
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -168,7 +168,7 @@ class PagesTest {
                     LocalNowPlaying provides NowPlaying(loaded, playing = false),
                     LocalUiMessages provides remember { UiMessages() },
                 ) {
-                    Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.page) { content() }
+                    Surface(color = Modemade.tokens.colors.page) { content() }
                 }
             }
         }

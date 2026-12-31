@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +38,7 @@ internal fun PlatformPage(title: String, detail: String?, large: Boolean, onBack
     content: @Composable ColumnScope.() -> Unit) {
     val page = MaterialTheme.colorScheme.page
     val back: @Composable () -> Unit = {
-        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back)) }
+        IconButton(onClick = onBack) { Icon(painterResource(AppIcons.ArrowBack), contentDescription = stringResource(R.string.back)) }
     }
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
     val colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page)

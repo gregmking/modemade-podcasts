@@ -1,11 +1,25 @@
 package com.gregmking.modemade.podcasts.core.ui
 
-import androidx.compose.ui.res.stringResource
-import com.gregmking.modemade.podcasts.R
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import com.gregmking.modemade.design.api.AppBusyMark
-import androidx.compose.material3.pulltorefresh.PullToRefreshState
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,22 +40,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonColors
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonShapes
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButtonColors
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButtonShapes
-import androidx.compose.material3.IconToggleButtonColors
-import androidx.compose.material3.IconToggleButtonShapes
-import androidx.compose.material3.LoadingIndicatorDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -59,15 +59,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.Modemade
-import androidx.compose.material3.AlertDialog as M3AlertDialog
-import androidx.compose.material3.Button as M3Button
-import androidx.compose.material3.FilledIconButton as M3FilledIconButton
-import androidx.compose.material3.FilledTonalButton as M3FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton as M3FilledTonalIconButton
-import androidx.compose.material3.FilterChip as M3FilterChip
-import androidx.compose.material3.IconButton as M3IconButton
-import androidx.compose.material3.IconToggleButton as M3IconToggleButton
-import androidx.compose.material3.TextButton as M3TextButton
 
 /*
  * The app's ordinary controls, under Material's names so that a screen reads the same in any skin.
@@ -75,10 +66,71 @@ import androidx.compose.material3.TextButton as M3TextButton
  * is current rather than for every action.
  */
 
+/** The ink of the control or card this is on, if it has one of its own. */
+private val LocalInk = compositionLocalOf { Color.Unspecified }
+
+/** The page's ink here: a button or a card gives what is on it one of its own. */
+@Composable
+internal fun currentInk(): Color = LocalInk.current.takeOrElse { Modemade.tokens.colors.onPage }
+
+private val LocalTextStyle = compositionLocalOf<TextStyle?> { null }
+
 /** Content on a control: its ink, for icons and text that name no color. */
 @Composable
 private fun Ink(color: Color, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalContentColor provides color.takeOrElse { LocalContentColor.current }, content = content)
+    CompositionLocalProvider(LocalInk provides color.takeOrElse { currentInk() }, content = content)
+
+/** The style of text in here that names none. */
+@Composable
+private fun Styled(style: TextStyle, content: @Composable () -> Unit) = CompositionLocalProvider(LocalTextStyle provides style, content = content)
+
+@Composable
+private fun inked(style: TextStyle?, color: Color, textAlign: TextAlign?): TextStyle {
+    val own = style ?: LocalTextStyle.current ?: Modemade.tokens.typography.body
+    return own.merge(color = color.takeOrElse { own.color.takeOrElse { currentInk() } }, textAlign = textAlign ?: TextAlign.Unspecified)
+}
+
+@Composable
+fun Text(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle? = null,
+    textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip, softWrap: Boolean = true) =
+    BasicText(text, modifier, inked(style, color, textAlign), overflow = overflow, softWrap = softWrap, maxLines = maxLines)
+
+/** Links that bring no look of their own, such as those in show notes, are underlined: the accent alone can be the ink's own color. */
+@Composable
+private fun linked(text: AnnotatedString): AnnotatedString {
+    val accent = Modemade.tokens.colors.accent
+    return remember(text, accent) {
+        val styles = TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline))
+        text.mapAnnotations { range ->
+            val link = range.item
+            if (link is LinkAnnotation.Url && link.styles == null) AnnotatedString.Range(link.copy(styles = styles), range.start, range.end, range.tag) else range
+        }
+    }
+}
+
+@Composable
+fun Text(text: AnnotatedString, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle? = null,
+    textAlign: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip, softWrap: Boolean = true) =
+    BasicText(linked(text), modifier, inked(style, color, textAlign), overflow = overflow, softWrap = softWrap, maxLines = maxLines)
+
+@Composable
+fun Icon(painter: Painter, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = currentInk()) =
+    Image(painter, contentDescription, modifier, colorFilter = if (tint.isSpecified) ColorFilter.tint(tint) else null)
+
+/** A flat card. Touches stop at it. */
+@Composable
+fun Surface(modifier: Modifier = Modifier, shape: Shape = RectangleShape, color: Color = Modemade.tokens.colors.page, content: @Composable () -> Unit) =
+    Ink(Color.Unspecified) {
+        Box(modifier.background(color, shape).clip(shape).semantics { isTraversalGroup = true }.pointerInput(Unit) {}, propagateMinConstraints = true) { content() }
+    }
+
+/** A surface to tap. */
+@Composable
+fun Surface(onClick: () -> Unit, modifier: Modifier = Modifier, shape: Shape = RectangleShape, color: Color = Modemade.tokens.colors.page,
+    contentColor: Color = Color.Unspecified, content: @Composable () -> Unit) =
+    Ink(contentColor) {
+        Box(modifier.background(color, shape).clip(shape).clickable(role = Role.Button, onClick = onClick), propagateMinConstraints = true) { content() }
+    }
 
 @Composable
 private fun SkinRound(modifier: Modifier, enabled: Boolean, container: Color, ink: Color, action: Modifier, content: @Composable BoxScope.() -> Unit) =
@@ -87,78 +139,60 @@ private fun SkinRound(modifier: Modifier, enabled: Boolean, container: Color, in
             .background(container.takeOrElse { Color.Transparent }).then(action), contentAlignment = Alignment.Center, content = content)
     }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    shapes: IconButtonShapes = IconButtonDefaults.shapes(), colors: IconButtonColors = IconButtonDefaults.iconButtonColors(),
-    content: @Composable () -> Unit) {
-    SkinRound(modifier, enabled, colors.containerColor, colors.contentColor,
-        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
+fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, ink: Color = Color.Unspecified, content: @Composable () -> Unit) {
+    SkinRound(modifier, enabled, Color.Transparent, ink, Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Whether it's on shows in its icon. */
 @Composable
-fun IconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    shapes: IconToggleButtonShapes = IconButtonDefaults.toggleableShapes(),
-    colors: IconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors(), content: @Composable () -> Unit) {
-    SkinRound(modifier, enabled, if (checked) colors.checkedContainerColor else colors.containerColor,
-        // Its icon already changes; the default checked color here would be red.
-        if (checked && colors.checkedContentColor != MaterialTheme.colorScheme.primary) colors.checkedContentColor else MaterialTheme.colorScheme.onSurface,
+fun IconToggleButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+    SkinRound(modifier, enabled, Color.Transparent, Modemade.tokens.colors.onPage,
         Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)) { content() }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilledTonalIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    shapes: IconButtonShapes = IconButtonDefaults.shapes(), colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
-    content: @Composable () -> Unit) {
-    SkinRound(modifier, enabled, colors.containerColor, colors.contentColor,
-        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
+    container: Color = Modemade.tokens.colors.raised, ink: Color = Modemade.tokens.colors.onRaised, content: @Composable () -> Unit) {
+    SkinRound(modifier, enabled, container, ink, Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
 }
 
+/** Always round here, so [shape] is for the skins that change it as it's pressed. */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-fun FilledIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = IconButtonDefaults.filledShape,
-    colors: IconButtonColors = IconButtonDefaults.filledIconButtonColors(), interactionSource: MutableInteractionSource? = null,
+fun FilledIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = CircleShape,
+    container: Color = Modemade.tokens.colors.selected, ink: Color = Modemade.tokens.colors.onSelected, interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit) {
-    val c = Modemade.tokens.colors
-    val red = colors.containerColor == c.accent
-    SkinRound(modifier, enabled, if (red) c.onPage else colors.containerColor, if (red) c.page else colors.contentColor,
-        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) { content() }
+    SkinRound(modifier, enabled, container, ink, Modifier.clickable(interactionSource, LocalIndication.current, enabled, role = Role.Button, onClick = onClick)) { content() }
 }
 
 @Composable
 private fun SkinWords(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, container: Color, ink: Color, padding: PaddingValues,
     content: @Composable RowScope.() -> Unit) = SkinRound(modifier, enabled, container, ink,
     Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
-    ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+    Styled(Modemade.tokens.typography.label) {
         Row(Modifier.padding(padding), Arrangement.Center, Alignment.CenterVertically, content)
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shapes: ButtonShapes = ButtonDefaults.shapes(),
-    content: @Composable RowScope.() -> Unit) {
-    SkinWords(onClick, modifier, enabled, Color.Transparent, LocalContentColor.current, PaddingValues(horizontal = 12.dp, vertical = 8.dp), content)
+fun TextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    SkinWords(onClick, modifier, enabled, Color.Transparent, currentInk(), PaddingValues(horizontal = 12.dp, vertical = 8.dp), content)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shapes: ButtonShapes = ButtonDefaults.shapes(),
-    colors: ButtonColors? = null, contentPadding: PaddingValues = ButtonDefaults.ContentPadding, interactionSource: MutableInteractionSource? = null,
-    content: @Composable RowScope.() -> Unit) {
+fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val c = Modemade.tokens.colors
-    SkinWords(onClick, modifier, enabled, colors?.containerColor ?: c.selected, colors?.contentColor ?: c.onSelected, contentPadding, content)
+    SkinWords(onClick, modifier, enabled, c.selected, c.onSelected, ButtonPadding, content)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FilledTonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shapes: ButtonShapes = ButtonDefaults.shapes(),
-    colors: ButtonColors? = null, contentPadding: PaddingValues = ButtonDefaults.ContentPadding, interactionSource: MutableInteractionSource? = null,
-    content: @Composable RowScope.() -> Unit) {
+fun FilledTonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val c = Modemade.tokens.colors
-    SkinWords(onClick, modifier, enabled, colors?.containerColor ?: c.raised, colors?.contentColor ?: c.onRaised, contentPadding, content)
+    SkinWords(onClick, modifier, enabled, c.raised, c.onRaised, ButtonPadding, content)
 }
+
+private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
 
 @Composable
 fun AlertDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit,
@@ -167,8 +201,8 @@ fun AlertDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> U
         AppSurface(modifier.widthIn(max = 420.dp).fillMaxWidth()) {
             Ink(Modemade.tokens.colors.onSurface) {
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ProvideTextStyle(MaterialTheme.typography.headlineSmall) { Box(Modifier.semantics { heading() }) { title() } }
-                    ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                    Styled(Modemade.tokens.typography.headline) { Box(Modifier.semantics { heading() }) { title() } }
+                    Styled(Modemade.tokens.typography.body) {
                         Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text() }
                     }
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
@@ -188,25 +222,14 @@ fun FilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> 
     // Which one is chosen shows in its fill, so it needs no check mark.
     SkinRound(modifier, true, if (selected) c.selected else c.raised, if (selected) c.onSelected else c.onRaised,
         Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)) {
-        ProvideTextStyle(MaterialTheme.typography.labelLarge) { Box(Modifier.padding(horizontal = 16.dp)) { label() } }
+        Styled(Modemade.tokens.typography.label) { Box(Modifier.padding(horizontal = 16.dp)) { label() } }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Dots like everything else that loads here. The words beside it, if any, say what for. */
 @Composable
-fun LoadingIndicator(modifier: Modifier = Modifier, color: Color = LoadingIndicatorDefaults.indicatorColor) {
-    // Dots like everything else that loads here. The words beside it, if any, say what for.
-    val ink = if (color == Modemade.tokens.colors.accent) Color.Unspecified else color
-    Box(modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }, contentAlignment = Alignment.Center) { AppBusyMark(size = 24.dp, color = ink) }
-}
-
-/** What comes down when a list is pulled: dots that light as far as it's pulled, and then go round. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) = Box(modifier) {
-    PullToRefreshDefaults.IndicatorBox(state, refreshing, containerColor = Modemade.tokens.colors.raised, elevation = 0.dp) {
-        AppBusyMark(label = if (refreshing) stringResource(R.string.refreshing) else null, progress = if (refreshing) null else ({ state.distanceFraction }), size = 22.dp, color = Modemade.tokens.colors.onRaised)
-    }
+fun LoadingIndicator(modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    Box(modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }, contentAlignment = Alignment.Center) { AppBusyMark(size = 24.dp, color = color) }
 }
 
 /** How far a download is. Dots leave no room for a cross, so the button only says that it stops it. */

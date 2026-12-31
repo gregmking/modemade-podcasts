@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.gregmking.modemade.podcasts.feature.stats
 
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.Surface
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.EmptyScene
 import com.gregmking.modemade.design.api.AppLoadingPage
 import android.content.ActivityNotFoundException
@@ -22,13 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import com.gregmking.modemade.podcasts.core.ui.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -96,14 +91,14 @@ fun RecapScreen(
     val s = summary
     val seed = rememberCoverSeed(s?.topShows?.firstOrNull()?.imageUrl)
     CoverTheme(seed = seed) {
-        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
+        Surface(color = Modemade.tokens.colors.page, modifier = Modifier.fillMaxSize()) {
             when {
                 s == null -> AppLoadingPage(stringResource(R.string.loading_listening), scene = EmptyScene.Shows)
                 s.isEmpty -> Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     CloseButton(onClose, Modifier.align(Alignment.TopEnd))
                     Text(
                         stringResource(R.string.recap_empty, year),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = Modemade.tokens.typography.title,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.align(Alignment.Center).padding(32.dp),
                     )
@@ -177,7 +172,7 @@ internal val LocalRecapCard = compositionLocalOf { RecapCard.Minutes }
 
 @Composable
 internal fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes(), modifier = modifier) {
+    IconButton(onClick = onClose, modifier = modifier) {
         Icon(painterResource(AppIcons.Close), contentDescription = stringResource(R.string.recap_close))
     }
 }

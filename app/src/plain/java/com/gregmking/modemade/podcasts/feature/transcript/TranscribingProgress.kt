@@ -1,16 +1,14 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppProgressLine
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.ButtonKind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,8 +27,8 @@ internal fun TranscribingProgress(status: TranscriptionStatus.Running, onStop: (
         val label = stringResource(status.stage.label)
         Text(
             if (measured) stringResource(R.string.transcribing_progress, label, NumberFormat.getPercentInstance().format(status.fraction)) else label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = Modemade.tokens.typography.label,
+            color = Modemade.tokens.colors.secondaryText,
         )
         AppProgressLine(if (measured) ({ status.fraction }) else null)
         AppButton(stringResource(R.string.stop), onStop, kind = ButtonKind.Text)

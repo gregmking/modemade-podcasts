@@ -35,18 +35,24 @@ internal val PlatformSwipeFeel = SwipeFeel(resists = true, givesWay = true, stop
 /** A bubble that fills the room the row leaves behind. */
 @Composable
 internal fun BoxScope.PlatformSwipeReveal(action: SwipeAction, room: () -> Float, armed: Boolean, left: Boolean) {
+    val c = MaterialTheme.colorScheme
+    val (fill, ink) = when (action.kind) {
+        SwipeKind.Main -> c.primary to c.onPrimary
+        SwipeKind.Other -> c.secondaryContainer to c.onSecondaryContainer
+        SwipeKind.Remove -> c.errorContainer to c.onErrorContainer
+    }
     val scale by animateFloatAsState(if (armed) 1f else 0.82f, Motion.component(), label = "bubble")
     Box(Modifier.align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).fillMaxHeight()
         .layout { measurable, constraints ->
             val width = (room() - 6.dp.toPx()).roundToInt().coerceIn(0, constraints.maxWidth)
             val bubble = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
             layout(width, constraints.maxHeight) { bubble.place(0, 0) }
-        }.clip(RoundedCornerShape(56.dp)).background(action.containerColor), contentAlignment = Alignment.Center) {
+        }.clip(RoundedCornerShape(56.dp)).background(fill), contentAlignment = Alignment.Center) {
         Column(Modifier.requiredWidth(96.dp).graphicsLayer {
             alpha = ((room() - 48.dp.toPx()) / 40.dp.toPx()).coerceIn(0f, 1f); scaleX = scale; scaleY = scale
         }, Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
-            Icon(painterResource(action.icon), null, Modifier.size(30.dp), action.contentColor)
-            Text(action.label, color = action.contentColor, maxLines = 1,
+            Icon(painterResource(action.icon), null, Modifier.size(30.dp), ink)
+            Text(action.label, color = ink, maxLines = 1,
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight(700)))
         }
     }

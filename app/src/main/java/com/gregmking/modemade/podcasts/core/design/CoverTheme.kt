@@ -1,6 +1,6 @@
 package com.gregmking.modemade.podcasts.core.design
 
-import androidx.compose.material3.MaterialTheme
+import com.gregmking.modemade.design.api.Modemade
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.gregmking.modemade.design.api.AppArtworkTheme
@@ -11,4 +11,4 @@ import com.gregmking.modemade.design.api.AppArtworkTheme
  */
 @Composable
 fun CoverTheme(seed: Int?, dark: Boolean? = null, content: @Composable () -> Unit) =
-    AppArtworkTheme(seed?.let(::Color), dark = dark ?: MaterialTheme.colorScheme.isDark, enabled = true, content = content)
+    AppArtworkTheme(seed?.let(::Color), dark = dark ?: Modemade.tokens.colors.isDark, enabled = true, content = content)

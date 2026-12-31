@@ -1,7 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.home
 
-import com.gregmking.modemade.podcasts.core.ui.RefreshIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import com.gregmking.modemade.podcasts.core.ui.Icon
+import com.gregmking.modemade.podcasts.core.ui.PullToRefresh
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -12,12 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -30,7 +26,6 @@ import com.gregmking.modemade.podcasts.core.design.PageSide
 import com.gregmking.modemade.design.api.UiHaptic
 import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,7 +61,6 @@ class TabHead(
  * keeps that at the top; then come the tab's name and [lead], the tab's content, or [empty] when
  * there's nothing yet.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TabScaffold(
     head: TabHead,
@@ -107,9 +101,7 @@ internal fun TabScaffold(
             }
         } }
         if (onRefresh != null) {
-            val state = rememberPullToRefreshState()
-            PullToRefreshBox(isRefreshing = refreshing, onRefresh = { haptics(UiHaptic.Threshold); onRefresh() }, modifier = Modifier.fillMaxSize(), state = state,
-                indicator = { RefreshIndicator(state, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top)) }) { list() }
+            PullToRefresh(refreshing, { haptics(UiHaptic.Threshold); onRefresh() }, Modifier.fillMaxSize(), top) { list() }
         } else {
             list()
         }

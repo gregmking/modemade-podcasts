@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts
 
+import com.gregmking.modemade.podcasts.core.ui.Surface
 import com.gregmking.modemade.podcasts.feature.player.SleepState
 import com.gregmking.modemade.podcasts.feature.player.sleepAnnouncement
 import com.gregmking.modemade.podcasts.playback.SleepTimer
@@ -17,7 +18,6 @@ import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
