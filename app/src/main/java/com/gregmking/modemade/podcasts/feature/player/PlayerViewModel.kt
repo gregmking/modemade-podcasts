@@ -4,11 +4,7 @@ import com.gregmking.modemade.podcasts.data.downloads.DownloadTask
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
-import com.gregmking.modemade.podcasts.data.ListeningStats
-import com.gregmking.modemade.podcasts.data.listeningTime
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.ads.AdBreak
-import com.gregmking.modemade.podcasts.data.ads.AdRepository
 import com.gregmking.modemade.podcasts.data.ai.TranscriptAnalyzer
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
@@ -49,9 +45,7 @@ class PlayerViewModel @Inject constructor(
     private val transcripts: TranscriptRepository,
     private val analyzer: TranscriptAnalyzer,
     private val settings: SettingsRepository,
-    private val ads: AdRepository,
     private val downloads: DownloadRepository,
-    private val stats: ListeningStats,
     private val levels: EpisodeLevels,
 ) : ViewModel() {
     val player: StateFlow<Player?> = connection.player
@@ -61,34 +55,15 @@ class PlayerViewModel @Inject constructor(
     val enhanceDialogue: StateFlow<Boolean> = settings.enhanceDialogue.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val activeDownloads: StateFlow<Map<Long, DownloadTask>> get() = downloads.tasks
 
-    val skipAdButton: StateFlow<Boolean> = settings.skipAdButton.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-
-    /** An episode's ad breaks. */
-    fun adBreaks(episodeId: Long?): Flow<List<AdBreak>> =
-        if (episodeId == null) flowOf(emptyList()) else ads.adBreaks(episodeId)
-
     /** True once [episodeId] has a complete, timed transcript ready for on-device analysis. */
     fun transcriptReady(episodeId: Long?): Flow<Boolean> =
         if (episodeId == null) flowOf(false)
         else transcripts.transcriptRecord(episodeId).map { it != null && it.complete && it.timed }.distinctUntilChanged()
 
-    /** Runs Tier 2 on-device ad & chapter analysis for [episodeId] while the app is in the foreground. */
+    /** Makes chapters for [episodeId] from its transcript, if it has none, while the app is in the foreground. */
     fun analyzeTranscript(episodeId: Long) {
         viewModelScope.launch { analyzer.analyze(episodeId) }
     }
-
-    /** Skips the ad playing now to its end. */
-    fun skipAd(ad: AdBreak) {
-        val current = player.value ?: return
-        val skipped = listeningTime(ad.endMs - current.currentPosition, current.playbackParameters.speed)
-        val epId = current.currentMediaItem?.episodeId
-        current.seekTo(ad.endMs)
-        viewModelScope.launch { stats.recordAdSkip(epId, skipped) }
-    }
-
-    fun notAnAd(episodeId: Long, ad: AdBreak) { viewModelScope.launch { ads.notAnAd(episodeId, ad) } }
-
-    fun undoNotAnAd(episodeId: Long, ad: AdBreak) { viewModelScope.launch { ads.undoNotAnAd(episodeId, ad) } }
 
     val sleepTimer: StateFlow<SleepTimer> = connection.sleepTimer
     fun setSleepTimer(minutes: Int) = connection.setSleepTimer(minutes)

@@ -62,7 +62,6 @@ import com.gregmking.modemade.podcasts.core.ui.LocalDownloads
 import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import com.gregmking.modemade.podcasts.core.ui.clockTime
-import com.gregmking.modemade.podcasts.data.ads.AdBreak
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.feature.episodes.shareIntent
 import com.gregmking.modemade.podcasts.feature.transcript.MeteredTranscribeDialog
@@ -96,8 +95,6 @@ fun NowPlayingScreen(
     covers: Boolean = false,
     /** A finger is on the seek bar: the page must not move until it lifts. */
     onScrubbing: (Boolean) -> Unit = {},
-    /** You said this stretch of the episode isn't an ad. */
-    onNotAnAd: (Long, AdBreak) -> Unit = { id, ad -> vm.notAnAd(id, ad) },
 ) {
     val item = rememberCurrentMediaItemState(player)
     val metadata = item.mediaMetadata
@@ -107,9 +104,6 @@ fun NowPlayingScreen(
     val episode by remember(episodeId) { vm.episode(episodeId) }.collectAsStateWithLifecycle(null)
     val allChapters by remember(episodeId) { vm.chapters(episodeId) }.collectAsStateWithLifecycle(emptyList())
     val chapters = remember(allChapters) { allChapters.filter { it.toc } }
-    val skipAdButton by vm.skipAdButton.collectAsStateWithLifecycle()
-    val adBreaks by remember(episodeId) { vm.adBreaks(episodeId) }.collectAsStateWithLifecycle(emptyList())
-    val ads = if (!skipAdButton) emptyList() else adBreaks
     // MediaMetadata equality ignores extras. An audio/video swap can keep the same
     // episode ID, title and artwork, so observe the actual item on player events.
     var videoMode by remember(player) { mutableStateOf(player.currentMediaItem?.mediaMetadata?.isVideo == true) }
@@ -236,7 +230,6 @@ fun NowPlayingScreen(
         if (duration <= 0) null else clockTime(((duration + 500) / 1000 - (shown() + 500) / 1000).coerceAtLeast(0) * 1000)
     } }
     val chapterNow = remember(seekTarget, duration, chapters) { derivedStateOf { val at = shown(); chapters.indexOfLast { it.startMs <= at }.coerceAtLeast(0) } }
-    val adNow = remember(seekTarget, duration, ads) { derivedStateOf { val at = shown(); ads.firstOrNull { at in it } } }
     val back = rememberSeekBackButtonState(player)
     val forward = rememberSeekForwardButtonState(player)
     val sleep = rememberSleepState(timer, chapters, { player.currentPosition }, duration, speed)
@@ -253,7 +246,6 @@ fun NowPlayingScreen(
         levels = rememberSoundLevels(recorded, { progress.currentPositionMs }, duration, active),
         seekKey = seekTarget, canSeek = seekTarget.enabled, onSeek = { seekSession.commit(seekTarget, it) },
         previewed = preview, onPreview = { preview.value = it }, onScrubbing = onScrubbing, elapsedText = elapsed, remainingText = remaining,
-        ads = ads, adNow = adNow, onSkipAd = vm::skipAd, onNotAnAd = { ad -> episodeId?.let { onNotAnAd(it, ad) } },
         failed = failed, speed = speed, onSpeed = { sheet = Sheet.Speed }, sleep = sleep, onSleep = vm::setSleepTimer, output = output,
         hasVideo = hasVideo, watching = isVideo, onWatch = { video ->
             val network = preloadContext.getSystemService(android.net.ConnectivityManager::class.java)
@@ -282,7 +274,6 @@ fun NowPlayingScreen(
                     scaleY = s
                     alpha = 1f - 0.35f * away
                 },
-                ads = ads,
                 searchOpen = transcriptSearchOpen,
                 onCloseSearch = { transcriptSearchOpen = false },
             )

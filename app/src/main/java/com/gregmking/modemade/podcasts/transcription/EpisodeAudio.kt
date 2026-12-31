@@ -22,9 +22,8 @@ import kotlin.coroutines.coroutineContext
 
 /**
  * Copies of episodes' audio kept on the phone while they're transcribed and listened to. The
- * player plays a copy in place of the stream when there is one, so the transcript's times (and
- * the ads found in it) match what's heard: shows that insert ads can serve different audio on
- * every request. A copy goes when the episode is played.
+ * player plays a copy in place of the stream when there is one, so the transcript's times
+ * match what's heard: shows that insert ads can serve different audio on every request. A copy goes when the episode is played.
  */
 @Singleton
 class EpisodeAudio @Inject constructor(

@@ -135,25 +135,18 @@ class ListeningStats @Inject constructor(private val db: EarnestDatabase) {
         elapsedMs: Long,
         trimmedMs: Long = 0L,
         playedAt: Long = System.currentTimeMillis(),
-    ) = record(episodeId, showTitle, elapsedMs.coerceAtLeast(0L), trimmedMs.coerceAtLeast(0L), 0L, playedAt)
-
-    /** Adds an ad skipped, which would have taken [skippedMs] to listen to. */
-    suspend fun recordAdSkip(
-        episodeId: Long?,
-        skippedMs: Long,
-        playedAt: Long = System.currentTimeMillis(),
-    ) = record(episodeId, "", 0L, 0L, skippedMs.coerceAtLeast(0L), playedAt)
+    ) = record(episodeId, showTitle, elapsedMs.coerceAtLeast(0L), trimmedMs.coerceAtLeast(0L), playedAt)
 
     /**
      * The player reports every few seconds. Those go into one row for as long as it's the same
      * episode in the same hour, which is as finely as stats look at when you listen.
      */
-    private suspend fun record(episodeId: Long?, showTitle: String, playedMs: Long, trimmedMs: Long, skippedMs: Long, playedAt: Long) {
-        if (playedMs <= 0L && trimmedMs <= 0L && skippedMs <= 0L) return
+    private suspend fun record(episodeId: Long?, showTitle: String, playedMs: Long, trimmedMs: Long, playedAt: Long) {
+        if (playedMs <= 0L && trimmedMs <= 0L) return
         val hour = Instant.ofEpochMilli(playedAt).atZone(ZoneId.systemDefault()).truncatedTo(ChronoUnit.HOURS).toInstant().toEpochMilli()
         lock.withLock {
             val going = current?.takeIf { it.episodeId == episodeId && it.hour == hour }
-            if (going != null && dao.extend(going.rowId, playedMs, trimmedMs, skippedMs) > 0) return
+            if (going != null && dao.extend(going.rowId, playedMs, trimmedMs) > 0) return
             val ep = episodeId?.let { db.episodes().episodeNow(it) }
             val show = ep?.let { db.shows().showNow(it.showId) }
             val row = dao.insert(
@@ -167,7 +160,6 @@ class ListeningStats @Inject constructor(private val db: EarnestDatabase) {
                     episodeTitle = ep?.title,
                     msPlayed = playedMs,
                     trimmedMs = trimmedMs,
-                    adsSkippedMs = skippedMs,
                 ),
             )
             current = episodeId?.let { Stretch(row, it, hour) }

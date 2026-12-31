@@ -2,9 +2,12 @@ package com.gregmking.modemade.podcasts.data.db
 
 import android.content.Context
 import androidx.room.AutoMigration
+import androidx.room.DeleteColumn
+import androidx.room.DeleteTable
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dagger.Module
@@ -21,18 +24,17 @@ import javax.inject.Singleton
 @Database(
     entities = [
         ShowEntity::class, EpisodeEntity::class, ChapterEntity::class,
-        TranscriptEntity::class, TranscriptLineEntity::class, AdMarkEntity::class,
+        TranscriptEntity::class, TranscriptLineEntity::class,
         ListenSessionEntity::class,
     ],
-    version = 10,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 7, to = 8)], // 2->3 ReadFeedsAfresh, 3->4 AddVideoAndChapterArtwork, 4->5 AddAutoChapters, 5->6 AddDownloadsSavedNotifications, 6->7 ShowPreferences, 8->9 AddListeningSessions, 9->10 AddFormerUrls
+    version = 11,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 7, to = 8), AutoMigration(from = 10, to = 11, spec = RemoveAdMarks::class)], // 2->3 ReadFeedsAfresh, 3->4 AddVideoAndChapterArtwork, 4->5 AddAutoChapters, 5->6 AddDownloadsSavedNotifications, 6->7 ShowPreferences, 8->9 AddListeningSessions, 9->10 AddFormerUrls
 )
 abstract class EarnestDatabase : RoomDatabase() {
     abstract fun shows(): ShowDao
     abstract fun episodes(): EpisodeDao
     abstract fun chapters(): ChapterDao
     abstract fun transcripts(): TranscriptDao
-    abstract fun ads(): AdDao
     abstract fun stats(): StatsDao
 }
 
@@ -137,6 +139,11 @@ internal val AddFormerUrls = object : Migration(9, 10) {
     }
 }
 
+/** Version 11 drops what ad skipping kept: the ads marked in episodes, and which transcripts had been read for them. */
+@DeleteTable(tableName = "ad_marks")
+@DeleteColumn(tableName = "transcripts", columnName = "adsChecked")
+internal class RemoveAdMarks : AutoMigrationSpec
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -154,6 +161,5 @@ object DatabaseModule {
     @Provides fun episodes(db: EarnestDatabase) = db.episodes()
     @Provides fun chapters(db: EarnestDatabase) = db.chapters()
     @Provides fun transcripts(db: EarnestDatabase) = db.transcripts()
-    @Provides fun ads(db: EarnestDatabase) = db.ads()
     @Provides fun stats(db: EarnestDatabase) = db.stats()
 }

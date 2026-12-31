@@ -129,27 +129,17 @@ fun SettingsScreen(
         }
         group(R.string.settings_playback)
         item {
-            SkipRow(s.skipBackSeconds, forward = false, onChange = vm::setSkipBackSeconds, index = 0, count = 4)
+            SkipRow(s.skipBackSeconds, forward = false, onChange = vm::setSkipBackSeconds, index = 0, count = 3)
         }
         item {
-            SkipRow(s.skipForwardSeconds, forward = true, onChange = vm::setSkipForwardSeconds, index = 1, count = 4)
+            SkipRow(s.skipForwardSeconds, forward = true, onChange = vm::setSkipForwardSeconds, index = 1, count = 3)
         }
         item {
             SettingRow(
                 icon = AppIcons.PlaylistPlay, title = stringResource(R.string.keep_playing),
-                subtitle = stringResource(R.string.keep_playing_summary), index = 2, count = 4, onClick = null,
+                subtitle = stringResource(R.string.keep_playing_summary), index = 2, count = 3, onClick = null,
                 checked = keepPlaying,
                 onCheckedChange = vm::setKeepPlaying,
-                tone = SettingTone.Warm,
-            )
-        }
-        item {
-            // Found on the phone, from chapters and transcripts; nothing about what you hear leaves it.
-            SettingRow(
-                icon = AppIcons.AdOff, title = stringResource(R.string.skip_ad_setting),
-                subtitle = stringResource(R.string.skip_ad_summary), index = 3, count = 4, onClick = null,
-                checked = s.skipAdButton,
-                onCheckedChange = vm::setSkipAdButton,
                 tone = SettingTone.Warm,
             )
         }

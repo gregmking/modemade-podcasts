@@ -87,7 +87,6 @@ import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.core.ui.highlight
 import com.gregmking.modemade.podcasts.core.ui.queryWords
-import com.gregmking.modemade.podcasts.data.ads.AdBreak
 import com.gregmking.modemade.podcasts.data.db.TranscriptEntity
 import com.gregmking.modemade.podcasts.data.db.TranscriptLineEntity
 import com.gregmking.modemade.podcasts.transcription.TranscriptionStatus
@@ -110,8 +109,6 @@ fun TranscriptView(
     onTranscribe: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Ad breaks: their lines are marked, so you can see what Skip ad would skip. */
-    ads: List<AdBreak> = emptyList(),
     episode: EpisodeWithShow? = null,
     searchOpen: Boolean = false,
     onCloseSearch: () -> Unit = {},
@@ -227,7 +224,7 @@ fun TranscriptView(
             androidx.compose.runtime.key(t.transcript.episodeId, query.isBlank()) {
                 if (lines.isEmpty()) Text(stringResource(R.string.no_matches), Modifier.padding(24.dp))
                 else if (t.transcript.timed) TimedLines(list, lines, t.transcript, positionMs.takeIf { query.isBlank() },
-                    onSeek, Modifier.weight(1f).fillMaxWidth(), ads, share, words)
+                    onSeek, Modifier.weight(1f).fillMaxWidth(), share, words)
                 else PlainLines(list, lines, t.transcript, Modifier.weight(1f).fillMaxWidth(), share, words)
             }
         }
@@ -285,7 +282,6 @@ private fun TimedLines(
     positionMs: (() -> Long)?,
     onSeek: (Long) -> Unit,
     modifier: Modifier,
-    ads: List<AdBreak>,
     share: (TranscriptLineEntity) -> Unit,
     words: List<String>,
 ) {
@@ -322,16 +318,14 @@ private fun TimedLines(
             modifier = Modifier.fillMaxSize().fadingEdges(),
         ) {
             itemsIndexed(lines, key = { _, l -> l.position }) { i, line ->
-                val ad = adAt(ads, line)
                 val said = i == active
                 PlatformTranscriptLine(
                     text = highlight(line.text, words, MaterialTheme.colorScheme.primary),
                     time = line.startMs?.let(::clockTime), searching = words.isNotEmpty(), said = said,
                     // With nothing playing, every line reads at full strength.
-                    quiet = ad != null || active >= 0 && !said,
+                    quiet = active >= 0 && !said,
                     press = Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.share_quote), onLongClick = { share(line) }) { haptics.press(); line.startMs?.let(onSeek) },
                     above = {
-                        if (ad != null && ad != lines.getOrNull(i - 1)?.let { adAt(ads, it) }) AdLabel(ad)
                         if (line.speaker != null && line.speaker != lines.getOrNull(i - 1)?.speaker) Speaker(line.speaker)
                     },
                 )
@@ -376,20 +370,6 @@ private fun PlainLines(list: LazyListState, lines: List<TranscriptLineEntity>, t
         }
         item { Source(transcript, Modifier.padding(horizontal = 24.dp).padding(top = 12.dp)) }
     }
-}
-
-private fun adAt(ads: List<AdBreak>, line: TranscriptLineEntity) = line.startMs?.let { at -> ads.firstOrNull { at in it } }
-
-/** Marks where an ad break starts, and how long it runs. */
-@Composable
-private fun AdLabel(ad: AdBreak) = Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
-    modifier = Modifier.padding(bottom = 4.dp),
-) {
-    val color = MaterialTheme.colorScheme.tertiary
-    Icon(painterResource(AppIcons.AdOff), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-    Text(stringResource(R.string.ad_label, clockTime(ad.lengthMs)), style = MaterialTheme.typography.labelLarge, color = color)
 }
 
 @Composable

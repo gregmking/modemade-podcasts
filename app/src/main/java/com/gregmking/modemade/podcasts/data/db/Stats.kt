@@ -54,10 +54,9 @@ interface StatsDao {
 
     /** Adds to a stretch that's still going. Returns how many rows it found: 0 if it's gone. */
     @Query(
-        """UPDATE listening_sessions SET msPlayed = msPlayed + :msPlayed, trimmedMs = trimmedMs + :trimmedMs,
-             adsSkippedMs = adsSkippedMs + :adsSkippedMs WHERE id = :id""",
+        """UPDATE listening_sessions SET msPlayed = msPlayed + :msPlayed, trimmedMs = trimmedMs + :trimmedMs WHERE id = :id""",
     )
-    suspend fun extend(id: Long, msPlayed: Long, trimmedMs: Long, adsSkippedMs: Long): Int
+    suspend fun extend(id: Long, msPlayed: Long, trimmedMs: Long): Int
 
     /** A number that goes up whenever a stretch is added or goes on, so stats and recaps stay live. */
     @Query("SELECT COUNT(*) + COALESCE(SUM(msPlayed + trimmedMs + adsSkippedMs), 0) FROM listening_sessions")

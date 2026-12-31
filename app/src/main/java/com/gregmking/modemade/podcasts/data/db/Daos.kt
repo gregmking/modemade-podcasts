@@ -238,9 +238,6 @@ interface EpisodeDao {
     suspend fun finish(id: Long, now: Long)
 
     /** The length the player found: feeds leave it out, or give one without the ads put in since. */
-    @Query("SELECT durationMs FROM episodes WHERE id = :id")
-    fun durationOf(id: Long): Flow<Long?>
-
     @Query("UPDATE episodes SET durationMs = :durationMs WHERE id = :id AND durationMs IS NOT :durationMs")
     suspend fun setDuration(id: Long, durationMs: Long)
 
@@ -432,9 +429,6 @@ interface TranscriptDao {
     @Query("DELETE FROM transcripts WHERE episodeId = :episodeId")
     suspend fun delete(episodeId: Long)
 
-    @Query("UPDATE transcripts SET adsChecked = 1 WHERE episodeId = :episodeId")
-    suspend fun setAdsChecked(episodeId: Long)
-
     @Query("UPDATE transcripts SET chaptersChecked = 1 WHERE episodeId = :episodeId")
     suspend fun setChaptersChecked(episodeId: Long)
 
@@ -451,27 +445,5 @@ interface TranscriptDao {
         clearLines(transcript.episodeId)
         upsert(transcript)
         insertLines(lines)
-    }
-}
-
-@Dao
-interface AdDao {
-    @Query("SELECT * FROM ad_marks WHERE episodeId = :episodeId ORDER BY startMs")
-    fun marks(episodeId: Long): Flow<List<AdMarkEntity>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(marks: List<AdMarkEntity>)
-
-    @Query("DELETE FROM ad_marks WHERE episodeId = :episodeId AND kind = :kind")
-    suspend fun clear(episodeId: Long, kind: String)
-
-    @Query("DELETE FROM ad_marks WHERE episodeId = :episodeId AND startMs = :startMs AND kind = :kind")
-    suspend fun delete(episodeId: Long, startMs: Long, kind: String)
-
-    /** Replaces the ad breaks Gemini Nano found for an episode. */
-    @Transaction
-    suspend fun replaceModel(episodeId: Long, marks: List<AdMarkEntity>) {
-        clear(episodeId, AdMarkEntity.KIND_MODEL)
-        insert(marks)
     }
 }

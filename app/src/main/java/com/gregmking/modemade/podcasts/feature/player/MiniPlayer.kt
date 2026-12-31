@@ -2,7 +2,6 @@ package com.gregmking.modemade.podcasts.feature.player
 
 import com.gregmking.modemade.design.api.AppMiniPlayer
 import com.gregmking.modemade.design.api.LabeledAction
-import com.gregmking.modemade.podcasts.core.ui.SkinGlyph
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.RectangleShape
@@ -42,16 +41,14 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.CoverTheme
 import com.gregmking.modemade.podcasts.core.design.rememberCoverSeed
 import com.gregmking.modemade.podcasts.core.motion.Motion
-import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.runningTime
-import com.gregmking.modemade.podcasts.data.ads.AdBreak
 import com.gregmking.modemade.podcasts.playback.isConnectionTrouble
 import kotlin.math.roundToInt
 
 /**
  * The mini player above the navigation bar, in the episode's artwork colors. Tap or swipe up to
  * open Now Playing. Hidden while nothing is loaded; it rises in when an episode starts and sinks
- * away when playback ends. During an ad break in [ads], a Skip ad button sits beside Play.
+ * away when playback ends.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -60,8 +57,6 @@ fun MiniPlayer(
     expanded: Boolean,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
-    ads: List<AdBreak> = emptyList(),
-    onSkipAd: (AdBreak) -> Unit = {},
 ) {
     val item = rememberCurrentMediaItemState(player)
     // Keep showing the last episode while the card leaves, so it doesn't blank on the way out.
@@ -94,12 +89,6 @@ fun MiniPlayer(
                 val minutesLeft by remember(progress, metadata) {
                     derivedStateOf { (duration() * (1f - fraction()) / 60_000f).roundToInt() }
                 }
-                val ad by remember(progress, metadata, ads) {
-                    derivedStateOf {
-                        val at = (duration() * fraction()).toLong()
-                        ads.firstOrNull { at in it }
-                    }
-                }
                 val failure = rememberWhyStopped(player)
                 val levels = rememberSoundLevels(recorded, { player.currentPosition }, duration(), !playPause.showPlay)
                 CoverTheme(rememberCoverSeed(artUrl)) {
@@ -112,9 +101,7 @@ fun MiniPlayer(
                         toggleLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
                         openLabel = stringResource(R.string.now_playing),
                         onToggle = playPause::onClick, onOpen = onOpen,
-                        // One skin has room for either.
                         progress = (::fraction).takeIf { failure == null },
-                        extra = ad?.let { detected -> LabeledAction(stringResource(R.string.skip_ad), { onSkipAd(detected) }, icon = { SkinGlyph(AppIcons.AdOff) }) },
                         next = if (next.isEnabled) LabeledAction(stringResource(R.string.next_episode), next::onClick) else null,
                         interactionKey = item.mediaItem?.mediaId, toggleEnabled = playPause.isEnabled, levels = levels,
                         time = { clockTime((duration() - player.currentPosition).coerceAtLeast(0L)) },

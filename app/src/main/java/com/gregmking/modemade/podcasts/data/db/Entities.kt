@@ -168,8 +168,6 @@ data class TranscriptEntity(
     /** 0 to 1, while it's being transcribed. */
     val progress: Float = 1f,
     val createdAt: Long,
-    /** True once Gemini Nano has read it for ads (see AdModel), so it's read only once. */
-    @ColumnInfo(defaultValue = "0") val adsChecked: Boolean = false,
     /** True once Gemini Nano has tried generating chapters from it (see ChapterModel), so it runs only once. */
     @ColumnInfo(defaultValue = "0") val chaptersChecked: Boolean = false,
 ) {
@@ -217,27 +215,6 @@ data class EpisodeWithShow(
 }
 
 /**
- * A mark on part of an episode about ads: an ad break Gemini Nano found ([KIND_MODEL]), or a stretch
- * you said isn't an ad ([KIND_NOT_AD]), which no rule or model then marks again.
- */
-@Entity(
-    tableName = "ad_marks",
-    primaryKeys = ["episodeId", "startMs", "kind"],
-    foreignKeys = [ForeignKey(EpisodeEntity::class, ["id"], ["episodeId"], onDelete = ForeignKey.CASCADE)],
-)
-data class AdMarkEntity(
-    val episodeId: Long,
-    val startMs: Long,
-    val endMs: Long,
-    val kind: String,
-) {
-    companion object {
-        const val KIND_MODEL = "model"
-        const val KIND_NOT_AD = "not_ad"
-    }
-}
-
-/**
  * One stretch of podcast listening, kept independently of whether the show is still followed so
  * listening stats and yearly recaps stay accurate over time.
  */
@@ -259,6 +236,6 @@ data class ListenSessionEntity(
     val msPlayed: Long,
     /** Estimated time saved by Trim silence during this stretch. */
     val trimmedMs: Long = 0,
-    /** Time saved by skipping ads during this stretch. */
+    /** Time saved by skipping ads, back when Podcasts could. Kept so past totals stay right. */
     val adsSkippedMs: Long = 0,
 )

@@ -43,8 +43,6 @@ import com.gregmking.modemade.podcasts.core.ui.LocalSnackbarHostState
 import com.gregmking.modemade.podcasts.core.ui.NowPlaying
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.ads.AdModel
-import com.gregmking.modemade.podcasts.data.ads.AdRepository
 import com.gregmking.modemade.podcasts.data.ai.ChapterModel
 import com.gregmking.modemade.podcasts.data.ai.OnDeviceAi
 import com.gregmking.modemade.podcasts.data.ai.TranscriptAnalyzer
@@ -196,8 +194,7 @@ class PagesTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val settings = settings(context, "pages-test")
             val ai = object : OnDeviceAi() { override suspend fun available() = false }
-            val ads = AdRepository(db.chapters(), db.transcripts(), db.episodes(), db.ads(), AdModel(ai), settings)
-            val analyzer = TranscriptAnalyzer(repository, db.transcripts(), ads, ChapterModel(ai), settings)
+            val analyzer = TranscriptAnalyzer(repository, db.transcripts(), ChapterModel(ai))
             ownedModel("episode-$id") { EpisodeViewModel(id, repository, transcripts, analyzer) }
         }
         EpisodeScreen(id, PaddingValues(), onBack = {}, onOpenShow = { done += "show" }, onOpenTranscript = { _, _ -> done += "transcript" }, vm = vm)

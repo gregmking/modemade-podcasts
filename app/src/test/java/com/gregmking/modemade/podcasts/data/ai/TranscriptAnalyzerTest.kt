@@ -6,8 +6,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.ads.AdModel
-import com.gregmking.modemade.podcasts.data.ads.AdRepository
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
@@ -30,7 +28,6 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -81,61 +78,28 @@ class TranscriptAnalyzerTest {
 
     @After fun tearDown() = db.close()
 
-    @Test fun `runs ad and chapter models once when ads are on and episode has no chapters`() = runBlocking {
+    @Test fun `makes chapters once when an episode has none`() = runBlocking {
         var calls = 0
         val ai = object : OnDeviceAi() {
             override suspend fun available() = true
             override suspend fun generate(instruction: String, prompt: String, maxOutputTokens: Int): String {
                 calls++
-                return if (instruction.contains("advertisements")) "2-2" else "0: Opening Remarks\n4: Deep Dive"
+                return "0: Opening Remarks\n4: Deep Dive"
             }
         }
-        val ads = AdRepository(db.chapters(), db.transcripts(), db.episodes(), db.ads(), AdModel(ai), settings)
-        val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ads, ChapterModel(ai), settings)
+        val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ChapterModel(ai))
 
         analyzer.analyze(episodeId)
-        assertEquals(2, calls)
+        assertEquals(1, calls)
         val t = db.transcripts().transcriptNow(episodeId)!!
-        assertTrue(t.adsChecked)
         assertTrue(t.chaptersChecked)
-        assertEquals(1, ads.adBreaks(episodeId).first().size)
         val chapters = db.chapters().forEpisode(episodeId).first()
         assertEquals(listOf("Opening Remarks", "Deep Dive"), chapters.map { it.title })
         assertTrue(chapters.all { it.source == ChapterEntity.CHAPTERS_MODEL })
 
         // Calling again is a no-op once checked.
         analyzer.analyze(episodeId)
-        assertEquals(2, calls)
-    }
-
-    @Test fun `skips ad model when Skip ad button is off, and runs it later if turned on`() = runBlocking {
-        settings.setSkipAdButton(false)
-        var adCalls = 0
-        var chapterCalls = 0
-        val ai = object : OnDeviceAi() {
-            override suspend fun available() = true
-            override suspend fun generate(instruction: String, prompt: String, maxOutputTokens: Int): String {
-                return if (instruction.contains("advertisements")) {
-                    adCalls++; "2-2"
-                } else {
-                    chapterCalls++; "0: Start\n5: Finale"
-                }
-            }
-        }
-        val ads = AdRepository(db.chapters(), db.transcripts(), db.episodes(), db.ads(), AdModel(ai), settings)
-        val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ads, ChapterModel(ai), settings)
-
-        analyzer.analyze(episodeId)
-        assertEquals(0, adCalls)
-        assertEquals(1, chapterCalls)
-        assertFalse(db.transcripts().transcriptNow(episodeId)!!.adsChecked)
-        assertTrue(db.transcripts().transcriptNow(episodeId)!!.chaptersChecked)
-
-        settings.setSkipAdButton(true)
-        analyzer.analyze(episodeId)
-        assertEquals(1, adCalls)
-        assertEquals(1, chapterCalls)
-        assertTrue(db.transcripts().transcriptNow(episodeId)!!.adsChecked)
+        assertEquals(1, calls)
     }
 
     @Test fun `skips chapter model when episode already has publisher chapters`() = runBlocking {
@@ -147,12 +111,11 @@ class TranscriptAnalyzerTest {
         val ai = object : OnDeviceAi() {
             override suspend fun available() = true
             override suspend fun generate(instruction: String, prompt: String, maxOutputTokens: Int): String {
-                if (!instruction.contains("advertisements")) chapterCalls++
+                chapterCalls++
                 return "NONE"
             }
         }
-        val ads = AdRepository(db.chapters(), db.transcripts(), db.episodes(), db.ads(), AdModel(ai), settings)
-        val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ads, ChapterModel(ai), settings)
+        val analyzer = TranscriptAnalyzer(podcasts, db.transcripts(), ChapterModel(ai))
 
         analyzer.analyze(episodeId)
         assertEquals(0, chapterCalls)

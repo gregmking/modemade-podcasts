@@ -111,7 +111,6 @@ class BackupTest {
         ).single()
         settings.setThemeMode(ThemeMode.Dark)
         settings.setSpeed(1.5f)
-        settings.setSkipAdButton(false)
         settings.setQueue(listOf(epId))
         settings.setLastEpisodeId(epId)
         stats.recordListening(epId, "Field Notes", elapsedMs = 300_000L, trimmedMs = 15_000L, playedAt = 700L)
@@ -136,7 +135,6 @@ class BackupTest {
         db.episodes().setSaved(epId, null)
         settings.setThemeMode(ThemeMode.Light)
         settings.setSpeed(1f)
-        settings.setSkipAdButton(true)
         settings.setQueue(emptyList())
         settings.setLastEpisodeId(null)
 
@@ -150,7 +148,6 @@ class BackupTest {
         assertEquals(600L, after.savedAt)
         assertEquals(ThemeMode.Dark, settings.themeMode.first())
         assertEquals(1.5f, settings.speed.first())
-        assertEquals(false, settings.skipAdButton.first())
         assertEquals(listOf(epId), settings.queue.first())
         assertEquals(emptySet<Long>(), settings.pickedInQueue.first())
         assertEquals(epId, settings.lastEpisodeId.first())

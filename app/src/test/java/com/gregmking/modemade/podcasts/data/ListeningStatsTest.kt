@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gregmking.modemade.podcasts.data.db.EarnestDatabase
 import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
+import com.gregmking.modemade.podcasts.data.db.ListenSessionEntity
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
 import com.gregmking.modemade.podcasts.feature.stats.recapYears
 import kotlinx.coroutines.flow.first
@@ -78,7 +79,9 @@ class ListeningStatsTest {
         stats.recordListening(ep1, "Field Notes", elapsedMs = 20 * 60_000L, trimmedMs = 90_000L, playedAt = day1)
         stats.recordListening(ep1, "Field Notes", elapsedMs = 15 * 60_000L, trimmedMs = 30_000L, playedAt = day2)
         stats.recordListening(ep2, "Paper Trail", elapsedMs = 10 * 60_000L, trimmedMs = 0L, playedAt = day2)
-        stats.recordAdSkip(ep1, skippedMs = 60_000L, playedAt = day2)
+
+        // From before ad skipping was removed: it still counts.
+        db.stats().insert(ListenSessionEntity(playedAt = day2, showTitle = "Field Notes", msPlayed = 0L, adsSkippedMs = 60_000L))
 
         val summary = stats.summary(StatsRange.year(2026, zone), zone)
         assertEquals(45 * 60_000L, summary.totals.ms)
@@ -163,12 +166,10 @@ class ListeningStatsTest {
         val before = stats.changes.first()
         // Every ten seconds from 9:00:10 to 10:00:00.
         for (i in 1..360) stats.recordListening(ep, "Show", elapsedMs = 10_000L, trimmedMs = 100L, playedAt = nine + i * 10_000L)
-        stats.recordAdSkip(ep, skippedMs = 5_000L, playedAt = nine + 3_600_000L)
 
         val rows = db.stats().allNow()
         assertEquals(listOf(359 * 10_000L, 10_000L), rows.map { it.msPlayed })
         assertEquals(360 * 100L, rows.sumOf { it.trimmedMs })
-        assertEquals(5_000L, rows.last().adsSkippedMs)
         assertEquals(true, stats.changes.first() > before)
     }
 

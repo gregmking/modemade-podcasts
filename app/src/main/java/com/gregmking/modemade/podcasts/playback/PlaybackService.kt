@@ -47,7 +47,6 @@ import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.data.ListeningStats
 import com.gregmking.modemade.podcasts.data.listeningTime
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.ads.AdRepository
 import com.gregmking.modemade.podcasts.data.art.CoverFiles
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.data.network.NetworkModule
@@ -106,7 +105,6 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var covers: CoverFiles
     @Inject lateinit var audio: EpisodeAudio
     @Inject lateinit var transcripts: TranscriptRepository
-    @Inject lateinit var ads: AdRepository
     @Inject lateinit var stats: ListeningStats
     @Inject lateinit var episodeLevels: EpisodeLevels
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
@@ -158,7 +156,6 @@ class PlaybackService : MediaLibraryService() {
     private var sleepTimer = SleepTimer.OFF
     private var sleeping: Job? = null
     private var ticking: Job? = null
-    private lateinit var adSkipper: AdSkipper
     private val enhanceDialogueProcessor = EnhanceDialogueProcessor()
 
     /**
@@ -206,7 +203,6 @@ class PlaybackService : MediaLibraryService() {
         }.getOrElse { localPlayer }
         player.addListener(listener)
         player.addListener(StreamRecovery(player, scope, AndroidPhone(this)))
-        adSkipper = AdSkipper(player, scope, ads, settings).also { it.start() }
 
         val open = PendingIntent.getActivity(
             this, 0,
@@ -285,14 +281,6 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun seekForward() {
-                val ad = adSkipper.adAt(player.currentPosition)
-                if (ad != null) {
-                    val skipped = listeningTime(ad.endMs - player.currentPosition, player.playbackParameters.speed)
-                    val epId = player.currentMediaItem?.episodeId
-                    player.seekTo(ad.endMs)
-                    appScope.launch { stats.recordAdSkip(epId, skipped) }
-                    return
-                }
                 if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) {
                     val dur = player.duration
                     val target = player.currentPosition + skipForwardMs
@@ -941,7 +929,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun begin(id: Long, fromQueue: Boolean) {
         val saved = repository.episodeNow(id) ?: return
         if (currentId != id) return
-        // Automatically fetch any publisher-provided chapters and transcript so ad detection works immediately.
+        // Automatically fetch any publisher-provided chapters and transcript, so they're ready when wanted.
         scope.launch { repository.loadChapters(saved) }
         if (saved.transcriptUrl != null) scope.launch { transcripts.ensureShowTranscript(saved) }
         if (fromQueue && !saved.played && player.currentPosition < saved.positionMs) {
