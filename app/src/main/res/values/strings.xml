@@ -137,7 +137,6 @@
     <string name="sleep_moon_off">Choose when your podcast fades out</string>
     <string name="go_to_show">Go to show</string>
     <string name="sleep_timer">Sleep timer</string>
-    <string name="sleep_timer_summary">Your podcast stops when the time is up</string>
     <!-- Sleep timer: time left before playback stops, as minutes:seconds. -->
     <string name="sleep_after_this_episode">Stops after this episode</string>
     <string name="end_of_episode">End of episode</string>
@@ -281,7 +280,7 @@
 
     <!-- Welcome -->
     <string name="welcome_title">Your shows,\nright here.</string>
-    <string name="welcome_message">Follow your favorite podcasts, pick up where you left off, and read along with transcripts. No account needed.</string>
+    <string name="welcome_message">Follow your favorite podcasts, pick up where you left off, and read along with transcripts.</string>
     <string name="welcome_import">Import from another app</string>
     <string name="welcome_import_summary">Choose an OPML file from your old app</string>
 
@@ -412,7 +411,6 @@
     <string name="auto_download">Auto-download new episodes</string>
     <string name="auto_download_summary">From shows you follow</string>
     <string name="download_wifi_only">Download over Wi-Fi only</string>
-    <string name="download_wifi_only_summary">Don’t use mobile data for downloads</string>
     <string name="remove_played_downloads">Remove played downloads</string>
     <string name="remove_played_downloads_summary">24 hours after you finish. Saved episodes stay.</string>
     <string name="show_auto_download_on">Auto-download new episodes</string>

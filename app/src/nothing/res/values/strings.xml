@@ -17,7 +17,7 @@
     <string name="search_not_configured">Search isn’t available. Paste a feed address to add a show.</string>
 
     <string name="welcome_title">Welcome to Podcasts</string>
-    <string name="welcome_message">Follow shows, pick up where you left off and read transcripts. No account needed.</string>
+    <string name="welcome_message">Follow shows, pick up where you left off and read transcripts.</string>
     <string name="welcome_import_summary">Choose an OPML file</string>
 
     <string name="trim_silence_summary">Skip long pauses in speech</string>
@@ -25,7 +25,6 @@
     <string name="keep_playing_summary">Play the next episode from New automatically</string>
     <string name="remove_played_downloads_summary">Remove 24 hours after playing. Saved episodes are kept.</string>
     <string name="show_auto_download_paused">Auto-download is paused until you play older episodes</string>
-    <string name="sleep_timer_summary">Stop playback after a set time</string>
 
     <string name="transcribe_detail">Create a transcript on your phone. English episodes only.</string>
     <string name="transcript_failed_detail">The show’s transcript file can’t be read</string>

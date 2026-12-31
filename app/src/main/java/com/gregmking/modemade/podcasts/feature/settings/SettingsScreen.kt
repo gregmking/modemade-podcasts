@@ -187,7 +187,7 @@ fun SettingsScreen(
         item {
             SettingRow(
                 icon = AppIcons.Wifi, title = stringResource(R.string.download_wifi_only),
-                subtitle = stringResource(R.string.download_wifi_only_summary), index = 1, count = 3, onClick = null,
+                subtitle = null, index = 1, count = 3, onClick = null,
                 checked = s.downloadOnWifiOnly,
                 onCheckedChange = vm::setDownloadOnWifiOnly,
                 tone = SettingTone.Cool,
