@@ -1,9 +1,16 @@
 package com.gregmking.modemade.podcasts.data.search
 
 import android.content.Context
-import com.gregmking.modemade.podcasts.data.network.await
-import com.gregmking.modemade.podcasts.data.network.boundedString
+import com.gregmking.modemade.web.await
+import com.gregmking.modemade.web.boundedString
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -21,13 +28,6 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
-import java.io.IOException
-import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The most popular shows in a country, from Apple Podcasts' public charts. A chart names its shows

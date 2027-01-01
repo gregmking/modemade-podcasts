@@ -101,7 +101,7 @@ class FeedBoundsTest {
         repository.savePosition(first.id, 90_000)
         val beforeShow = db.shows().showNow(showId)!!
         val beforeEpisodes = repository.episodes(showId).first()
-        reply = Reply(rss("Replacement", listOf("replacement")), "\"replacement\"", FeedParser.MAX_FEED_BYTES, chunked, gzip)
+        reply = Reply(rss("Replacement", listOf("replacement")), "\"replacement\"", com.gregmking.modemade.web.FeedXml.MAX_BYTES, chunked, gzip)
         assertTrue(repository.refreshAll().allFailed)
         // A partial feed would delete unused old episodes and update these validators. Neither
         // must change, and listening state must remain intact.

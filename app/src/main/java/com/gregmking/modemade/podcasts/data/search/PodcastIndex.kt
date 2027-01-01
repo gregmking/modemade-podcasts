@@ -1,6 +1,12 @@
 package com.gregmking.modemade.podcasts.data.search
 
 import com.gregmking.modemade.podcasts.BuildConfig
+import com.gregmking.modemade.web.await
+import com.gregmking.modemade.web.boundedString
+import java.io.IOException
+import java.security.MessageDigest
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -15,12 +21,6 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import com.gregmking.modemade.podcasts.data.network.await
-import com.gregmking.modemade.podcasts.data.network.boundedString
-import java.io.IOException
-import java.security.MessageDigest
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** A show found in a directory, before it's followed. */
 @Serializable

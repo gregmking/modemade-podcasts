@@ -4,8 +4,8 @@ import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
 import com.gregmking.modemade.podcasts.data.db.TranscriptDao
 import com.gregmking.modemade.podcasts.data.db.TranscriptEntity
 import com.gregmking.modemade.podcasts.data.db.TranscriptLineEntity
-import com.gregmking.modemade.podcasts.data.network.await
-import com.gregmking.modemade.podcasts.data.network.boundedString
+import com.gregmking.modemade.web.await
+import com.gregmking.modemade.web.boundedString
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton

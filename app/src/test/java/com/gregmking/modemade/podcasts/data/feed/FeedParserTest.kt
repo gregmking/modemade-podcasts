@@ -1,5 +1,8 @@
 package com.gregmking.modemade.podcasts.data.feed
 
+import com.gregmking.modemade.web.FeedException
+import com.gregmking.modemade.web.FeedXml
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,7 +11,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.kxml2.io.KXmlParser
-import java.time.ZonedDateTime
 
 class FeedParserTest {
     private fun parse(xml: String) = FeedParser.parse(xml.byteInputStream(), KXmlParser(), "UTF-8")
@@ -114,18 +116,6 @@ class FeedParserTest {
     @Test fun rejectsANonFeed() {
         assertThrows(FeedException::class.java) { parse("<html><body>Not here</body></html>") }
         assertThrows(FeedException::class.java) { parse("not xml at all") }
-    }
-
-    @Test fun readsDatesLeniently() {
-        val expected = ZonedDateTime.parse("2026-03-05T14:07:00Z").toInstant().toEpochMilli()
-        assertEquals(expected, FeedParser.parseDate("Thu, 05 Mar 2026 14:07:00 +0000"))
-        assertEquals(expected, FeedParser.parseDate("Thu, 5 Mar 2026 14:07:00 GMT"))
-        assertEquals(expected, FeedParser.parseDate("thu, 5 mar 2026 14:07 UT"))
-        assertEquals(expected, FeedParser.parseDate("5 Mar 2026 14:07:00 +0000"))
-        assertEquals(expected, FeedParser.parseDate("Thurs, 05 Mar 2026 14:07:00 +0000")) // bad weekday
-        assertEquals(expected, FeedParser.parseDate("2026-03-05T14:07:00Z"))
-        assertEquals(expected, FeedParser.parseDate("Thu, 05 Mar 2026 06:07:00 PST"))
-        assertNull(FeedParser.parseDate("sometime soon"))
     }
 
     @Test fun readsDurations() {
@@ -331,7 +321,7 @@ class FeedParserTest {
     }
 
     @Test fun `oversized fields and deep skipped elements fail the feed`() {
-        val xml = "<rss><channel><title>Show</title><description>" + "x".repeat(FeedParser.MAX_FIELD_CHARS + 1) + "</description></channel></rss>"
+        val xml = "<rss><channel><title>Show</title><description>" + "x".repeat(FeedXml.MAX_FIELD_CHARS + 1) + "</description></channel></rss>"
         assertThrows(FeedException::class.java) { parse(xml) }
         val nested = "<rss><channel><title>Show</title>" + "<ignored>".repeat(100) + "</ignored>".repeat(100) + "</channel></rss>"
         assertThrows(FeedException::class.java) { parse(nested) }
@@ -363,13 +353,6 @@ class FeedParserTest {
             }
         }
         assertSame(cancelled, error)
-    }
-
-    @Test fun `a detected overflow stays failed even when the extra byte was already read`() {
-        val stream = FeedInput("ab".byteInputStream(), 1) {}
-        assertEquals('a'.code, stream.read())
-        assertThrows(java.io.IOException::class.java) { stream.read() }
-        assertThrows(java.io.IOException::class.java) { stream.finish() }
     }
 
     @Test fun `embedded chapters cannot allocate an unbounded list`() {

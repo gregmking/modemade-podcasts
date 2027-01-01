@@ -1,6 +1,5 @@
 package com.gregmking.modemade.podcasts.data
 
-import java.util.concurrent.atomic.AtomicInteger
 import android.util.Xml
 import androidx.room.withTransaction
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
@@ -9,10 +8,6 @@ import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
 import com.gregmking.modemade.podcasts.data.db.EpisodeMark
 import com.gregmking.modemade.podcasts.data.db.EpisodeWithShow
 import com.gregmking.modemade.podcasts.data.db.ShowEntity
-import com.gregmking.modemade.podcasts.data.network.FeedAuth
-import com.gregmking.modemade.podcasts.data.network.FeedLogin
-import com.gregmking.modemade.podcasts.data.network.LoginRequired
-import com.gregmking.modemade.podcasts.data.network.protectionSpace
 import com.gregmking.modemade.podcasts.data.db.ShowSummary
 import com.gregmking.modemade.podcasts.data.feed.ChaptersJson
 import com.gregmking.modemade.podcasts.data.feed.Feed
@@ -20,17 +15,23 @@ import com.gregmking.modemade.podcasts.data.feed.FeedChapter
 import com.gregmking.modemade.podcasts.data.feed.FeedEpisode
 import com.gregmking.modemade.podcasts.data.feed.FeedParser
 import com.gregmking.modemade.podcasts.data.feed.NotesChapters
-import com.gregmking.modemade.podcasts.data.network.await
-import com.gregmking.modemade.podcasts.data.network.boundedString
-import com.gregmking.modemade.podcasts.data.opml.Opml
-import com.gregmking.modemade.podcasts.data.opml.OpmlFeed
+import com.gregmking.modemade.podcasts.data.network.FeedAuth
+import com.gregmking.modemade.podcasts.data.network.FeedLogin
+import com.gregmking.modemade.podcasts.data.network.LoginRequired
+import com.gregmking.modemade.podcasts.data.network.protectionSpace
 import com.gregmking.modemade.podcasts.data.search.SearchResult
 import com.gregmking.modemade.podcasts.data.search.feedKey
+import com.gregmking.modemade.web.FeedXml
+import com.gregmking.modemade.web.Opml
+import com.gregmking.modemade.web.OpmlFeed
+import com.gregmking.modemade.web.await
+import com.gregmking.modemade.web.boundedString
 import java.io.IOException
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -461,7 +462,7 @@ class PodcastRepository @Inject constructor(
     suspend fun exportOpml(): String {
         val followed = shows.followedNow().sortedBy { it.title.lowercase() }
         val created = DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.now(ZoneOffset.UTC))
-        return Opml.write(followed.map { OpmlFeed(it.feedUrl, it.title) }, created)
+        return Opml.write(followed.map { OpmlFeed(it.feedUrl, it.title) }, "Modemade Podcasts subscriptions", created)
     }
 
     /** Whether [showId] wasn't checked in the last hour, so it's worth checking when you ask for it. */
@@ -687,8 +688,8 @@ class PodcastRepository @Inject constructor(
             val feed = withContext(Dispatchers.IO) {
                 try {
                     // Content length is an early check only: gzip and chunked responses still
-                    // need the streaming decoded-byte limit in FeedParser.
-                    if (response.body.contentLength() > FeedParser.MAX_FEED_BYTES) throw NotAFeedException()
+                    // need the streaming decoded-byte limit in FeedXml.
+                    if (response.body.contentLength() > FeedXml.MAX_BYTES) throw NotAFeedException()
                     response.body.byteStream().use { stream ->
                         // The XML prolog names the encoding when the server doesn't.
                         val context = coroutineContext

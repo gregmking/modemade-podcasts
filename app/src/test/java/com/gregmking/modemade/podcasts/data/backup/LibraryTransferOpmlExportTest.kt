@@ -1,8 +1,8 @@
 package com.gregmking.modemade.podcasts.data.backup
 
-import com.gregmking.modemade.podcasts.data.opml.Opml
-import com.gregmking.modemade.podcasts.data.opml.OpmlException
-import com.gregmking.modemade.podcasts.data.opml.OpmlFeed
+import com.gregmking.modemade.web.Opml
+import com.gregmking.modemade.web.OpmlException
+import com.gregmking.modemade.web.OpmlFeed
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +18,7 @@ class LibraryTransferOpmlExportTest {
         file.writeText("existing export")
         var opens = 0
         val problem = runCatching {
-            writeOpmlDestination({ Opml.write(listOf(OpmlFeed("https://example.com/feed", "X".repeat(Opml.MAX_FIELD_CHARS + 1))), "date") }) {
+            writeOpmlDestination({ Opml.write(listOf(OpmlFeed("https://example.com/feed", "X".repeat(Opml.MAX_FIELD_CHARS + 1))), "Shows", "date") }) {
                 opens++
                 file.outputStream()
             }
@@ -31,7 +31,7 @@ class LibraryTransferOpmlExportTest {
     @Test fun validStagedOpmlWritesExactlyOnce() = runBlocking {
         val file = folder.newFile("subscriptions.opml")
         var opens = 0
-        val expected = Opml.write(listOf(OpmlFeed("https://example.com/feed?q=1&x=2", "東京")), "date")
+        val expected = Opml.write(listOf(OpmlFeed("https://example.com/feed?q=1&x=2", "東京")), "Shows", "date")
         assertTrue(writeOpmlDestination({ expected }) { opens++; file.outputStream() })
         assertEquals(1, opens)
         assertEquals(expected, file.readText())

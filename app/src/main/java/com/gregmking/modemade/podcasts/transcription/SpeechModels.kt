@@ -2,13 +2,14 @@ package com.gregmking.modemade.podcasts.transcription
 
 import android.content.Context
 import com.gregmking.modemade.podcasts.data.network.NetworkModule
-import com.gregmking.modemade.podcasts.data.network.await
+import com.gregmking.modemade.web.await
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
-import kotlin.coroutines.coroutineContext
 
 /**
  * The speech models Podcasts can transcribe with: Moonshine, an open English model (MIT licence),

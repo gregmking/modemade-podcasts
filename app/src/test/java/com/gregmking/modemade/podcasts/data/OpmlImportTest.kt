@@ -1,13 +1,13 @@
 package com.gregmking.modemade.podcasts.data
 
-import com.gregmking.modemade.podcasts.data.opml.Opml
-import com.gregmking.modemade.podcasts.data.opml.OpmlFeed
-import com.gregmking.modemade.podcasts.data.opml.OpmlException
+import com.gregmking.modemade.web.Opml
+import com.gregmking.modemade.web.OpmlException
+import com.gregmking.modemade.web.OpmlFeed
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
