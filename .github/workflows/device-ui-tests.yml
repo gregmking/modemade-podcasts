@@ -56,23 +56,25 @@ jobs:
             exit 1
           fi
 
-      - name: Execute Material instrumentation on managed Pixel 6
-        run: >-
-          ./gradlew :app:pixel6Api34MaterialDebugAndroidTest --console=plain
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      # One emulator at a time, and the next skin even if one fails.
+      - name: Execute every skin's instrumentation on managed Pixel 6
+        run: |
+          tasks=$(modemade-ui/scripts/skin-tasks.sh :app:pixel6Api34%DebugAndroidTest)
+          failed=0
+          for task in $tasks; do
+            ./gradlew "$task" --console=plain -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect || failed=1
+          done
+          exit $failed
 
-      - name: Execute Nothing instrumentation on managed Pixel 6
-        run: >-
-          ./gradlew :app:pixel6Api34NothingDebugAndroidTest --console=plain
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-
-      - name: Verify actual instrumentation execution in both skins
+      - name: Verify actual instrumentation execution in every skin
         run: |
           python3 - <<'PYDEVICE'
+          import re
           from pathlib import Path
           from xml.etree import ElementTree as ET
           root = Path("app/build/outputs/androidTest-results/managedDevice/debug/flavors")
-          for skin in ("material", "nothing"):
+          skins = [s.strip() for s in re.search(r"^modemade\.skins\s*=(.*)$", Path("gradle.properties").read_text(), re.M).group(1).split(",") if s.strip()]
+          for skin in skins:
               report = root / skin / "pixel6Api34" / "TEST-pixel6Api34.xml"
               if not report.is_file():
                   raise SystemExit(f"Missing actual {skin} instrumentation XML: {report}")

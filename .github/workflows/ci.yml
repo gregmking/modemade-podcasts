@@ -32,14 +32,20 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Lint both skins
-        run: ./gradlew :app:lintMaterialDebug :app:lintNothingDebug --console=plain
+      - name: Lint every skin
+        run: |
+          tasks=$(modemade-ui/scripts/skin-tasks.sh :app:lint%Debug)
+          ./gradlew $tasks --console=plain
 
       - name: Run original and skin-specific JVM tests
-        run: ./gradlew :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest --console=plain
+        run: |
+          tasks=$(modemade-ui/scripts/skin-tasks.sh :app:test%DebugUnitTest)
+          ./gradlew $tasks --console=plain
 
-      - name: Build both debug apps
-        run: ./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug --console=plain
+      - name: Build the debug apps
+        run: |
+          tasks=$(modemade-ui/scripts/skin-tasks.sh :app:assemble%Debug)
+          ./gradlew $tasks --console=plain
 
       - name: Verify tracked Room schemas match generated schema
         run: |
@@ -50,13 +56,17 @@ jobs:
         run: ./gradlew :app:checkSkinIsolation --no-configuration-cache --console=plain
 
       - name: Compile device instrumentation APKs
-        run: ./gradlew :app:assembleMaterialDebugAndroidTest :app:assembleNothingDebugAndroidTest --console=plain
+        run: |
+          tasks=$(modemade-ui/scripts/skin-tasks.sh :app:assemble%DebugAndroidTest)
+          ./gradlew $tasks --console=plain
 
       - name: Verify host-rendered actual screen captures
         run: |
           python3 - <<'PYRENDER'
+          import re
           from pathlib import Path
-          for skin in ("material", "nothing"):
+          skins = [s.strip() for s in re.search(r"^modemade\.skins\s*=(.*)$", Path("gradle.properties").read_text(), re.M).group(1).split(",") if s.strip()]
+          for skin in skins:
               for scene in ("episode-dark", "narrow-initial", "narrow-controls", "folded", "unfolded", "stats-initial", "stats-end", "loading-welcome", "loading-pieces"):
                   p = Path("app/build/podcast-renders") / skin / f"{scene}.png"
                   assert p.is_file() and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", p
