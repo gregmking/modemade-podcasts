@@ -34,7 +34,7 @@ Shared code never asks which skin it is in. What differs is a function or consta
 - `app/src/material` and `app/src/nothing` hold what only that skin has: its players, rows, Recap, `SelectedSkin`, notices, icons and launch mark.
 - `app/src/plain` holds the parts built from Modemade's shared controls alone, such as `SkinControls`, `PlatformSheet` and `SettingRow`. Every skin that isn't Material uses it. Material has its own version of each, with its native components.
 
-A new skin gets a flavor, is added to the line in `app/build.gradle.kts` that hands out `src/plain`, and starts with `Platform` functions that may call the shared defaults. It changes only the ones it has a view on.
+A new skin gets a flavor and `src/plain`, and starts with `Platform` functions that may call the shared defaults. It changes only the ones it has a view on.
 
 ### Pages
 
