@@ -4,6 +4,7 @@ import com.gregmking.modemade.podcasts.R
 import kotlinx.coroutines.delay
 import android.app.Application
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
@@ -80,6 +81,7 @@ class BackupTest {
     @After fun tearDown() {
         db.close()
         scope.cancel()
+        LibrarySnapshot.restoringHere = false
     }
 
     @Test fun `new exports use Modemade identity while explicit legacy files remain readable`() {
@@ -287,6 +289,62 @@ class BackupTest {
     private fun newPhone() {
         db.clearAllTables()
         ApplicationProvider.getApplicationContext<Context>().noBackupFilesDir.listFiles()!!.forEach { it.deleteRecursively() }
+        filesAreBack()
+    }
+
+    /** Android puts the files back in a process of its own, and then ends it. */
+    private fun filesAreBack() {
+        LibrarySnapshot.restoring(ApplicationProvider.getApplicationContext())
+        LibrarySnapshot.restoringHere = false
+    }
+
+    @Test fun `an app started for the restore itself leaves the files alone`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val good = "https://example.com/good"
+        val saved = episode(show(good, followed = true), "a", savedAt = 5L)
+        settings.setQueue(listOf(saved))
+        snapshot().begin()
+        snapshot().save()
+        val file = LibrarySnapshot.snapshotFile(context)
+        val whole = file.readBytes()
+
+        db.clearAllTables()
+        context.noBackupFilesDir.listFiles()!!.forEach { it.deleteRecursively() }
+        file.delete()
+        // Started before the first file, so it looks like a new install.
+        assertFalse(snapshot().begin())
+        LibrarySnapshot.restoring(context)
+        file.writeBytes(whole.copyOf(whole.size / 2))
+        assertFalse(snapshot().begin())
+        assertFalse(snapshot().isSettled())
+        assertEquals(listOf(saved), settings.queue.first())
+        file.writeBytes(whole)
+        snapshot().save()
+        assertTrue(whole.contentEquals(file.readBytes()))
+
+        // The next start is the first in which all of it is there.
+        LibrarySnapshot.restoringHere = false
+        assertTrue(snapshot().begin())
+        assertEquals(emptyList<Long>(), settings.queue.first())
+        feeds[good] = listOf("a")
+        assertTrue(snapshot().restore(lastTry = false))
+        assertEquals(5L, db.episodes().byShowAndGuid(db.shows().byFeedUrl(good)!!.id, "a")!!.savedAt)
+        assertFalse(snapshot().begin())
+    }
+
+    @Test fun `a library restored before updating to a version with an agent comes back`() = runBlocking {
+        episode(show("https://example.com/good", followed = true), "a")
+        snapshot().begin()
+        snapshot().save()
+        newPhone()
+        LibrarySnapshot.restoredMark(ApplicationProvider.getApplicationContext()).delete()
+        assertTrue(snapshot().begin())
+    }
+
+    @Test fun `Android asks the app's own agent about files`() {
+        val app = ApplicationProvider.getApplicationContext<Context>().applicationInfo
+        assertEquals(LibraryBackupAgent::class.java.name, app.backupAgentName)
+        assertTrue(app.flags and ApplicationInfo.FLAG_FULL_BACKUP_ONLY != 0)
     }
 
     @Test fun `Android's backup brings the library back on a new phone`() = runBlocking {

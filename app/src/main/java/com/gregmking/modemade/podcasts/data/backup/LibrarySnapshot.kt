@@ -1,6 +1,10 @@
 package com.gregmking.modemade.podcasts.data.backup
 
+import android.app.backup.BackupAgent
+import android.app.backup.BackupDataInput
+import android.app.backup.BackupDataOutput
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.util.AtomicFile
 import android.util.Log
 import androidx.hilt.work.HiltWorker
@@ -44,8 +48,8 @@ import javax.inject.Singleton
  * second file until SQLite folds them in, and every episode's show notes can take it past the
  * 25 MB Android allows, which stops the backup altogether.
  *
- * On a new phone Android puts the file back before Podcasts first runs. [begin] notices, and
- * [RestoreLibraryWorker] reads the shows' feeds again and puts your place in them.
+ * On a new phone Android puts the file back before Podcasts can be opened, and [LibraryBackupAgent]
+ * leaves a mark. The next start, in [begin], finds the mark, and [RestoreLibraryWorker] reads the shows' feeds again and puts your place in them.
  */
 @Singleton
 class LibrarySnapshot @Inject constructor(
@@ -55,7 +59,8 @@ class LibrarySnapshot @Inject constructor(
     private val settings: SettingsRepository,
     private val db: EarnestDatabase,
 ) {
-    private val file = File(context.filesDir, PATH)
+    private val file = snapshotFile(context)
+    private val restoredMark = restoredMark(context)
 
     /**
      * Where this install has got to with a file Android put back: [PENDING], [DONE], or the
@@ -103,13 +108,21 @@ class LibrarySnapshot @Inject constructor(
     /** Call when the app starts. True if there's a library to bring back, which takes a connection. */
     suspend fun begin(): Boolean = lock.withLock {
         withContext(Dispatchers.IO) {
-            if (state() == null) {
+            // In this order: the mark is always there before the file is.
+            val library = file.exists()
+            val restored = restoredMark.exists()
+            // Android is putting the files back right now. They may not be whole, and the settings
+            // read here may be from before, so nothing is touched until the next start.
+            if (restored && restoringHere) return@withContext false
+            if (restored || state() == null) {
                 // Restored settings bring a queue of episodes by the old phone's ids.
-                if (db.shows().count() == 0) settings.forgetQueue()
-                if (file.exists()) {
+                if ((restored || library) && db.shows().count() == 0) settings.forgetQueue()
+                // Without a mark, the file was put back while an earlier version was installed.
+                if (library) {
                     startPlaybackRestore()
                     writeMarker(stateFile, PENDING)
                 } else finishRestore(marker(tokenFile))
+                if (restored) restoredMark.delete()
             }
             if (state() == DONE) {
                 marker(tokenFile)?.let { settings.finishCloudPlaybackRestore(it); AtomicFile(tokenFile).delete() }
@@ -122,10 +135,12 @@ class LibrarySnapshot @Inject constructor(
     /** Brings the file up to date with the library. Leaves one that's still to be restored alone. */
     suspend fun save(): Unit = lock.withLock {
         withContext(Dispatchers.IO) {
-            if (state() != DONE) return@withContext
+            if (state() != DONE || restoredMark.exists()) return@withContext
             val unread = settleUnread()
             val here = backup.collect()
-            write(file, if (unread == null) here else here.plusUnread(unread))
+            val contents = if (unread == null) here else here.plusUnread(unread)
+            // Android may have begun to put the file back while the library was read.
+            synchronized(markLock) { if (!restoredMark.exists()) write(file, contents) }
         }
     }
 
@@ -136,7 +151,7 @@ class LibrarySnapshot @Inject constructor(
     suspend fun isSettled(): Boolean = lock.withLock {
         withContext(Dispatchers.IO) {
             try {
-                (state() == DONE && !backup.isRestoring).also { if (it) settleUnread() }
+                (state() == DONE && !restoredMark.exists() && !backup.isRestoring).also { if (it) settleUnread() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -297,7 +312,42 @@ class LibrarySnapshot @Inject constructor(
         private const val PENDING = "pending"
         private const val DONE = "done"
         private const val TAG = "LibrarySnapshot"
+
+        fun snapshotFile(context: Context) = File(context.filesDir, PATH)
+
+        /** There from before Android puts the first file back until [begin] has dealt with it. Never backed up. */
+        fun restoredMark(context: Context) = File(context.noBackupFilesDir, "files-restored")
+
+        /** Held to leave the mark, and to write the file only while there is none. */
+        private val markLock = Any()
+
+        /** Whether this process is the one Android puts the files back in. */
+        @Volatile var restoringHere = false
+
+        /** Call before each file Android puts back. */
+        fun restoring(context: Context) {
+            synchronized(markLock) {
+                restoringHere = true
+                restoredMark(context).writeText("")
+            }
+        }
     }
+}
+
+/**
+ * Notes that Android is putting the app's files back. [LibrarySnapshot] can't tell by looking for its
+ * file when the app starts: from Android 16 on, Android may start the app for the restore itself,
+ * before the file is there or whole. Which files are backed up is left to data_extraction_rules.xml.
+ */
+class LibraryBackupAgent : BackupAgent() {
+    override fun onRestoreFile(data: ParcelFileDescriptor?, size: Long, destination: File?, type: Int, mode: Long, mtime: Long) {
+        LibrarySnapshot.restoring(this)
+        super.onRestoreFile(data, size, destination, type, mode, mtime)
+    }
+
+    // Only for key-value backups, which Podcasts doesn't use (fullBackupOnly).
+    override fun onBackup(oldState: ParcelFileDescriptor?, data: BackupDataOutput?, newState: ParcelFileDescriptor?) = Unit
+    override fun onRestore(data: BackupDataInput?, appVersionCode: Int, newState: ParcelFileDescriptor?) = Unit
 }
 
 /** Follows your shows again on a new phone, once it's online (see [LibrarySnapshot]). */

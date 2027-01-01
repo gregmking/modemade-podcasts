@@ -19,6 +19,8 @@
     <application
         android:name=".EarnestApplication"
         android:allowBackup="true"
+        android:backupAgent=".data.backup.LibraryBackupAgent"
+        android:fullBackupOnly="true"
         android:appCategory="audio"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
