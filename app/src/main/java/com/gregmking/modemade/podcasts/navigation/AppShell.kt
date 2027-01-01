@@ -1,6 +1,17 @@
 package com.gregmking.modemade.podcasts.navigation
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.toSize
 import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.NavigationLayout
+import com.gregmking.modemade.podcasts.MainActivity
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
+import com.gregmking.modemade.podcasts.core.design.SidePlayerCard
+import com.gregmking.modemade.podcasts.core.design.before
 import com.gregmking.modemade.podcasts.core.motion.PredictiveBack
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -95,6 +106,7 @@ import com.gregmking.modemade.podcasts.feature.player.NowPlayingScreen
 import com.gregmking.modemade.podcasts.feature.player.PlayerActions
 import com.gregmking.modemade.podcasts.feature.player.PlayerViewModel
 import com.gregmking.modemade.podcasts.feature.player.rememberNowPlaying
+import com.gregmking.modemade.podcasts.feature.player.rememberPlayerPages
 import com.gregmking.modemade.podcasts.feature.search.PodcastSearch
 import com.gregmking.modemade.podcasts.feature.search.rememberFoundShows
 import com.gregmking.modemade.podcasts.feature.settings.LicensesScreen
@@ -110,6 +122,7 @@ import com.gregmking.modemade.podcasts.feature.transcript.TranscriptViewModel
 import com.gregmking.modemade.podcasts.feature.welcome.WelcomeScreen
 import com.gregmking.modemade.podcasts.feature.welcome.WelcomeViewModel
 import com.gregmking.modemade.podcasts.playback.episodeId
+import com.gregmking.modemade.podcasts.playback.isVideo
 import com.gregmking.modemade.podcasts.playback.togglePlay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -226,19 +239,41 @@ fun AppShell(
             },
         )
     }
+    // Now Playing is mostly on screen: the app underneath is hidden from TalkBack, which would
+    // otherwise wander into it.
+    var playerCovers by remember { mutableStateOf(false) }
+    var unfinished by remember { mutableStateOf<Long?>(null) }
+    // A skin may keep Now Playing beside the app instead, in a window wide enough for both. What is open in it
+    // goes along when it changes place.
+    val pages = rememberPlayerPages()
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
+    val floating = (LocalActivity.current as? MainActivity)?.floating == true
+    val fits = PlatformWays.sidePlayer?.fits(window) == true && !foldSeparates()
+    // A video that floats on its own stays where it was, though its window is small.
+    var wasBeside by remember { mutableStateOf(false) }
+    SideEffect { if (!floating) wasBeside = fits }
+    val sidePlace = PlatformWays.sidePlayer?.takeIf { if (floating) wasBeside || !playerOpen else fits }
+    val sidePlayer = sidePlace?.takeIf { nowPlaying.episodeId != null && current !is RecapRoute }
+    val beside by rememberUpdatedState(sidePlayer != null)
+    // Without its place, it rises over the app if you were doing something in it.
+    var hadPlace by remember { mutableStateOf(false) }
+    LaunchedEffect(sidePlace != null) {
+        val watching = player?.currentMediaItem?.mediaMetadata?.isVideo == true
+        if (hadPlace && sidePlace == null && current !is RecapRoute && (pages.inUse || watching)) playerOpen = true
+        hadPlace = sidePlace != null
+    }
     LaunchedEffect(openNowPlaying) {
         if (openNowPlaying == 0) return@LaunchedEffect
-        playerOpen = true
+        // Beside the app it is in sight already.
+        if (sidePlace == null) playerOpen = true
+        // Recap has the window to itself, without a player beside it.
+        if (sidePlace != null && backStack.size > 1 && backStack.lastOrNull() is RecapRoute) backStack.removeAt(backStack.lastIndex)
         // Search is a window of its own, over the player.
         if (search.isOpen) search.close()
         // Nothing came to play (Play new, with nothing new): don't open over a later episode.
         delay(5_000)
         if (playerVm.player.value?.currentMediaItem == null) playerOpen = false
     }
-    // Now Playing is mostly on screen: the app underneath is hidden from TalkBack, which would
-    // otherwise wander into it.
-    var playerCovers by remember { mutableStateOf(false) }
-    var unfinished by remember { mutableStateOf<Long?>(null) }
     // Page transitions: forward pages fade and grow in, back pages shrink away; during a
     // predictive back swipe the page follows the gesture.
     // Effects springs only: a page scaling with overshoot reads as a bounce, not a fade-through.
@@ -284,6 +319,7 @@ fun AppShell(
     LaunchedEffect(openSearch) {
         if (openSearch == 0) return@LaunchedEffect
         playerOpen = false
+        if (beside || floating) pages.uncover()
         // Search opens from a tab's search bar.
         while (backStack.size > 1 && Tab.entries.none { it.route == backStack.last() }) backStack.removeAt(backStack.lastIndex)
         welcome.done()
@@ -294,6 +330,7 @@ fun AppShell(
     LaunchedEffect(openEpisode) {
         val id = openEpisode?.second ?: return@LaunchedEffect
         playerOpen = false
+        if (beside || floating) pages.uncover()
         // The page opens under search, and Back returns to that, as from one of its results.
         if (backStack.lastOrNull() == EpisodeRoute(id)) { if (search.isOpen) search.close() }
         else pushResult(EpisodeRoute(id))
@@ -333,7 +370,7 @@ fun AppShell(
             ),
             entryProvider = entryProvider {
                 entry<NewRoute> { NewTab(padding, onSettings = { push(SettingsRoute) }, onFindShow = ::findShow, onOpenEpisode = { push(EpisodeRoute(it)) }, listState = lists[Tab.New.ordinal],
-                    onOpenPlayer = { playerOpen = true }, onUnfinished = { unfinished = it }) }
+                    onOpenPlayer = { if (!beside) playerOpen = true }, onUnfinished = { unfinished = it }) }
                 entry<ShowsRoute> {
                     ShowsTab(
                         padding,
@@ -375,7 +412,7 @@ fun AppShell(
                     val sidebar = rememberLazyListState()
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val pane = libraryPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
-                        val split = showAlongsideLibrary(maxWidth, maxHeight,
+                        val split = !beside && showAlongsideLibrary(maxWidth, maxHeight,
                             foldSeparates())
                         Row(Modifier.fillMaxSize()) {
                             if (split && pane != null) {
@@ -429,13 +466,16 @@ fun AppShell(
         } else emptyList(),
         selectedIndex = currentTab.ordinal,
         onNavigate = { selectTab(Tab.entries[it]) },
+        // The tabs stand over the page there, whether something plays or not.
+        navigationLayout = if (sidePlace != null) NavigationLayout.Bottom else NavigationLayout.Auto,
         showHeader = false,
         edgeToEdge = true,
         search = if (showNav) LabeledAction(stringResource(R.string.search_hint), ::findShow) else null,
-        modifier = Modifier.fillMaxSize().semantics { if (playerCovers) hideFromAccessibility() },
+        modifier = Modifier.fillMaxSize().then(if (sidePlayer != null && !floating) Modifier.before(sidePlayer) else Modifier)
+            .semantics { if (if (beside) pages.fullscreen else playerCovers) hideFromAccessibility() },
         accessory = {
             // The top of New already offers the episode that's on.
-            if (current !is RecapRoute && !(current is NewRoute && unfinished != null && unfinished == nowPlaying.episodeId)) player?.let { p ->
+            if (!beside && current !is RecapRoute && !(current is NewRoute && unfinished != null && unfinished == nowPlaying.episodeId)) player?.let { p ->
                 MiniPlayer(p, expanded = playerOpen, onOpen = { playerOpen = true })
             }
         },
@@ -458,23 +498,36 @@ fun AppShell(
     // Now Playing rises over everything; a swipe down, Back or the arrow lowers it again.
     val transcriptVm: TranscriptViewModel = hiltViewModel()
     player?.let { p ->
-        var scrubbing by remember(playerOpen) { mutableStateOf(false) }
-        AppPlayerSheet(playerOpen, onClose = { playerOpen = false }, locked = scrubbing, onCovers = { playerCovers = it }) { modifier ->
+        val page: @Composable (Modifier, Boolean, (Boolean) -> Unit) -> Unit = { modifier, covers, onScrubbing ->
             NowPlayingScreen(
                 player = p,
                 vm = playerVm,
                 transcriptVm = transcriptVm,
-                onClose = { playerOpen = false },
+                onClose = if (beside) null else ({ playerOpen = false }),
                 onOpenEpisode = { id -> playerOpen = false; if (backStack.lastOrNull() != EpisodeRoute(id)) push(EpisodeRoute(id)) },
                 onOpenShow = { id -> playerOpen = false; if (backStack.lastOrNull() != ShowRoute(id)) push(ShowRoute(id)) },
-                onScrubbing = { scrubbing = it },
-                covers = playerCovers,
+                onScrubbing = onScrubbing,
+                covers = covers,
+                pages = pages,
+                takesBack = !beside || pages.fullscreen || backStack.size == 1,
                 modifier = modifier,
             )
         }
+        if (sidePlayer != null) SidePlayerCard(sidePlayer, whole = pages.fullscreen || floating, typing = pages.searching) {
+            // Search is a window of its own, over the card too.
+            page(Modifier, !search.isOpen) {}
+        }
+        else {
+            var scrubbing by remember(playerOpen) { mutableStateOf(false) }
+            AppPlayerSheet(playerOpen && sidePlace == null, onClose = { playerOpen = false }, locked = scrubbing, onCovers = { playerCovers = it }) { modifier ->
+                page(modifier, playerCovers) { scrubbing = it }
+                // Closed, it opens again on the cover.
+                DisposableEffect(Unit) { onDispose { if (!beside) pages.reset() } }
+            }
+        }
     }
     // Nothing left to show, so close it. Nothing known yet (still connecting) isn't nothing playing.
-    LaunchedEffect(player, nowPlaying.episodeId) { if (player != null && nowPlaying.episodeId == null) playerOpen = false }
+    LaunchedEffect(player, nowPlaying.episodeId) { if (player != null && nowPlaying.episodeId == null) { playerOpen = false; if (sidePlace != null) pages.reset() } }
 
     // First launch: the welcome covers the app until you pick a way in. Importing stays on it
     // until the shows are followed, then lands on New with their episodes.

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import androidx.compose.foundation.layout.Spacer
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppStyledText
@@ -109,7 +110,8 @@ internal class PodcastPlayerParts(
     private val canSearch: Boolean,
     private val searching: Boolean,
     private val onSearch: (Boolean) -> Unit,
-    private val onClose: () -> Unit,
+    /** Null where the player has a place of its own and stays. */
+    private val onClose: (() -> Unit)?,
     private val onQueue: () -> Unit,
     private val onChapters: () -> Unit,
     private val more: @Composable (expanded: Boolean, onDismiss: () -> Unit) -> Unit,
@@ -120,6 +122,8 @@ internal class PodcastPlayerParts(
     private val queue: @Composable ColumnScope.() -> Unit,
     private val chapterList: @Composable ColumnScope.() -> Unit,
 ) {
+    /** The player is a card beside the app. */
+    val beside get() = onClose == null
     val scrubbing get() = previewed.value != null
     /** The time played, or the time under the finger. */
     val elapsed get() = elapsedText.value
@@ -133,10 +137,12 @@ internal class PodcastPlayerParts(
     val hasVideoChoice get() = hasVideo && view == PlayerView.Cover
 
     @Composable
-    fun Close(modifier: Modifier = Modifier, tinted: Boolean = false) = AppIconGroup(listOf(
-        if (view == PlayerView.Cover || view == PlayerView.UpNext || view == PlayerView.Chapters) PlayerAction(stringResource(R.string.close_player), UiSymbol.Down, onClose)
-        else PlayerAction(stringResource(if (view == PlayerView.Transcript) R.string.close_transcript else R.string.close_sleep_timer),
-            UiSymbol.Down, { setView(PlayerView.Cover) })), modifier, tinted)
+    fun Close(modifier: Modifier = Modifier, tinted: Boolean = false) {
+        val action = if (view == PlayerView.Cover || view == PlayerView.UpNext || view == PlayerView.Chapters) onClose?.let { PlayerAction(stringResource(R.string.close_player), UiSymbol.Down, it) }
+            else PlayerAction(stringResource(if (view == PlayerView.Transcript) R.string.close_transcript else R.string.close_sleep_timer), UiSymbol.Down, ::closeView)
+        // What stands across from it keeps its side.
+        if (action == null) Spacer(modifier) else AppIconGroup(listOf(action), modifier, tinted)
+    }
 
     /** Up next and everything else, with the transcript for a skin that keeps it up here. [instead] takes the place of Up next. */
     @Composable

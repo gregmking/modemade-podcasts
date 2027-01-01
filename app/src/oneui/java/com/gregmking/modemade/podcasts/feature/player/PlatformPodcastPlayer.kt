@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,10 +62,13 @@ internal fun PlatformSkipSign(seconds: Int, forward: Boolean) = Box(Modifier.siz
         Modifier.offset(y = 1.dp).clearAndSetSemantics {}, maxLines = 1)
 }
 
-/** The page is lit by the cover. */
-@Suppress("UNUSED_PARAMETER")
+/** The page is lit by the cover. As a card, it also stands out from the app beside it at the top, where no light reaches. */
 @Composable
-internal fun PlatformPodcastBackdrop(parts: PodcastPlayerParts, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().oneUiGlow()) { content() }
+internal fun PlatformPodcastBackdrop(parts: PodcastPlayerParts, content: @Composable () -> Unit) {
+    val surface = Modemade.tokens.colors.surface
+    Box(Modifier.fillMaxSize().oneUiGlow().then(
+        if (parts.beside) Modifier.background(Brush.verticalGradient(0f to surface.copy(alpha = 0.4f), 0.7f to surface.copy(alpha = 0f))) else Modifier)) { content() }
+}
 
 /**
  * The controls stay where they are. Above them is the cover, what plays next or the chapters. Reading has a page to
