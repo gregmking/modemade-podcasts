@@ -18,6 +18,7 @@ import com.gregmking.modemade.design.api.AppDialog
 import com.gregmking.modemade.design.api.AppIconMark
 import com.gregmking.modemade.design.api.AppSection
 import com.gregmking.modemade.design.api.AppSettingBadge
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppThemePreview
 import com.gregmking.modemade.design.api.GroupPosition
@@ -60,7 +61,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -118,7 +118,7 @@ fun SettingsScreen(
             AppAboutCard(
                 name = stringResource(R.string.app_name),
                 version = BuildConfig.VERSION_NAME,
-                mark = { AppIconMark(painterResource(R.drawable.ic_launcher_foreground), colorResource(R.color.icon_background)) },
+                mark = { AppIconMark(painterResource(R.drawable.ic_launcher_foreground), painterResource(R.drawable.ic_launcher_background)) },
                 modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
             )
         }
@@ -221,7 +221,7 @@ fun SettingsScreen(
             AppContentRow(GroupPosition(0, 1)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Modemade.tokens.spacing.iconGap)) {
-                        AppSettingBadge(SettingTone.Accent) { Icon(painterResource(AppIcons.Contrast), contentDescription = null) }
+                        if (PlatformWays.settingSigns) AppSettingBadge(SettingTone.Accent) { Icon(painterResource(AppIcons.Contrast), contentDescription = null) }
                         AppText(stringResource(R.string.theme), role = TextRole.RowTitle)
                     }
                     AppThemePreview(
@@ -272,7 +272,7 @@ fun SettingsScreen(
     if (confirmClearAudio) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
         stringResource(R.string.remove_all_downloads), stringResource(R.string.cancel),
-        onConfirm = { confirmClearAudio = false; vm.clearKeptAudio() }, onDismiss = { confirmClearAudio = false },
+        onConfirm = { confirmClearAudio = false; vm.clearKeptAudio() }, onDismiss = { confirmClearAudio = false }, destructive = true,
     )
 }
 
@@ -309,6 +309,7 @@ private fun OptionsRow(
     /** What TalkBack reads for each option, where its label alone isn't enough ("10"). */
     descriptions: List<String>? = null,
 ) {
+    PlatformWays.choiceRow?.let { return it(title, descriptions ?: options, selected, onSelect, GroupPosition(index, count)) }
     AppContentRow(GroupPosition(index, count), modifier = Modifier.padding(bottom = SegmentGap)) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Modemade.tokens.spacing.iconGap)) {

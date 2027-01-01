@@ -65,7 +65,7 @@ class ListeningPagesTest {
         var at by mutableIntStateOf(0)
         rule.setContent { PodcastsTheme(mode) { Surface(color = Modemade.tokens.colors.page) { key(at) { RecapPager(2025, summary, {}, {}, at) } } } }
         rule.onNodeWithContentDescription("Close Recap").assertIsDisplayed()
-        val pages = if (BuildConfig.FLAVOR == "nothing") 7 else 8
+        val pages = if (BuildConfig.FLAVOR == "material") 8 else 7
         repeat(pages) { i -> rule.runOnIdle { at = i }; save("recap-$name-$i") }
         assertTrue(rule.onAllNodesWithText("Share").fetchSemanticsNodes().isNotEmpty())
     }

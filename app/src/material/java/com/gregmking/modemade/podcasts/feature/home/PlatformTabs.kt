@@ -119,3 +119,10 @@ internal fun PlatformFeaturedShow(show: ShowEntity, status: String, onClick: () 
 @Composable
 internal fun PlatformTabEmpty(@Suppress("UNUSED_PARAMETER") tab: String, title: String, message: String, action: LabeledAction?) =
     AppEmptyPage(title, message, action, EmptyScene.Shows, Modifier.bleed(PageSide).padding(top = 56.dp), colorResource(R.color.app_mark))
+
+@Suppress("UNUSED_PARAMETER")
+@Composable
+internal fun PlatformTabActions(head: TabHead, onSettings: () -> Unit) = SettingsButton(onSettings)
+
+@Composable
+internal fun PlatformYours(rows: List<Yours>) = YoursList(rows)

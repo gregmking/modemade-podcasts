@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.settings
 
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.AppBusyMark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
@@ -30,7 +31,7 @@ internal fun SettingRow(
     busy: Boolean = false,
     progress: (() -> Float)? = null,
 ) {
-    val leading: (@Composable () -> Unit)? = icon?.let { drawable -> { AppSettingBadge(tone) { SkinGlyph(drawable) } } }
+    val leading: (@Composable () -> Unit)? = icon?.takeIf { PlatformWays.settingSigns }?.let { drawable -> { AppSettingBadge(tone) { SkinGlyph(drawable) } } }
     val pos = GroupPosition(index, count)
     val gap = Modifier.padding(bottom = if (index < count - 1) SegmentGap else 0.dp)
     if (checked == null) {
@@ -39,7 +40,7 @@ internal fun SettingRow(
             modifier = gap,
             subtitle = subtitle,
             leading = leading,
-            trailing = if (busy) ({ AppBusyMark(progress = progress, size = 20.dp) }) else trailing,
+            trailing = if (busy) ({ AppBusyMark(progress = progress, size = 20.dp) }) else trailing.takeIf { PlatformWays.settingSigns || icon == null },
             groupPosition = pos,
             onClick = onClick,
         )

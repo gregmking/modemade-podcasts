@@ -1,5 +1,12 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.AppStyledText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
@@ -46,7 +53,9 @@ import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 import java.text.DecimalFormat
 
 /** What the middle of the player shows. */
-internal enum class PlayerView { Cover, Transcript, Sleep }
+internal enum class PlayerView { Cover, Transcript, Sleep,
+    /** Only where the skin has these in the player, and not in a panel over it. */
+    UpNext, Chapters }
 
 /** One of the two buttons that skip by seconds. */
 internal data class SkipButton(val seconds: Int, val enabled: Boolean, val onClick: () -> Unit)
@@ -106,6 +115,10 @@ internal class PodcastPlayerParts(
     private val more: @Composable (expanded: Boolean, onDismiss: () -> Unit) -> Unit,
     private val canOpenMore: Boolean,
     private val transcript: @Composable (Modifier) -> Unit,
+    private val hasNext: Boolean,
+    private val onNext: () -> Unit,
+    private val queue: @Composable ColumnScope.() -> Unit,
+    private val chapterList: @Composable ColumnScope.() -> Unit,
 ) {
     val scrubbing get() = previewed.value != null
     /** The time played, or the time under the finger. */
@@ -121,20 +134,20 @@ internal class PodcastPlayerParts(
 
     @Composable
     fun Close(modifier: Modifier = Modifier, tinted: Boolean = false) = AppIconGroup(listOf(
-        if (view == PlayerView.Cover) PlayerAction(stringResource(R.string.close_player), UiSymbol.Down, onClose)
+        if (view == PlayerView.Cover || view == PlayerView.UpNext || view == PlayerView.Chapters) PlayerAction(stringResource(R.string.close_player), UiSymbol.Down, onClose)
         else PlayerAction(stringResource(if (view == PlayerView.Transcript) R.string.close_transcript else R.string.close_sleep_timer),
             UiSymbol.Down, { setView(PlayerView.Cover) })), modifier, tinted)
 
-    /** Up next and everything else, with the transcript for a skin that keeps it up here. */
+    /** Up next and everything else, with the transcript for a skin that keeps it up here. [instead] takes the place of Up next. */
     @Composable
-    fun TopActions(modifier: Modifier = Modifier, withTranscript: Boolean = false, tinted: Boolean = false) {
+    fun TopActions(modifier: Modifier = Modifier, withTranscript: Boolean = false, tinted: Boolean = false, instead: List<PlayerAction>? = null) {
         var open by remember { mutableStateOf(false) }
         Box(modifier) {
             AppIconGroup(buildList {
                 if (view == PlayerView.Transcript && canSearch) add(PlayerAction(stringResource(R.string.transcript_search), UiSymbol.Search,
                     { onSearch(!searching) }, checked = searching))
                 if (withTranscript) add(transcriptAction())
-                add(PlayerAction(stringResource(R.string.up_next), UiSymbol.UpNext, onQueue))
+                if (instead != null) addAll(instead) else add(PlayerAction(stringResource(R.string.up_next), UiSymbol.UpNext, onQueue))
                 add(PlayerAction(stringResource(R.string.more_options), UiSymbol.More, { open = true }, enabled = canOpenMore))
             }, tinted = tinted)
             Box(Modifier.align(Alignment.CenterEnd).size(48.dp)) { more(open) { open = false } }
@@ -146,6 +159,22 @@ internal class PodcastPlayerParts(
         val on = view == PlayerView.Transcript
         return PlayerAction(stringResource(R.string.transcript), UiSymbol.Transcript, { setView(if (on) PlayerView.Cover else PlayerView.Transcript) }, checked = on)
     }
+
+    /** Up next, for a skin that shows it in the player. */
+    @Composable
+    fun queueAction(): PlayerAction = PlayerAction(stringResource(R.string.up_next), UiSymbol.UpNext, onQueue, checked = view == PlayerView.UpNext)
+
+    @Composable
+    fun chaptersAction(): PlayerAction = PlayerAction(stringResource(R.string.chapters), UiSymbol.Chapters, onChapters, enabled = hasChapters, checked = view == PlayerView.Chapters)
+
+    /** Listen or watch, as one button. Null for an episode without a video. */
+    @Composable
+    fun videoAction(): PlayerAction? = if (!hasVideoChoice) null
+        else PlayerAction(stringResource(R.string.watch_video), UiSymbol.Video, { onWatch(!watching) }, checked = watching)
+
+    @Composable
+    fun searchAction(): PlayerAction? = if (view != PlayerView.Transcript || !canSearch) null
+        else PlayerAction(stringResource(R.string.transcript_search), UiSymbol.Search, { onSearch(!searching) }, checked = searching)
 
     @Composable
     fun speedAction(): PlayerAction {
@@ -243,21 +272,31 @@ internal class PodcastPlayerParts(
         )
     }
 
-    /** Skip back, play, skip forward. Always left to right, like time itself. */
+    /** Skip back, play, skip forward. Always left to right, like time itself. [whole] has the speed at its start and the next episode at its end. */
     @Composable
-    fun Transport(modifier: Modifier = Modifier) = AppTransport(
+    fun Transport(modifier: Modifier = Modifier, whole: Boolean = false) = AppTransport(
         playing = showPause, toggleLabel = stringResource(if (showPause) R.string.pause else R.string.play), onToggle = onToggle,
         enabled = canPlay, modifier = modifier,
         before = LabeledAction(pluralStringResource(R.plurals.skip_back, back.seconds, back.seconds), back.onClick, back.enabled,
             icon = { PlatformSkipSign(back.seconds, forward = false) }),
         after = LabeledAction(pluralStringResource(R.plurals.skip_forward, forward.seconds, forward.seconds), forward.onClick, forward.enabled,
-            icon = { PlatformSkipSign(forward.seconds, forward = true) }))
+            icon = { PlatformSkipSign(forward.seconds, forward = true) }),
+        leading = if (!whole) null else speedAction().let { LabeledAction(it.label, it.onClick, icon = {
+            AppStyledText(it.value.orEmpty(), Modemade.tokens.typography.label.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        }) },
+        trailing = if (!whole) null else LabeledAction(stringResource(R.string.next_episode), onNext, hasNext, icon = { AppSymbol(UiSymbol.Next) }))
 
     /** Back to the cover. */
     fun closeView() = setView(PlayerView.Cover)
 
     @Composable
     fun Transcript(modifier: Modifier = Modifier) = transcript(modifier)
+
+    @Composable
+    fun Queue(modifier: Modifier = Modifier) = Column(modifier, content = queue)
+
+    @Composable
+    fun ChapterList(modifier: Modifier = Modifier) = Column(modifier, content = chapterList)
 }
 
 /** Within this long of a chapter's start, back a chapter goes to the one before. */

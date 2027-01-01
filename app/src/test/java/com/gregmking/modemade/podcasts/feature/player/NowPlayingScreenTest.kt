@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import org.junit.Assume
+import com.gregmking.modemade.podcasts.BuildConfig
 import androidx.compose.ui.platform.LocalView
 import android.view.WindowInsetsController
 import com.gregmking.modemade.design.api.ProvideUiHaptics
@@ -228,7 +230,7 @@ class NowPlayingScreenTest {
         show(ThemeMode.Dark, fontScale = 1.5f)
         rule.onNodeWithContentDescription("Close player").assertIsDisplayed()
         capture("narrow-initial")
-        rule.onNodeWithContentDescription("Output, This phone").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Output, This phone").performScrollIfNeeded().assertIsDisplayed()
         rule.onNodeWithContentDescription("Play").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         capture("narrow-controls")
     }
@@ -389,10 +391,13 @@ class NowPlayingScreenTest {
         }
     }
 
+    private val oneUi = BuildConfig.FLAVOR == "oneui"
+
     @Test fun `the sleep timer offers its lengths`() {
         threeChapters()
         show()
         rule.onNodeWithContentDescription("Sleep timer").performClick()
+        if (oneUi) return listOf("Off", "15 minutes", "30 minutes", "45 minutes", "1 hour", "End of chapter", "End of episode").forEach { rule.onNodeWithText(it).assertIsDisplayed() }
         for (option in listOf("5 minutes", "15 minutes", "30 minutes", "45 minutes", "End of chapter")) rule.onNodeWithContentDescription(option).assertIsDisplayed()
         rule.onNodeWithText("End of episode").assertIsDisplayed()
     }
@@ -405,10 +410,10 @@ class NowPlayingScreenTest {
         show()
         rule.onNodeWithContentDescription("Up next").performClick()
         rule.onNodeWithText("What the rain left").assertIsDisplayed()
-        rule.onNodeWithText("Field Notes · 47 min").assertIsDisplayed()
-        rule.onNode(isDialog()).savePicture("up-next")
+        rule.onNodeWithText(if (oneUi) "Field Notes, 47 min" else "Field Notes · 47 min").assertIsDisplayed()
+        (if (oneUi) rule.onRoot() else rule.onNode(isDialog())).savePicture("up-next")
         rule.onNodeWithText("Clear queue").performClick()
-        rule.onNodeWithText("Nothing up next").assertIsDisplayed()
+        if (oneUi) rule.onNodeWithText("What the rain left").assertDoesNotExist() else rule.onNodeWithText("Nothing up next").assertIsDisplayed()
     }
 
     @Test fun `the skip buttons follow the player's lengths`() {
@@ -448,12 +453,15 @@ class NowPlayingScreenTest {
     @Test fun `video episodes show the Audio and Video toggle`() {
         setVideoEpisode(watching = false)
         show()
+        // One UI has a sign for it beside the output.
+        if (oneUi) return rule.onNodeWithContentDescription("Watch video").assertIsDisplayed().let {}
         rule.onNodeWithText("Audio").assertIsDisplayed()
         rule.onNodeWithText("Video").assertIsDisplayed()
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `the Audio and Video toggle sits in the middle of the page`() {
+        Assume.assumeFalse("One UI has a sign at the top instead", oneUi)
         setVideoEpisode(watching = false)
         show()
         val page = rule.onRoot().fetchSemanticsNode().boundsInRoot

@@ -56,7 +56,8 @@ import com.gregmking.modemade.podcasts.feature.search.showRowParts
 
 /** The page's name stays put over the list, as on a page of results. */
 @Composable
-internal fun PlatformDiscoverPage(listState: LazyListState, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize()) {
+@Suppress("UNUSED_PARAMETER")
+internal fun PlatformDiscoverPage(categories: List<CategoryCount>, links: DiscoverLinks, listState: LazyListState, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize()) {
     NothingTitle(stringResource(R.string.discover), Modifier.padding(start = PageSide, top = 20.dp, end = PageSide, bottom = 4.dp))
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState,
         contentPadding = PaddingValues(start = PageSide, end = PageSide, bottom = LocalDockPadding.current + 16.dp), content = content)
@@ -75,7 +76,7 @@ internal fun PlatformSectionTitle(title: String) = NothingSection(title)
 /** The first five of the chart, and the way to the rest. */
 @Composable
 internal fun PlatformTopShows(list: List<SearchResult>, country: String, shows: FoundShows, onAll: () -> Unit) =
-    ShowCard(stringResource(R.string.top_shows), country, list.take(5), ranked = true, stringResource(R.string.see_all_count, list.size), shows, onAll)
+    ShowCard(stringResource(R.string.top_shows), countryName(country), list.take(5), ranked = true, stringResource(R.string.see_all_count, list.size), shows, onAll)
 
 @Composable
 internal fun PlatformRising(list: List<SearchResult>, shows: FoundShows, onAll: () -> Unit) =

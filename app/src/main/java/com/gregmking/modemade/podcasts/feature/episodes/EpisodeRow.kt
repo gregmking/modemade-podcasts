@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.episodes
 
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -62,6 +63,8 @@ internal class EpisodeRowParts(
     /** The show, to make up a cover from. */
     val coverTitle: String,
     val played: Boolean,
+    /** When you last listened to it. */
+    val heardAt: Long?,
     val current: Boolean,
     val playing: Boolean,
     /** How much of it you've heard; 0 when it's new or finished. */
@@ -73,6 +76,9 @@ internal class EpisodeRowParts(
     /** Something to know about its download, while there is. */
     val status: String?,
     val failed: Boolean,
+    val downloaded: Boolean,
+    /** How much room it takes, in a list that is about that. */
+    val size: String?,
     val playLabel: String,
     val onPlay: () -> Unit,
     /** Puts an episode that's played back among the ones that aren't. */
@@ -100,6 +106,7 @@ fun EpisodeRow(
     showsShow: Boolean = true,
     number: Int? = null,
     onMarkOlder: (() -> Unit)? = null,
+    size: String? = null,
 ) {
     val episode = item.episode
     val nowPlaying = LocalNowPlaying.current
@@ -145,6 +152,7 @@ fun EpisodeRow(
         pictureUrl = item.imageUrl,
         coverTitle = item.showTitle,
         played = episode.played,
+        heardAt = episode.lastPlayedAt,
         current = current,
         playing = playing,
         heard = if (episode.played || duration == null) 0f else (episode.positionMs.toFloat() / duration).coerceIn(0f, 1f),
@@ -152,6 +160,8 @@ fun EpisodeRow(
         clock = duration?.let { clockTime(if (episode.played) it else (it - episode.positionMs).coerceAtLeast(0)) }.orEmpty(),
         status = status,
         failed = task?.status == DownloadStatus.Failed,
+        downloaded = task == null && episode.isDownloaded,
+        size = size,
         playLabel = listOf(stringResource(if (playing) R.string.pause else R.string.play), length).filter { it.isNotEmpty() }.joinToString(),
         onPlay = playOrPause,
         onUnplayed = { haptics(UiHaptic.Select); actions.setPlayed(episode.id, false) },
@@ -238,7 +248,7 @@ internal fun timeLabel(episode: EpisodeEntity): String {
         "bonus" -> stringResource(R.string.bonus)
         else -> null
     }
-    return listOfNotNull(kind, time).joinToString(" · ")
+    return listOfNotNull(kind, time).joinToString(PlatformWays.between)
 }
 
 /** How far into an episode you are; nothing for one not started, played, or of unknown length. */

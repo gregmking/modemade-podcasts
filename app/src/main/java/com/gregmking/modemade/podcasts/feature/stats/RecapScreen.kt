@@ -153,7 +153,7 @@ internal fun RecapPager(
                     )
                 },
         ) { page ->
-            PlatformRecapPage(cards[page], year, s, onOpenShow)
+            PlatformRecapPage(cards[page], page, cards.size, year, s, onOpenShow, onClose)
         }
     }
     CompositionLocalProvider(LocalRecapCard provides cards[pager.currentPage]) {

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature
 
+import com.gregmking.modemade.podcasts.BuildConfig
 import com.gregmking.modemade.podcasts.core.ui.Surface
 import com.gregmking.modemade.design.api.Modemade
 import android.app.Application
@@ -153,6 +154,17 @@ class PagesTest {
         if (::db.isInitialized) db.close()
     }
 
+    private val oneUi = BuildConfig.FLAVOR == "oneui"
+    private fun List<String>.line() = joinToString(if (oneUi) ", " else " · ")
+
+    /** Whose episode it is, when it came out, and how much of it is [left]. One UI names the show alone, and has what's left on its button. */
+    private fun theHeadSays(left: String) {
+        val whose = if (oneUi) "Paper Trail" else "June Ashby"
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(whose, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText((listOf("Today", "52 min") + listOfNotNull(left.takeUnless { oneUi })).line()).assertIsDisplayed()
+        if (oneUi) rule.onNodeWithText(left).assertIsDisplayed()
+    }
+
     private fun set(loaded: Long? = null, waitFor: String, mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
         val actions = PlayerActions(
             play = { id, at -> done += "play ${ids.indexOf(id)} $at" }, togglePause = { done += "pause" }, playNew = {}, playNext = { done += "next ${ids.indexOf(it)}" },
@@ -231,7 +243,7 @@ class PagesTest {
         assertEquals(listOf("play 0 null"), done)
         rule.onNodeWithContentDescription("More options").performClick()
         rule.onNodeWithText("About this show").performScrollTo().performClick()
-        rule.onNodeWithText("History · Weekly · 5 episodes").assertIsDisplayed()
+        rule.onNodeWithText(listOf("History", "Weekly", "5 episodes").line()).assertIsDisplayed()
     }
 
     @Test fun `Following goes through the unfollow that can be undone`() {
@@ -256,15 +268,13 @@ class PagesTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w411dp-h914dp-420dpi")
     fun renderDarkEpisodeWithNotes() {
         episodePage(mode = ThemeMode.Dark)
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("June Ashby", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Today · 52 min · 32 min left").assertIsDisplayed()
+        theHeadSays("32 min left")
         rule.onRoot().savePicture("episode-dark")
     }
 
     @Test fun `an episode names its show and who makes it, and its times play from there`() {
         episodePage()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("June Ashby", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Today · 52 min · 32 min left").assertIsDisplayed()
+        theHeadSays("32 min left")
         rule.onNode(hasText("18:40 The storm", substring = true)).performFirstLinkClick()
         rule.onNodeWithContentDescription("More options").performClick()
         rule.onNodeWithText("Play next").performClick()
@@ -274,6 +284,6 @@ class PagesTest {
     @Test fun `the chapter you're in is marked`() {
         episodePage(loaded = ids[0])
         rule.onNodeWithText("Fastnet, winter of 1881").assertIsSelected()
-        rule.onNodeWithText("Today · 52 min · 30 min left").assertIsDisplayed()
+        theHeadSays("30 min left")
     }
 }

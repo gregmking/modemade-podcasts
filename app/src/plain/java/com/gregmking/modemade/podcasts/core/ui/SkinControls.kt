@@ -26,20 +26,15 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -51,13 +46,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.gregmking.modemade.design.api.AppSurface
 import com.gregmking.modemade.design.api.Modemade
 
 /*
@@ -77,12 +68,12 @@ private val LocalTextStyle = compositionLocalOf<TextStyle?> { null }
 
 /** Content on a control: its ink, for icons and text that name no color. */
 @Composable
-private fun Ink(color: Color, content: @Composable () -> Unit) =
+internal fun Ink(color: Color, content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalInk provides color.takeOrElse { currentInk() }, content = content)
 
 /** The style of text in here that names none. */
 @Composable
-private fun Styled(style: TextStyle, content: @Composable () -> Unit) = CompositionLocalProvider(LocalTextStyle provides style, content = content)
+internal fun Styled(style: TextStyle, content: @Composable () -> Unit) = CompositionLocalProvider(LocalTextStyle provides style, content = content)
 
 @Composable
 private fun inked(style: TextStyle?, color: Color, textAlign: TextAlign?): TextStyle {
@@ -193,27 +184,6 @@ fun FilledTonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, enable
 }
 
 private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
-
-@Composable
-fun AlertDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit,
-    modifier: Modifier = Modifier, dismissButton: (@Composable () -> Unit)? = null, properties: DialogProperties = DialogProperties()) {
-    Dialog(onDismissRequest, properties) {
-        AppSurface(modifier.widthIn(max = 420.dp).fillMaxWidth()) {
-            Ink(Modemade.tokens.colors.onSurface) {
-                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Styled(Modemade.tokens.typography.headline) { Box(Modifier.semantics { heading() }) { title() } }
-                    Styled(Modemade.tokens.typography.body) {
-                        Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text() }
-                    }
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
-                        dismissButton?.invoke()
-                        confirmButton()
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** One of several choices, such as a season. */
 @Composable

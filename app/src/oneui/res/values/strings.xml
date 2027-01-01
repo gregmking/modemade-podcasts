@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written the way the phone's own apps write: short, plain, one thing at a time. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="continue_listening">In progress</string>
+    <string name="new_empty_title">No new episodes</string>
+    <string name="new_empty_message">New episodes from shows you follow appear here</string>
+    <string name="no_shows_title">No shows yet</string>
+    <string name="no_shows_message">Follow a show to see new episodes here</string>
+    <string name="no_shows_action">Add a show</string>
+    <string name="history_empty_message">Episodes you play appear here</string>
+    <string name="up_to_date">No new episodes</string>
+    <string name="show_missing_message">This show is no longer in your library. Search to follow it again.</string>
+    <string name="episode_missing_message">This episode is no longer in your library</string>
+    <string name="clear_history_message">Episodes will stay marked as played</string>
+    <string name="saved_empty_message">Save episodes to find them here later</string>
+
+    <string name="search_not_configured">Search isn’t available. Paste a feed address to add a show.</string>
+
+    <string name="welcome_title">Your shows, right here.</string>
+    <string name="welcome_message">Follow your favorite podcasts, pick up where you left off, and read along with transcripts.</string>
+    <string name="welcome_import_summary">Choose an OPML file</string>
+
+    <string name="trim_silence_summary">Skip long pauses in speech</string>
+    <string name="enhance_dialogue_summary">Make voices clearer and even out the volume</string>
+    <string name="keep_playing_summary">Play the next episode from New automatically</string>
+    <string name="remove_played_downloads_summary">Remove 24 hours after playing. Saved episodes are kept.</string>
+    <string name="show_auto_download_paused">Auto-download is paused until you play older episodes</string>
+
+    <string name="transcribe_detail">Create a transcript on your phone. English episodes only.</string>
+    <string name="transcript_failed_detail">The show’s transcript file can’t be read</string>
+
+    <string name="restored_settings_only">Settings restored. There was nothing else to add.</string>
+    <string name="restore_nothing_new">Nothing new to restore</string>
+    <string name="opml_empty">No shows found in this file</string>
+    <string name="opml_unreadable">Couldn’t import this file</string>
+    <string name="opml_importing">Importing shows…</string>
+
+    <string name="widget_description">Control playback from your home screen</string>
+    <string name="stats_empty">Play an episode to see your stats</string>
+    <string name="stats_summary_empty">Stats</string>
+    <string name="listening_shortcut">Listening</string>
+    <string name="stats_peak_hour">Most active around <xliff:g id="hour" example="10 PM">%1$s</xliff:g></string>
+    <string name="recap_card_summary">Your year in podcasts</string>
+    <string name="recap_clock_early">You listen most in the morning</string>
+    <string name="recap_clock_afternoon">You listen most in the afternoon</string>
+    <string name="recap_clock_evening">You listen most in the evening</string>
+    <string name="recap_clock_night">You listen most at night</string>
+    <string name="recap_biggest_month">You listened most in <xliff:g id="month" example="March">%1$s</xliff:g></string>
+    <string name="send_feedback">Feedback</string>
+    <string name="total_hours_minutes"><xliff:g id="hours" example="9">%1$d</xliff:g> hr <xliff:g id="minutes" example="20">%2$d</xliff:g> min</string>
+    <string name="stats_episodes">Episodes</string>
+    <string name="stats_shows">Shows</string>
+    <string name="stats_new_shows">New shows</string>
+    <string name="stats_days_listened">Days listened</string>
+    <string name="stats_streak">Longest streak</string>
+    <string name="stats_by_hour">By hour</string>
+    <string name="stats_by_weekday">By day</string>
+    <string name="stats_by_month">By month</string>
+    <string name="stats_busiest_day">Busiest day: <xliff:g id="day" example="Sat, Mar 14">%1$s</xliff:g>, <xliff:g id="time" example="3 hr 10 min">%2$s</xliff:g></string>
+    <string name="stats_peak_day">Most active on <xliff:g id="day" example="Tuesday">%1$s</xliff:g></string>
+    <string name="stats_peak_month">Most active in <xliff:g id="month" example="March">%1$s</xliff:g></string>
+
+    <!-- Only this look says these. -->
+    <string name="top_shows_in">Top shows in <xliff:g id="country" example="the United States">%1$s</xliff:g></string>
+    <string name="one_hour">1 hour</string>
+    <string name="sorted_recent">Recently updated</string>
+    <string name="newest_first">Newest first</string>
+    <string name="sort_order">Order</string>
+    <string name="played_today">Played today</string>
+    <string name="played_yesterday">Played yesterday</string>
+    <string name="played_on">Played <xliff:g id="day" example="December 29">%1$s</xliff:g></string>
+    <string name="played_in">Played in <xliff:g id="year" example="2024">%1$s</xliff:g></string>
+    <plurals name="days">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> day</item>
+        <item quantity="other"><xliff:g id="count" example="9">%1$d</xliff:g> days</item>
+    </plurals>
+    <string name="sleep_add_five_short">+5 min</string>
+    <string name="search_recent_short">Recent</string>
+    <!-- When a show's newest episode came out, after who makes the show. -->
+    <string name="short_today">today</string>
+    <string name="short_yesterday">yesterday</string>
+    <string name="short_last">last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+    <!-- The same, on its own. -->
+    <string name="short_last_alone">Last in <xliff:g id="year" example="2024">%1$d</xliff:g></string>
+</resources>

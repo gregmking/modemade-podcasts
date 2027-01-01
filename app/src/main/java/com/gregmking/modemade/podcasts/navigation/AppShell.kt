@@ -422,7 +422,7 @@ fun AppShell(
     val icons = listOf(UiSymbol.New, UiSymbol.Shows, UiSymbol.History)
     val currentIcons = listOf(UiSymbol.NewSelected, UiSymbol.ShowsSelected, UiSymbol.HistorySelected)
     AppScaffold(
-        title = stringResource(R.string.app_name),
+        title = stringResource(R.string.launcher_name),
         destinations = if (showNav) Tab.entries.mapIndexed { index, tab ->
             NavDestination(stringResource(tab.label), icon = { AppSymbol(icons[index]) },
                 selectedIcon = { AppSymbol(currentIcons[index]) })

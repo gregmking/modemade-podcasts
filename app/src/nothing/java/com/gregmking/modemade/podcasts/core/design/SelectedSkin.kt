@@ -33,3 +33,5 @@ internal val EpisodeNotesInset = 8.dp
 /** Beside Your listening. */
 @DrawableRes
 internal fun listeningIcon(@Suppress("UNUSED_PARAMETER") recapReady: Boolean): Int = AppIcons.History
+
+internal val PlatformWays = PodcastWays()

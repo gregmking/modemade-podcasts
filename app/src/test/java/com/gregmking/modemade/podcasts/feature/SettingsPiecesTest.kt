@@ -1,5 +1,10 @@
 package com.gregmking.modemade.podcasts.feature
 
+import com.gregmking.modemade.podcasts.feature.player.MAX_SPEED
+import com.gregmking.modemade.podcasts.feature.player.MIN_SPEED
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import com.gregmking.modemade.podcasts.BuildConfig
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -41,12 +46,14 @@ import com.gregmking.modemade.design.api.UiMessages
 class SettingsPiecesTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun `the speed sheet steps by a tenth, picks a preset and resets`() {
+    @Test fun `the speed sheet steps by a tenth, picks a speed and resets`() {
         val speeds = mutableListOf<Float>()
         rule.setContent { PodcastsTheme { SpeedSheet(1f, false, onSpeed = { speeds += it }, onTrimSilence = {}, onDismiss = {}) } }
         rule.onNodeWithText("Reset").assertIsNotEnabled()
         rule.onNodeWithContentDescription("Faster").performClick()
-        rule.onNodeWithText("1.8").performClick()
+        // One UI has its line to set a speed with, and no presets.
+        if (BuildConfig.FLAVOR == "oneui") rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).performSemanticsAction(SemanticsActions.SetProgress) { it((1.8f - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)) }
+        else rule.onNodeWithText("1.8").performClick()
         rule.onNodeWithContentDescription("Slower").performClick()
         rule.onNodeWithText("Reset").performClick()
         assertEquals(listOf(1.1f, 1.8f, 1.7f, 1f), speeds)

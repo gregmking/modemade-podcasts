@@ -62,7 +62,7 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.followAndPlay() {
         expect(tapSearch() && device.wait(Until.hasObject(By.text("Discover")), 5_000)) { "Discover didn't open" }
         // Its charts need no key.
-        device.wait(Until.hasObject(By.text("Top shows")), 15_000)
+        device.wait(Until.hasObject(By.textStartsWith("Top shows")), 15_000)
         settle()
         flingList()
         expect(tapSearch()) { "The search field isn't there" }
@@ -153,10 +153,10 @@ class BaselineProfileGenerator {
     }
 
     private fun MacrobenchmarkScope.openSettings() {
-        // Beside the search field, or a row of the History tab.
+        // Beside the search field, a row of the History tab, or behind the sign for more.
         if (!tap(By.desc("Settings"), timeout = 2_000)) {
             tap(By.text("History"))
-            expect(tap(By.text("Settings"))) { "Settings didn't open" }
+            expect(tap(By.text("Settings"), timeout = 2_000) || tap(By.desc("More options")) && tap(By.text("Settings"))) { "Settings didn't open" }
         }
         device.wait(Until.hasObject(By.text("Appearance")), 5_000)
         flingList()

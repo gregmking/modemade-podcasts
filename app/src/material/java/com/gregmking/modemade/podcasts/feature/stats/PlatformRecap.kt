@@ -99,8 +99,9 @@ private val RecapCard.poster get() = when (this) {
     RecapCard.Summary -> Poster.Brown
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun PlatformRecapPage(card: RecapCard, year: Int, s: ListeningSummary, onOpenShow: (Long) -> Unit) {
+internal fun PlatformRecapPage(card: RecapCard, index: Int, count: Int, year: Int, s: ListeningSummary, onOpenShow: (Long) -> Unit, onClose: () -> Unit) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(700, easing = LinearEasing)) }
     val rise = { shown.value }

@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import androidx.media3.ui.compose.state.rememberSeekForwardButtonState
+import androidx.media3.ui.compose.state.rememberSeekBackButtonState
+import androidx.compose.ui.res.pluralStringResource
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.AppMiniPlayer
 import com.gregmking.modemade.design.api.LabeledAction
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +70,8 @@ fun MiniPlayer(
     val artUrl = metadata.artworkUri?.toString()
     val playPause = rememberPlayPauseButtonState(player)
     val next = rememberNextButtonState(player)
+    val back = rememberSeekBackButtonState(player)
+    val forward = rememberSeekForwardButtonState(player)
     val episodeId = item.mediaItem?.episodeId
     val heard = LocalEpisodeLevels.current
     val recorded = remember(heard, episodeId) { episodeId?.let { heard?.invoke(it) } }
@@ -102,7 +108,9 @@ fun MiniPlayer(
                         openLabel = stringResource(R.string.now_playing),
                         onToggle = playPause::onClick, onOpen = onOpen,
                         progress = (::fraction).takeIf { failure == null },
-                        next = if (next.isEnabled) LabeledAction(stringResource(R.string.next_episode), next::onClick) else null,
+                        previous = if (PlatformWays.skipsInMini) (back.seekBackAmountMs / 1_000).toInt().let { s -> LabeledAction(pluralStringResource(R.plurals.skip_back, s, s), back::onClick, back.isEnabled, { PlatformSkipSign(s, forward = false) }) } else null,
+                        next = if (PlatformWays.skipsInMini) (forward.seekForwardAmountMs / 1_000).toInt().let { s -> LabeledAction(pluralStringResource(R.plurals.skip_forward, s, s), forward::onClick, forward.isEnabled, { PlatformSkipSign(s, forward = true) }) }
+                            else if (next.isEnabled) LabeledAction(stringResource(R.string.next_episode), next::onClick) else null,
                         interactionKey = item.mediaItem?.mediaId, toggleEnabled = playPause.isEnabled, levels = levels,
                         time = { clockTime((duration() - player.currentPosition).coerceAtLeast(0L)) },
                     )

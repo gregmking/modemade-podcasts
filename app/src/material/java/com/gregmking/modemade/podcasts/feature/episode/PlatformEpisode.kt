@@ -15,8 +15,9 @@ import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 
 /** The way to an episode's transcript. [note] says where it is from. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun PlatformTranscriptRow(title: String, note: String?, modifier: Modifier, onClick: () -> Unit) {
+internal fun PlatformTranscriptRow(title: String, note: String?, modifier: Modifier, download: EpisodeDownload?, onClick: () -> Unit) {
     val haptics = rememberUiHaptics()
     SegmentedListItem(
         onClick = { haptics(UiHaptic.Press); onClick() },
@@ -28,3 +29,6 @@ internal fun PlatformTranscriptRow(title: String, note: String?, modifier: Modif
         modifier = modifier,
     ) { Text(title) }
 }
+
+@Composable
+internal fun PlatformEpisodeHead(parts: EpisodeHeadParts) = EpisodeHead(parts)

@@ -76,8 +76,9 @@ internal fun PlatformRecapHead(year: Int, @Suppress("UNUSED_PARAMETER") current:
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun PlatformRecapPage(card: RecapCard, year: Int, s: ListeningSummary, onOpenShow: (Long) -> Unit) {
+internal fun PlatformRecapPage(card: RecapCard, index: Int, count: Int, year: Int, s: ListeningSummary, onOpenShow: (Long) -> Unit, onClose: () -> Unit) {
     val type = Modemade.tokens.typography
     when (card) {
         RecapCard.Intro -> Unit
