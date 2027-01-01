@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.home
 
 import com.gregmking.modemade.design.api.AppPageScroll
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.Icon
 import com.gregmking.modemade.podcasts.core.ui.PullToRefresh
 import androidx.annotation.DrawableRes
@@ -121,7 +122,7 @@ internal fun SettingsButton(onSettings: () -> Unit) =
 /** A page with nothing in it yet: a short explanation, and the way to fill it. */
 @Composable
 fun EmptyState(title: String, message: String, action: HeaderAction? = null, scene: EmptyScene = EmptyScene.Queue) {
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     AppEmptyPage(title, message, action?.let { LabeledAction(it.label, { haptics(UiHaptic.Press); it.onClick() }, it.enabled) },
         scene, Modifier.padding(top = 24.dp))
 }

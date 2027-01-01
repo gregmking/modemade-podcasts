@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,10 @@ fun AlertDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> U
                     Styled(Modemade.tokens.typography.body) {
                         Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text() }
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (LocalDensity.current.fontScale >= 1.5f) {
+                        Box(Modifier.fillMaxWidth(), Alignment.Center) { confirmButton() }
+                        dismissButton?.let { Box(Modifier.fillMaxWidth(), Alignment.Center) { it() } }
+                    } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         dismissButton?.let { Box(Modifier.weight(1f), Alignment.Center) { it() } }
                         Box(Modifier.weight(1f), Alignment.Center) { confirmButton() }
                     }

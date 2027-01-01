@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.dayName
 import com.gregmking.modemade.podcasts.core.ui.publishDay
 import com.gregmking.modemade.podcasts.core.design.PlatformWays
@@ -106,7 +107,7 @@ fun NewTab(
     RefreshProblems(vm)
     val s = state
     val actions = LocalPlayerActions.current
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     val stack = rememberMagneticStackState()
     val days = rememberMagneticStacks()
     val unfinished = s?.unfinished
@@ -234,7 +235,7 @@ fun ShowsTab(
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     RefreshProblems(vm)
     val s = state
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     BoxWithConstraints {
         val covers = Modemade.decisions.coverGrid
         val columns = covers.columnsIn(maxWidth, LocalDensity.current.fontScale)
@@ -401,7 +402,7 @@ private val Blank: @Composable () -> Unit = {}
 
 /** A tab with nothing in it, with a way to fill it when there is one. */
 private fun emptyTab(@StringRes tab: Int, @StringRes title: Int, @StringRes message: Int, onAction: (() -> Unit)? = null): @Composable () -> Unit = {
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     PlatformTabEmpty(stringResource(tab), stringResource(title), stringResource(message),
         onAction?.let { LabeledAction(stringResource(R.string.no_shows_action), { haptics(UiHaptic.Press); it() }) })
 }

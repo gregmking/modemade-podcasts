@@ -65,10 +65,10 @@ import kotlinx.coroutines.launch
 /** The first number is the first page. */
 internal const val RECAP_HAS_TITLE_PAGE = false
 
-/** Each page has its own way out, and its own place in the year. */
+/** Nothing of its own: each page has its way out, and says which it is. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun PlatformRecapHead(year: Int, current: Int, count: Int, position: String, onClose: () -> Unit) = Box(Modifier.semantics { contentDescription = position })
+internal fun PlatformRecapHead(year: Int, current: Int, count: Int, position: String, onClose: () -> Unit) = Unit
 
 private val CoverShape = RoundedCornerShape(34.dp)
 
@@ -84,7 +84,7 @@ private val RecapCard.sky: OneUiSky
 
 @Composable
 internal fun PlatformRecapPage(card: RecapCard, index: Int, count: Int, year: Int, s: ListeningSummary, onOpenShow: (Long) -> Unit, onClose: () -> Unit) =
-    OneUiStoryPage(card.sky, index, count, stringResource(R.string.recap_close), onClose) {
+    OneUiStoryPage(card.sky, index, count, stringResource(R.string.recap_close), onClose, stringResource(R.string.recap_card_position, index + 1, count)) {
         if (card == RecapCard.Summary) return@OneUiStoryPage Share(year, s)
         // Scrolls where large text needs more than the page.
         Box(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 72.dp, bottom = 24.dp), Alignment.Center) {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.core.design.SegmentGap
 import com.gregmking.modemade.podcasts.core.ui.label
@@ -203,7 +204,7 @@ private fun EpisodeMenu(item: EpisodeWithShow, open: Boolean, onDismiss: () -> U
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
     val task = LocalDownloads.current.rememberTaskOf(episode.id)
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     val context = LocalContext.current
     val current = nowPlaying.isCurrent(episode.id)
     GroupedMenu(

@@ -82,13 +82,13 @@ Imports, Podcast Index and Apple can each have a different address for one show.
 
 `ic_launcher_foreground`, `ic_launcher_monochrome` and `launch_mark` live in each flavor's resources. Android draws the launch mark on the skin's page color, and `handOverLaunch(SelectedSkin)` then lets the skin end it.
 
-`EarnestWidget` fills in every view a widget could have, and Android skips the ones a layout lacks. Each skin has its own layouts, with the same names, in `src/material` and `src/nothing`, except that the three-cell row is the strip with its skip hidden. The cover's shape, the colors taken from it, the progress and its ring come from `UiSkin`. While something plays, a widget is on the home screen and the screen is on, the service redraws the time left and the progress every eight seconds.
+`EarnestWidget` fills in every view a widget could have, and Android skips the ones a layout lacks. Each skin has its own layouts, with the same names, in `src/material`, `src/nothing` and `src/oneui`, except that the three-cell row is the strip with its skip hidden. The cover's shape, the colors taken from it, the progress and its ring come from `UiSkin`. While something plays, a widget is on the home screen and the screen is on, the service redraws the time left and the progress every eight seconds.
 
 `UpNextWidget` shows the first three episodes of the queue. It follows the saved queue rather than the service, so it's right after a restart too. Playing one goes through the same session command as Up next in the app.
 
 ### The player
 
-`NowPlayingScreen` works out what there is to show and what each control does, and hands it over as `PodcastPlayerParts`. A phone at ordinary sizes gets the skin's own page: `PlatformPodcastPlayer`, `PlatformPodcastBackdrop`, `PlatformSleepPanel`, `PlatformTranscriptLine` and `PlatformSkipSign`, one file set in `src/material` and one in `src/nothing`. These only place and size the parts; they hold no playback state and call nothing but the parts' own actions. A wide or short window, or large text, gets `PodcastWidePlayer` or `PodcastScrollingPlayer`, which every skin shares. A new skin can start from those two.
+`NowPlayingScreen` works out what there is to show and what each control does, and hands it over as `PodcastPlayerParts`. A phone at ordinary sizes gets the skin's own page: `PlatformPodcastPlayer`, `PlatformPodcastBackdrop`, `PlatformSleepPanel`, `PlatformTranscriptLine` and `PlatformSkipSign`, one file set in each of `src/material`, `src/nothing` and `src/oneui`. These only place and size the parts; they hold no playback state and call nothing but the parts' own actions. A wide or short window, or large text, gets `PodcastWidePlayer` or `PodcastScrollingPlayer`, which every skin shares. A new skin can start from those two.
 
 The progress bar's loudness comes from `LevelProcessor`, which reads the audio the player has already decoded and passes it on unchanged. The readings stay in memory for the last few episodes, are never saved or sent, and need no permission.
 

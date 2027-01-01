@@ -17,6 +17,6 @@ internal fun menuItems(groups: List<List<MenuAction>>, close: () -> Unit): List<
     group.map { item ->
         OneUiMenuItem(stringResource(item.label), { close(); item.onClick() },
             selected = when (item.icon) { AppIcons.Check -> true; null -> false; else -> null },
-            removes = item.icon == AppIcons.Delete || item.icon == AppIcons.DeleteSweep)
+            removes = item.icon == AppIcons.Delete || item.icon == AppIcons.DeleteSweep, toggles = item.toggles)
     }
 }

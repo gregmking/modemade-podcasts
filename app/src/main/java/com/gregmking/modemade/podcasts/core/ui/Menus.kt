@@ -11,5 +11,7 @@ class MenuAction(
     @param:DrawableRes val icon: Int?,
     /** A second line under the label, such as a running timer. */
     val supporting: (@Composable () -> Unit)? = null,
+    /** On or off by itself, rather than one of a few. */
+    val toggles: Boolean = false,
     val onClick: () -> Unit,
 )

@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.player
 
 import com.gregmking.modemade.design.api.decisions
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.PlatformSheet
 import androidx.media3.ui.compose.state.rememberNextButtonState
 import androidx.compose.foundation.layout.ColumnScope
@@ -106,7 +107,8 @@ fun NowPlayingScreen(
     val artUrl = metadata.artworkUri?.toString()
     val look = rememberCoverLook(artUrl)
     val episode by remember(episodeId) { vm.episode(episodeId) }.collectAsStateWithLifecycle(null)
-    val allChapters by remember(episodeId) { vm.chapters(episodeId) }.collectAsStateWithLifecycle(emptyList())
+    val loadedChapters by remember(episodeId) { vm.chapters(episodeId) }.collectAsStateWithLifecycle(null)
+    val allChapters = loadedChapters.orEmpty()
     val chapters = remember(allChapters) { allChapters.filter { it.toc } }
     // MediaMetadata equality ignores extras. An audio/video swap can keep the same
     // episode ID, title and artwork, so observe the actual item on player events.
@@ -142,6 +144,9 @@ fun NowPlayingScreen(
     // The transcript takes the cover's place. Fetched only once it's opened.
     var view by rememberSaveable { mutableStateOf(PlayerView.Cover) }
     val showTranscript = view == PlayerView.Transcript
+    val listOpen = view == PlayerView.UpNext || view == PlayerView.Chapters
+    // The next episode may have none to show.
+    LaunchedEffect(loadedChapters) { if (loadedChapters != null && chapters.isEmpty() && view == PlayerView.Chapters) view = PlayerView.Cover }
     var transcriptSearchOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showTranscript, episodeId) {
         if (!showTranscript) transcriptSearchOpen = false
@@ -160,7 +165,7 @@ fun NowPlayingScreen(
         }
     }
     val activity = androidx.activity.compose.LocalActivity.current as? com.gregmking.modemade.podcasts.MainActivity
-    val watching = isVideo && !showTranscript && covers && sheet == null
+    val watching = isVideo && !showTranscript && !listOpen && covers && sheet == null
     val ratio = if (videoSize.height > 0) videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height else 16f / 9
     LaunchedEffect(activity, watching, active, playPause.showPlay, ratio) {
         activity?.updatePip(watching && active, !playPause.showPlay, ratio)
@@ -365,7 +370,7 @@ private fun MoreMenu(episode: EpisodeWithShow, open: Boolean, onDismiss: () -> U
     hasNext: Boolean, onNext: () -> Unit, hasChapters: Boolean, onChapters: () -> Unit) {
     val context = LocalContext.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     val ep = episode.episode
     val task = LocalDownloads.current.taskOf(ep.id)
     GroupedMenu(

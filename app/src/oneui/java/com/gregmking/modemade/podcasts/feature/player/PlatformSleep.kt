@@ -26,6 +26,7 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.UiHaptic
 import com.gregmking.modemade.design.api.rememberUiHaptics
+import com.gregmking.modemade.design.oneui.oneUiAccentInk
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.playback.SleepArgs
 
@@ -37,8 +38,8 @@ internal fun PlatformSleepPanel(parts: PodcastPlayerParts, onDismiss: () -> Unit
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp).heightIn(min = 48.dp).sleepAnnouncement(sleep), verticalAlignment = Alignment.CenterVertically) {
             AppStyledText(stringResource(R.string.sleep_timer), Modemade.tokens.typography.headline, Modifier.weight(1f).semantics { heading() }, Modemade.tokens.colors.onSurface, maxLines = 1)
-            sleep.minutesLeft?.let { AppStyledText(stringResource(R.string.running_time_minutes, it), Modemade.tokens.typography.label, color = Modemade.tokens.colors.accent, maxLines = 1) }
-            if (sleep.timer.endsAt > 0) AppButton(stringResource(R.string.sleep_add_five_short), { haptic(UiHaptic.Press); parts.onSleep(SleepArgs.EXTEND_FIVE) }, kind = ButtonKind.Text)
+            sleep.minutesLeft?.let { AppStyledText(stringResource(R.string.running_time_minutes, it), Modemade.tokens.typography.label, color = oneUiAccentInk, maxLines = 1) }
+            if (sleep.timer.endsAt > 0) AppButton(stringResource(R.string.sleep_add_five_short), { parts.onSleep(SleepArgs.EXTEND_FIVE) }, kind = ButtonKind.Text)
         }
         val choices = listOf(SleepArgs.OFF, 15, 30, 45, 60) + listOfNotNull(SleepArgs.END_OF_CHAPTER.takeIf { sleep.chapters }, SleepArgs.END_OF_EPISODE)
         Column(Modifier.selectableGroup()) {

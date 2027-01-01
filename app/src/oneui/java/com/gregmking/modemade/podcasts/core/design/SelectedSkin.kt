@@ -36,5 +36,5 @@ internal val EpisodeNotesInset = 12.dp
 @DrawableRes
 internal fun listeningIcon(@Suppress("UNUSED_PARAMETER") recapReady: Boolean): Int = AppIcons.Insights
 
-internal val PlatformWays = PodcastWays(newByDay = true, toolsInPage = true, skipsInMini = true, settingSigns = false, accentSpeakers = false, between = ", ",
+internal val PlatformWays = PodcastWays(newByDay = true, toolsInPage = true, skipsInMini = true, settingSigns = false, accentSpeakers = false, controlsAnswer = true, between = ", ",
     choiceRow = { title, options, selected, onSelect, position -> ChoiceRow(title, options, selected, onSelect, position) })

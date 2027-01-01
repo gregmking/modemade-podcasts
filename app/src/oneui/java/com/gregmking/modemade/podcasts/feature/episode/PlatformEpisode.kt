@@ -28,6 +28,7 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.oneui.oneUiAccentInk
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.design.EpisodeInset
 import com.gregmking.modemade.podcasts.core.ui.Artwork
@@ -41,10 +42,10 @@ internal fun PlatformEpisodeHead(parts: EpisodeHeadParts) {
         Artwork(parts.item.imageUrl, 124.dp, shape = RoundedCornerShape(20.dp), title = parts.item.showTitle)
         AppStyledText(parts.item.episode.title, type.display.copy(fontSize = 24.sp, lineHeight = 30.sp), Modifier.padding(top = 16.dp).semantics { heading() }, align = TextAlign.Center)
         AppStyledText(parts.item.showTitle, type.label, Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.go_to_show), onClick = parts.onShow)
-            .heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 5.dp), c.accent, align = TextAlign.Center)
-        // What's left is on the button.
-        AppStyledText(parts.details.filter { it != parts.left }.joinToString(", "), type.supporting, color = c.secondaryText, align = TextAlign.Center)
-        val play = LabeledAction(if (parts.playing) parts.play.label else parts.left ?: parts.play.label, parts.play.onClick, icon = { AppSymbol(if (parts.playing) UiSymbol.Pause else UiSymbol.Play) })
+            .heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 5.dp), oneUiAccentInk, align = TextAlign.Center)
+        // What's left is on the button, until that says Pause.
+        AppStyledText(parts.details.filter { parts.playing || it != parts.left }.joinToString(", "), type.supporting, color = c.secondaryText, align = TextAlign.Center)
+        val play = LabeledAction(if (parts.playing) parts.play.label else parts.left ?: parts.play.label, parts.play.onClick, icon = { AppSymbol(if (parts.playing) UiSymbol.Pause else UiSymbol.Play) }, hint = parts.play.label)
         AppActionPair(play, parts.queue?.let { LabeledAction(it.label, it.onClick, icon = { AppSymbol(UiSymbol.UpNext) }) }, Modifier.padding(top = 16.dp))
     }
 }

@@ -12,7 +12,7 @@ Read README.md, CONTRIBUTING.md and docs/architecture.md before material changes
 
 ## Architectural guardrails
 
-Keep app-owned state, repository, persistence, media service and command routing independent of the visual style. Every flavor must consume the same domain implementation; no duplicated players, databases, network stacks, or persistence keys. Use the pinned Modemade UI submodule and its composite Gradle dependency; never follow a moving branch without review. Use semantic shared UI contracts; permit screen-level layout differences only through narrow renderer boundaries, not forked feature/business code. The Nothing build stays free of Material 3 (`checkSkinIsolation` checks it).
+Keep app-owned state, repository, persistence, media service and command routing independent of the visual style. Every flavor must consume the same domain implementation; no duplicated players, databases, network stacks, or persistence keys. Use the pinned Modemade UI submodule and its composite Gradle dependency; never follow a moving branch without review. Use semantic shared UI contracts; permit screen-level layout differences only through narrow renderer boundaries, not forked feature/business code. The Nothing and One UI builds stay free of Material 3 (`checkSkinIsolation` checks it).
 
 The following invariants apply to the source-ported features and future work:
 

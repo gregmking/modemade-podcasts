@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import androidx.compose.ui.graphics.Color
 import androidx.media3.common.util.UnstableApi
 import androidx.annotation.OptIn
 import com.gregmking.modemade.design.api.decisions
@@ -10,6 +11,7 @@ import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.podcasts.core.design.SheetRowColor
 import com.gregmking.modemade.podcasts.core.design.SkinText
 import com.gregmking.modemade.podcasts.core.ui.Icon
 import com.gregmking.modemade.podcasts.core.ui.Surface
@@ -196,6 +198,8 @@ internal fun ColumnScope.UpNextList(player: Player) {
                         shape = shape,
                         onClick = { haptics(UiHaptic.Press); player.playUpNext(id) },
                         modifier = Modifier.padding(bottom = SegmentGap).graphicsLayer { scaleX = scale; scaleY = scale }.shadow(lift.coerceAtLeast(0.dp), shape),
+                        // Over the other rows, so they mustn't show through.
+                        color = if (lifted) SheetRowColor else ListRowColor,
                     ) {
                         Box(
                             Modifier
@@ -242,10 +246,10 @@ private fun NowRow(player: Player) {
 }
 
 @Composable
-private fun UpNextRow(item: MediaItem, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier, note: String? = null, handle: @Composable () -> Unit) {
+private fun UpNextRow(item: MediaItem, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier, note: String? = null, color: Color = ListRowColor, handle: @Composable () -> Unit) {
     val metadata = item.mediaMetadata
     val c = Modemade.tokens.colors
-    Surface(shape = shape, color = ListRowColor, modifier = modifier.fillMaxWidth()) {
+    Surface(shape = shape, color = color, modifier = modifier.fillMaxWidth()) {
         Row(
             Modifier.clickable(onClick = onClick).heightIn(min = 72.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -63,7 +63,7 @@ internal fun SpeedControls(
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             AppStyledText(stringResource(R.string.playback_speed), type.headline, Modifier.weight(1f).semantics { heading() }, ink)
-            AppButton(stringResource(R.string.reset), { haptics(UiHaptic.Press); set(1f) }, kind = ButtonKind.Text, enabled = shown != 1f)
+            AppButton(stringResource(R.string.reset), { set(1f) }, kind = ButtonKind.Text, enabled = shown != 1f)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Step(UiSymbol.Remove, stringResource(R.string.slower), shown > MIN_SPEED) { haptics(UiHaptic.Select); set(shown - .1f) }

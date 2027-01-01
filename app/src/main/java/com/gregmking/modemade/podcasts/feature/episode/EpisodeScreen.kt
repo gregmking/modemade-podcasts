@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.episode
 
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.rememberTaskOf
 import com.gregmking.modemade.podcasts.feature.episodes.playedAction
 import com.gregmking.modemade.podcasts.feature.episodes.downloadAction
@@ -191,6 +192,7 @@ fun EpisodeScreen(
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
     val uriHandler = LocalUriHandler.current
+    val taps = rememberTapHaptics()
     var menuOpen by remember { mutableStateOf(false) }
     var confirmRemoveDownload by remember { mutableStateOf(false) }
 
@@ -271,7 +273,7 @@ fun EpisodeScreen(
                                     nowPlaying.isUpNext(episodeId) -> MenuAction(R.string.remove_from_queue, AppIcons.RemoveFromQueue) { actions.removeFromUpNext(episodeId) }
                                     else -> MenuAction(R.string.add_to_queue, AppIcons.AddToQueue) { actions.addToUpNext(episodeId) }
                                 },
-                                playedAction(e.episode, actions, haptics).takeIf { PlatformWays.toolsInPage },
+                                playedAction(e.episode, actions, taps).takeIf { PlatformWays.toolsInPage },
                             ),
                             listOfNotNull(
                                 MenuAction(R.string.share, AppIcons.Share) { context.startActivity(shareIntent(e)) }.takeIf { PlatformWays.toolsInPage },
@@ -492,15 +494,15 @@ internal fun EpisodeHead(parts: EpisodeHeadParts) {
 @Composable
 private fun episodeDownload(episode: EpisodeEntity, onRemove: () -> Unit): EpisodeDownload? {
     val task = LocalDownloads.current.rememberTaskOf(episode.id)
-    val action = downloadAction(episode, task, LocalPlayerActions.current, rememberUiHaptics()) ?: return null
+    val action = downloadAction(episode, task, LocalPlayerActions.current, rememberTapHaptics()) ?: return null
     val bytes = if (episode.isDownloaded) episode.downloadBytes else episode.audioBytes
     return EpisodeDownload(
         stringResource(action.label), if (task != null) stringResource(task.status.label) else bytes?.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(LocalContext.current, it) },
-        progress = task?.takeIf { it.status == DownloadStatus.Running && it.progress > 0f }?.let { { it.progress } }, failed = task?.status == DownloadStatus.Failed,
+        progress = task?.takeIf { it.status == DownloadStatus.Running && it.progress > 0f }?.let { { it.progress } },
         onClick = if (task == null && episode.isDownloaded) onRemove else action.onClick,
     )
 }
 
 /** An episode's download, for a skin that has it in the page: what a tap does, and how it stands. */
 @Immutable
-internal class EpisodeDownload(val label: String, val detail: String?, val progress: (() -> Float)?, val failed: Boolean, val onClick: () -> Unit)
+internal class EpisodeDownload(val label: String, val detail: String?, val progress: (() -> Float)?, val onClick: () -> Unit)

@@ -2,6 +2,7 @@ package com.gregmking.modemade.podcasts.feature.show
 
 import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppLoadingPage
 import com.gregmking.modemade.podcasts.core.ui.PullToRefresh
@@ -207,6 +208,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
     val uriHandler = LocalUriHandler.current
     val messages = LocalUiMessages.current
     val haptics = rememberUiHaptics()
+    val taps = rememberTapHaptics()
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val s = show ?: return@rememberLauncherForActivityResult
         if (granted) {
@@ -265,13 +267,13 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 if (!searching && state != null && show != null) Box {
                     val notifyChange: (Boolean) -> Unit = { enable ->
                         if (!enable) {
-                            haptics(UiHaptic.Select)
+                            taps(UiHaptic.Select)
                             vm.setNotifyNew(false)
                             messages?.show(resources.getString(R.string.notifications_disabled, show.title))
                         } else {
                             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                             if (granted) {
-                                haptics(UiHaptic.Select)
+                                taps(UiHaptic.Select)
                                 vm.setNotifyNew(true)
                                 messages?.show(resources.getString(R.string.notifications_enabled, show.title))
                             } else {
@@ -287,14 +289,14 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                         groups = listOf(
                             listOfNotNull(
                                 MenuAction(R.string.show_search, AppIcons.Search) { searching = true }.takeIf { !PlatformWays.toolsInPage },
-                                MenuAction(R.string.sort_oldest, AppIcons.Check.takeIf { state.oldestFirst }) { haptics(UiHaptic.Select); vm.setOldestFirst(!state.oldestFirst) },
-                                MenuAction(R.string.hide_played, AppIcons.Check.takeIf { state.hidePlayed }) { haptics(UiHaptic.Select); vm.setHidePlayed(!state.hidePlayed) },
+                                MenuAction(R.string.sort_oldest, AppIcons.Check.takeIf { state.oldestFirst }, toggles = true) { taps(UiHaptic.Select); vm.setOldestFirst(!state.oldestFirst) },
+                                MenuAction(R.string.hide_played, AppIcons.Check.takeIf { state.hidePlayed }, toggles = true) { taps(UiHaptic.Select); vm.setHidePlayed(!state.hidePlayed) },
                             ),
                             if (!show.followed) emptyList() else listOf(
                                 MenuAction(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off,
                                     if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications) { notifyChange(!show.notifyNew) },
                                 MenuAction(if (autoOn) R.string.show_auto_download_off else R.string.show_auto_download_on,
-                                    if (autoOn) AppIcons.DownloadDone else AppIcons.Download) { haptics(UiHaptic.Select); vm.setAutoDownload(!autoOn) },
+                                    if (autoOn) AppIcons.DownloadDone else AppIcons.Download) { taps(UiHaptic.Select); vm.setAutoDownload(!autoOn) },
                             ),
                             listOf(
                                 MenuAction(R.string.mark_show, AppIcons.CheckCircle) { mark = Long.MAX_VALUE },
@@ -331,8 +333,8 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 ) {
                     item(key = "header", contentType = "header") {
                         PlatformShowHead(showHead(show, current, titleInBar,
-                            onFollow = { if (show.followed) { haptics(UiHaptic.Select); playerActions.unfollow(showId) } else { haptics(UiHaptic.Like); vm.follow() } },
-                            onAbout = { aboutOpen = true }, onOrder = { haptics(UiHaptic.Select); vm.setOldestFirst(!current.oldestFirst) }) { titleBottom = it })
+                            onFollow = { if (show.followed) { taps(UiHaptic.Select); playerActions.unfollow(showId) } else { taps(UiHaptic.Like); vm.follow() } },
+                            onAbout = { aboutOpen = true }, onOrder = { taps(UiHaptic.Select); vm.setOldestFirst(!current.oldestFirst) }) { titleBottom = it })
                     }
                     if (refreshFailed) item(key = "failed") {
                         Text(
@@ -401,7 +403,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
 private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFollow: () -> Unit, onAbout: () -> Unit, onOrder: () -> Unit, onTitleBottom: (Float) -> Unit): ShowHeadParts {
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     val author = authorIfNotTitle(show.author, show.title)
     val cadence = state.day?.let { stringArrayResource(R.array.new_on_days)[it.ordinal] } ?: state.cadence?.let { stringResource(it.phrase) }
     val playing = state.latest?.let { nowPlaying.isCurrent(it.id) && nowPlaying.playing } == true

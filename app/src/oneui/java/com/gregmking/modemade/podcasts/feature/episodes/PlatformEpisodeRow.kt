@@ -32,6 +32,7 @@ import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.design.api.groupLine
+import com.gregmking.modemade.design.oneui.oneUiAccentInk
 import com.gregmking.modemade.podcasts.R
 import com.gregmking.modemade.podcasts.core.ui.Artwork
 import com.gregmking.modemade.podcasts.core.ui.Freshness
@@ -55,7 +56,7 @@ internal fun PlatformEpisodeRow(parts: EpisodeRowParts, shape: Shape, modifier: 
         .padding(start = if (card) 20.dp else 12.dp, top = 11.dp, bottom = 11.dp), Arrangement.spacedBy(if (card) 14.dp else 16.dp), if (card) Alignment.CenterVertically else Alignment.Top) {
         if (parts.show != null) Artwork(parts.pictureUrl, if (card) 50.dp else 56.dp, title = parts.coverTitle)
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-            AppStyledText(parts.title, type.rowTitle, color = if (parts.current) c.accent else ink, maxLines = if (card) 1 else 2)
+            AppStyledText(parts.title, type.rowTitle, color = if (parts.current) oneUiAccentInk else ink, maxLines = if (card) 1 else 2)
             if (!first.isNullOrEmpty()) AppStyledText(first, type.supporting, color = c.secondaryText, maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (parts.heard > 0f && !card) AppProgressLine({ parts.heard }, Modifier.width(54.dp).clearAndSetSemantics {})

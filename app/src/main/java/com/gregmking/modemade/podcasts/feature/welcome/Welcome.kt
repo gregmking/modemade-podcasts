@@ -2,6 +2,7 @@ package com.gregmking.modemade.podcasts.feature.welcome
 
 import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.TextButton
 import com.gregmking.modemade.design.api.decisions
 import com.gregmking.modemade.design.api.AppStyledText
@@ -85,7 +86,7 @@ fun WelcomeScreen(
     messages: UiMessages = remember { UiMessages() },
     progress: TransferProgress? = null,
 ) {
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     Surface(color = Modemade.tokens.colors.page, modifier = Modifier.fillMaxSize()) {
         // Scrolls when the screen is short (landscape, large text), so the buttons are always reachable.
         // At least screen height, so on a normal screen the art still takes up all the spare room.
