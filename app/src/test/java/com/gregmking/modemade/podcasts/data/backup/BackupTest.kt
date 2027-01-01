@@ -20,9 +20,13 @@ import com.gregmking.modemade.podcasts.feature.settings.message
 import com.gregmking.modemade.podcasts.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.MediaType.Companion.toMediaType
@@ -283,10 +287,16 @@ class BackupTest {
         assertEquals(20_000L, db.stats().allNow().sumOf { it.msPlayed })
     }
 
-    private fun snapshot() = LibrarySnapshot(ApplicationProvider.getApplicationContext(), scope, backup, settings, db)
+    /** What the app goes on doing on one phone. */
+    private var phone = Job(scope.coroutineContext.job)
+
+    private fun snapshot() = LibrarySnapshot(ApplicationProvider.getApplicationContext(), scope + phone, backup, settings, db)
 
     /** Android has put back the app's files on a new phone: all of them but those it never backs up. */
-    private fun newPhone() {
+    private suspend fun newPhone() {
+        // The old one doesn't touch the new one's files.
+        phone.cancelAndJoin()
+        phone = Job(scope.coroutineContext.job)
         db.clearAllTables()
         ApplicationProvider.getApplicationContext<Context>().noBackupFilesDir.listFiles()!!.forEach { it.deleteRecursively() }
         filesAreBack()
