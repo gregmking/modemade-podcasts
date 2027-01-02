@@ -1,6 +1,7 @@
 package com.gregmking.modemade.podcasts.core.design
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -37,4 +38,5 @@ internal val EpisodeNotesInset = 12.dp
 internal fun listeningIcon(@Suppress("UNUSED_PARAMETER") recapReady: Boolean): Int = AppIcons.Insights
 
 internal val PlatformWays = PodcastWays(newByDay = true, toolsInPage = true, skipsInMini = true, settingSigns = false, accentSpeakers = false, controlsAnswer = true, between = ", ",
+    sidePlayer = SidePlayer(width = 384.dp, margin = 16.dp, shape = RoundedCornerShape(34.dp)),
     choiceRow = { title, options, selected, onSelect, position -> ChoiceRow(title, options, selected, onSelect, position) })

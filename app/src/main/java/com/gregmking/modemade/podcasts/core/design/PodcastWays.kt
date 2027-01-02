@@ -21,6 +21,8 @@ internal class PodcastWays(
     val controlsAnswer: Boolean = false,
     /** Between two short facts in one line. */
     val between: String = " · ",
+    /** Now Playing stands beside the app where the window is wide enough. Without this, it always rises over the app. */
+    val sidePlayer: SidePlayer? = null,
     /** A setting with a few choices. Without this, they are buttons under its name. */
     val choiceRow: (@Composable (title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit, position: GroupPosition) -> Unit)? = null,
 )

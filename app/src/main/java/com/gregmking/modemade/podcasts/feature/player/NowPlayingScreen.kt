@@ -88,11 +88,12 @@ import kotlinx.coroutines.launch
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun NowPlayingScreen(
+internal fun NowPlayingScreen(
     player: Player,
     vm: PlayerViewModel,
     transcriptVm: TranscriptViewModel,
-    onClose: () -> Unit,
+    /** Null where the player has a place of its own beside the app, and stays there. */
+    onClose: (() -> Unit)?,
     onOpenEpisode: (Long) -> Unit,
     onOpenShow: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -100,7 +101,11 @@ fun NowPlayingScreen(
     covers: Boolean = false,
     /** A finger is on the seek bar: the page must not move until it lifts. */
     onScrubbing: (Boolean) -> Unit = {},
+    pages: PlayerPages = rememberPlayerPages(),
+    /** Back leaves what is open in the player. Beside the app, its pages may come first. */
+    takesBack: Boolean = true,
 ) {
+    val beside = onClose == null
     val item = rememberCurrentMediaItemState(player)
     val metadata = item.mediaMetadata
     val episodeId = item.mediaItem?.episodeId
@@ -136,18 +141,18 @@ fun NowPlayingScreen(
     val progress = rememberProgressStateWithTickInterval(player, tickIntervalMs = 500)
     val playPause = rememberPlayPauseButtonState(player)
     val failed = rememberPlayerError(player)
-    var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    var sheet by pages::panel
     val hasVideo = metadata.hasVideo || episode?.episode?.hasVideo == true
     val isVideo = hasVideo && videoMode
-    var fullscreenVideo by rememberSaveable { mutableStateOf(false) }
+    var fullscreenVideo by pages::fullscreen
     LaunchedEffect(isVideo, episodeId) { if (!isVideo) fullscreenVideo = false }
     // The transcript takes the cover's place. Fetched only once it's opened.
-    var view by rememberSaveable { mutableStateOf(PlayerView.Cover) }
+    var view by pages::view
     val showTranscript = view == PlayerView.Transcript
     val listOpen = view == PlayerView.UpNext || view == PlayerView.Chapters
     // The next episode may have none to show.
     LaunchedEffect(loadedChapters) { if (loadedChapters != null && chapters.isEmpty() && view == PlayerView.Chapters) view = PlayerView.Cover }
-    var transcriptSearchOpen by rememberSaveable { mutableStateOf(false) }
+    var transcriptSearchOpen by pages::searching
     LaunchedEffect(showTranscript, episodeId) {
         if (!showTranscript) transcriptSearchOpen = false
         if (showTranscript && episodeId != null) transcriptVm.show(episodeId)
@@ -205,7 +210,7 @@ fun NowPlayingScreen(
     val transcriptBackProgress = remember { Animatable(0f) }
     val backScope = rememberCoroutineScope()
     val backSpec = Motion.color<Float>()
-    PredictiveBackHandler(enabled = showTranscript) { events ->
+    PredictiveBackHandler(enabled = takesBack && showTranscript) { events ->
         try {
             events.collect { transcriptBackProgress.snapTo(PredictiveBack.transform(it.progress)) }
             view = PlayerView.Cover
@@ -216,8 +221,8 @@ fun NowPlayingScreen(
         }
     }
     // Close transcript search before dismissing the transcript itself.
-    BackHandler(enabled = showTranscript && transcriptSearchOpen) { transcriptSearchOpen = false }
-    BackHandler(enabled = view != PlayerView.Cover && !showTranscript) { view = PlayerView.Cover }
+    BackHandler(enabled = takesBack && showTranscript && transcriptSearchOpen) { transcriptSearchOpen = false }
+    BackHandler(enabled = takesBack && view != PlayerView.Cover && !showTranscript) { view = PlayerView.Cover }
 
     val chapterArt by remember(allChapters) {
         derivedStateOf { allChapters.lastOrNull { it.startMs <= progress.currentPositionMs }?.imageUrl }
@@ -244,7 +249,7 @@ fun NowPlayingScreen(
     val next = rememberNextButtonState(player)
     // A list in the player takes the cover's place, as the transcript does. Elsewhere it is a panel over it.
     val inPlayer = Modemade.decisions.listsInPlayer
-    fun openList(list: PlayerView, panel: Sheet) { if (!inPlayer) sheet = panel else view = if (view == list) PlayerView.Cover else list }
+    fun openList(list: PlayerView, panel: PlayerPanel) { if (!inPlayer) sheet = panel else view = if (view == list) PlayerView.Cover else list }
     val chapterList: @Composable ColumnScope.() -> Unit = {
         ChapterList(chapters, progress.currentPositionMs, progress.durationMs.takeIf { it > 0 } ?: metadata.durationMs ?: 0L, player.playWhenReady,
             { player.playFrom(it.startMs) }, artUrl)
@@ -263,17 +268,17 @@ fun NowPlayingScreen(
         levels = rememberSoundLevels(recorded, { progress.currentPositionMs }, duration, active),
         seekKey = seekTarget, canSeek = seekTarget.enabled, onSeek = { seekSession.commit(seekTarget, it) },
         previewed = preview, onPreview = { preview.value = it }, onScrubbing = onScrubbing, elapsedText = elapsed, remainingText = remaining,
-        failed = failed, speed = speed, onSpeed = { sheet = Sheet.Speed }, sleep = sleep, onSleep = vm::setSleepTimer, output = output,
+        failed = failed, speed = speed, onSpeed = { sheet = PlayerPanel.Speed }, sleep = sleep, onSleep = vm::setSleepTimer, output = output,
         hasVideo = hasVideo, watching = isVideo, onWatch = { video ->
             val network = preloadContext.getSystemService(android.net.ConnectivityManager::class.java)
             if (video && network?.isActiveNetworkMetered == true) warn = true else vm.setVideoMode(video)
         }, onFullscreen = { fullscreenVideo = true }, fullscreen = fullscreenVideo,
         view = view, setView = { view = it }, canSearch = transcript is TranscriptState.Ready, searching = transcriptSearchOpen,
         onSearch = { haptics(UiHaptic.Select); transcriptSearchOpen = it }, onClose = onClose,
-        onQueue = { openList(PlayerView.UpNext, Sheet.UpNext) }, onChapters = { openList(PlayerView.Chapters, Sheet.Chapters) },
+        onQueue = { openList(PlayerView.UpNext, PlayerPanel.UpNext) }, onChapters = { openList(PlayerView.Chapters, PlayerPanel.Chapters) },
         more = { expanded, dismiss ->
             if (ready != null) MoreMenu(ready, expanded, dismiss, { player.currentPosition }, onOpenEpisode, onOpenShow, player.hasNextMediaItem(),
-                { player.seekToNextMediaItem() }, chapters.isNotEmpty(), { openList(PlayerView.Chapters, Sheet.Chapters) })
+                { player.seekToNextMediaItem() }, chapters.isNotEmpty(), { openList(PlayerView.Chapters, PlayerPanel.Chapters) })
         }, canOpenMore = ready != null,
         transcript = { stage ->
             val away = transcriptBackProgress.value
@@ -305,7 +310,7 @@ fun NowPlayingScreen(
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     val wide = maxWidth >= 600.dp && maxWidth > maxHeight
                     val large = LocalDensity.current.fontScale >= 1.3f
-                    val roomy = !wide && !large && maxWidth in 340.dp..600.dp && maxHeight >= 700.dp
+                    val roomy = !wide && !large && maxWidth in 340.dp..600.dp && maxHeight >= if (beside) 600.dp else 700.dp
                     if (roomy) PlatformPodcastPlayer(parts)
                     else {
                         if (wide) PodcastWidePlayer(parts) else PodcastScrollingPlayer(parts)
@@ -318,8 +323,8 @@ fun NowPlayingScreen(
                     }
                 }
             }
-            // Messages from here (Undo) show over this page; the app's own host is underneath it.
-            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
+            // Messages from here (Undo) show over this page; the app's own host is underneath it. Beside it, that one is in sight.
+            if (!beside) Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
                 AppMessageBar(stringResource(R.string.close), Modifier.padding(vertical = 12.dp).widthIn(max = 560.dp))
             }
             if (fullscreenVideo && isVideo) {
@@ -338,7 +343,7 @@ fun NowPlayingScreen(
             }
         }
         when (sheet) {
-            Sheet.Speed -> SpeedSheet(
+            PlayerPanel.Speed -> SpeedSheet(
                 speed = speed,
                 trimSilence = trimSilence,
                 enhanceDialogue = enhanceDialogue,
@@ -347,7 +352,7 @@ fun NowPlayingScreen(
                 onEnhanceDialogue = vm::setEnhanceDialogue,
                 onDismiss = { sheet = null },
             )
-            Sheet.Chapters -> ChaptersSheet(
+            PlayerPanel.Chapters -> ChaptersSheet(
                 chapters = chapters,
                 positionMs = progress.currentPositionMs,
                 durationMs = progress.durationMs.takeIf { it > 0 } ?: metadata.durationMs ?: 0L,
@@ -356,13 +361,11 @@ fun NowPlayingScreen(
                 onDismiss = { sheet = null },
                 fallbackArtUrl = artUrl,
             )
-            Sheet.UpNext -> UpNextSheet(player, onDismiss = { sheet = null })
+            PlayerPanel.UpNext -> UpNextSheet(player, onDismiss = { sheet = null })
             null -> {}
         }
     }
 }
-
-private enum class Sheet { Speed, Chapters, UpNext }
 
 /** Everything that isn't worth a button of its own. */
 @Composable
