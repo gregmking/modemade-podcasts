@@ -32,4 +32,5 @@ jobs:
             --notice app/src/main/res/raw/license_mit_materialkolor.txt
             --notice app/src/main/res/raw/license_modemade_mit.txt
             --notice app/src/main/res/raw/license_silero_vad_mit.txt
+            --notice oneui:app/src/oneui/res/raw/license_lucide_isc_mit.txt
             --same app/src/main/assets/silero_vad.onnx=assets/silero_vad.onnx

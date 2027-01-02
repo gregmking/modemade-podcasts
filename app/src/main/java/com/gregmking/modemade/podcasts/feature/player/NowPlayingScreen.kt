@@ -1,5 +1,10 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import com.gregmking.modemade.design.api.decisions
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
+import com.gregmking.modemade.podcasts.core.ui.PlatformSheet
+import androidx.media3.ui.compose.state.rememberNextButtonState
+import androidx.compose.foundation.layout.ColumnScope
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.core.motion.PredictiveBack
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -102,7 +107,8 @@ fun NowPlayingScreen(
     val artUrl = metadata.artworkUri?.toString()
     val look = rememberCoverLook(artUrl)
     val episode by remember(episodeId) { vm.episode(episodeId) }.collectAsStateWithLifecycle(null)
-    val allChapters by remember(episodeId) { vm.chapters(episodeId) }.collectAsStateWithLifecycle(emptyList())
+    val loadedChapters by remember(episodeId) { vm.chapters(episodeId) }.collectAsStateWithLifecycle(null)
+    val allChapters = loadedChapters.orEmpty()
     val chapters = remember(allChapters) { allChapters.filter { it.toc } }
     // MediaMetadata equality ignores extras. An audio/video swap can keep the same
     // episode ID, title and artwork, so observe the actual item on player events.
@@ -138,6 +144,9 @@ fun NowPlayingScreen(
     // The transcript takes the cover's place. Fetched only once it's opened.
     var view by rememberSaveable { mutableStateOf(PlayerView.Cover) }
     val showTranscript = view == PlayerView.Transcript
+    val listOpen = view == PlayerView.UpNext || view == PlayerView.Chapters
+    // The next episode may have none to show.
+    LaunchedEffect(loadedChapters) { if (loadedChapters != null && chapters.isEmpty() && view == PlayerView.Chapters) view = PlayerView.Cover }
     var transcriptSearchOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showTranscript, episodeId) {
         if (!showTranscript) transcriptSearchOpen = false
@@ -156,7 +165,7 @@ fun NowPlayingScreen(
         }
     }
     val activity = androidx.activity.compose.LocalActivity.current as? com.gregmking.modemade.podcasts.MainActivity
-    val watching = isVideo && !showTranscript && covers && sheet == null
+    val watching = isVideo && !showTranscript && !listOpen && covers && sheet == null
     val ratio = if (videoSize.height > 0) videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height else 16f / 9
     LaunchedEffect(activity, watching, active, playPause.showPlay, ratio) {
         activity?.updatePip(watching && active, !playPause.showPlay, ratio)
@@ -208,7 +217,7 @@ fun NowPlayingScreen(
     }
     // Close transcript search before dismissing the transcript itself.
     BackHandler(enabled = showTranscript && transcriptSearchOpen) { transcriptSearchOpen = false }
-    BackHandler(enabled = view == PlayerView.Sleep) { view = PlayerView.Cover }
+    BackHandler(enabled = view != PlayerView.Cover && !showTranscript) { view = PlayerView.Cover }
 
     val chapterArt by remember(allChapters) {
         derivedStateOf { allChapters.lastOrNull { it.startMs <= progress.currentPositionMs }?.imageUrl }
@@ -232,6 +241,14 @@ fun NowPlayingScreen(
     val chapterNow = remember(seekTarget, duration, chapters) { derivedStateOf { val at = shown(); chapters.indexOfLast { it.startMs <= at }.coerceAtLeast(0) } }
     val back = rememberSeekBackButtonState(player)
     val forward = rememberSeekForwardButtonState(player)
+    val next = rememberNextButtonState(player)
+    // A list in the player takes the cover's place, as the transcript does. Elsewhere it is a panel over it.
+    val inPlayer = Modemade.decisions.listsInPlayer
+    fun openList(list: PlayerView, panel: Sheet) { if (!inPlayer) sheet = panel else view = if (view == list) PlayerView.Cover else list }
+    val chapterList: @Composable ColumnScope.() -> Unit = {
+        ChapterList(chapters, progress.currentPositionMs, progress.durationMs.takeIf { it > 0 } ?: metadata.durationMs ?: 0L, player.playWhenReady,
+            { player.playFrom(it.startMs) }, artUrl)
+    }
     val sleep = rememberSleepState(timer, chapters, { player.currentPosition }, duration, speed)
     val recorded = remember(episodeId) { episodeId?.let(vm::levels) }
     val output = rememberPodcastOutput(player)
@@ -253,10 +270,10 @@ fun NowPlayingScreen(
         }, onFullscreen = { fullscreenVideo = true }, fullscreen = fullscreenVideo,
         view = view, setView = { view = it }, canSearch = transcript is TranscriptState.Ready, searching = transcriptSearchOpen,
         onSearch = { haptics(UiHaptic.Select); transcriptSearchOpen = it }, onClose = onClose,
-        onQueue = { sheet = Sheet.UpNext }, onChapters = { sheet = Sheet.Chapters },
+        onQueue = { openList(PlayerView.UpNext, Sheet.UpNext) }, onChapters = { openList(PlayerView.Chapters, Sheet.Chapters) },
         more = { expanded, dismiss ->
             if (ready != null) MoreMenu(ready, expanded, dismiss, { player.currentPosition }, onOpenEpisode, onOpenShow, player.hasNextMediaItem(),
-                { player.seekToNextMediaItem() }, chapters.isNotEmpty(), { sheet = Sheet.Chapters })
+                { player.seekToNextMediaItem() }, chapters.isNotEmpty(), { openList(PlayerView.Chapters, Sheet.Chapters) })
         }, canOpenMore = ready != null,
         transcript = { stage ->
             val away = transcriptBackProgress.value
@@ -278,6 +295,8 @@ fun NowPlayingScreen(
                 onCloseSearch = { transcriptSearchOpen = false },
             )
         },
+        hasNext = next.isEnabled, onNext = next::onClick,
+        queue = { UpNextList(player) }, chapterList = chapterList,
     )
 
     CoverTheme(activeLook?.seed, dark = appDark) {
@@ -290,7 +309,12 @@ fun NowPlayingScreen(
                     if (roomy) PlatformPodcastPlayer(parts)
                     else {
                         if (wide) PodcastWidePlayer(parts) else PodcastScrollingPlayer(parts)
-                        if (view == PlayerView.Sleep) PlatformSleepPanel(parts) { view = PlayerView.Cover }
+                        when (view) {
+                            PlayerView.Sleep -> PlatformSleepPanel(parts) { view = PlayerView.Cover }
+                            PlayerView.UpNext -> UpNextSheet(player) { view = PlayerView.Cover }
+                            PlayerView.Chapters -> PlatformSheet({ view = PlayerView.Cover }, chapterList)
+                            PlayerView.Cover, PlayerView.Transcript -> {}
+                        }
                     }
                 }
             }
@@ -346,7 +370,7 @@ private fun MoreMenu(episode: EpisodeWithShow, open: Boolean, onDismiss: () -> U
     hasNext: Boolean, onNext: () -> Unit, hasChapters: Boolean, onChapters: () -> Unit) {
     val context = LocalContext.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     val ep = episode.episode
     val task = LocalDownloads.current.taskOf(ep.id)
     GroupedMenu(

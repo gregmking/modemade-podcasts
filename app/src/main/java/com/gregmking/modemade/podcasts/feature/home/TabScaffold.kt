@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.design.api.AppPageScroll
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.Icon
 import com.gregmking.modemade.podcasts.core.ui.PullToRefresh
 import androidx.annotation.DrawableRes
@@ -43,7 +45,9 @@ class HeaderAction(@param:DrawableRes val icon: Int, val label: String, val line
     val onClick: () -> Unit)
 
 /** How a tab's list is ordered or narrowed. [line] says how it is now; [groups] are the ways it could be. */
-class TabMenu(val label: String, val line: String, val groups: List<List<MenuAction>>)
+class TabMenu(val label: String, val line: String, val groups: List<List<MenuAction>>,
+    /** It orders the list, rather than leaving some of it out. */
+    val sorts: Boolean = false)
 
 /** What the top of a tab has to say. The skin chooses how, and in what order with what the tab leads with. */
 class TabHead(
@@ -83,15 +87,17 @@ internal fun TabScaffold(
         Modifier.fillMaxSize().padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
         header = {
             AppSearchField(LocalAppSearch.current, stringResource(R.string.search_hint)) {
-                IconButton(onSettings) { Icon(painterResource(AppIcons.Settings), contentDescription = stringResource(R.string.settings)) }
+                PlatformTabActions(head, onSettings)
             }
         },
     ) {
         val top = LocalPageTop.current
         // A list too short for the place it was left at would move it to the top for good.
         val whileLoading = remember { LazyListState() }
+        val shown = if (loading) whileLoading else listState
+        AppPageScroll(shown)
         val list: @Composable () -> Unit = { LazyColumn(
-            state = if (loading) whileLoading else listState,
+            state = shown,
             contentPadding = PaddingValues(start = PageSide, end = PageSide, top = top, bottom = contentPadding.calculateBottomPadding() + 24.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -108,10 +114,15 @@ internal fun TabScaffold(
     }
 }
 
+/** The settings, a tap away from every tab. */
+@Composable
+internal fun SettingsButton(onSettings: () -> Unit) =
+    IconButton(onSettings) { Icon(painterResource(AppIcons.Settings), contentDescription = stringResource(R.string.settings)) }
+
 /** A page with nothing in it yet: a short explanation, and the way to fill it. */
 @Composable
 fun EmptyState(title: String, message: String, action: HeaderAction? = null, scene: EmptyScene = EmptyScene.Queue) {
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     AppEmptyPage(title, message, action?.let { LabeledAction(it.label, { haptics(UiHaptic.Press); it.onClick() }, it.enabled) },
         scene, Modifier.padding(top = 24.dp))
 }

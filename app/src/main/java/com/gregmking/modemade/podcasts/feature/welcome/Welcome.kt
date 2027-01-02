@@ -1,5 +1,12 @@
 package com.gregmking.modemade.podcasts.feature.welcome
 
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
+import com.gregmking.modemade.podcasts.core.ui.TextButton
+import com.gregmking.modemade.design.api.decisions
+import com.gregmking.modemade.design.api.AppStyledText
+import androidx.compose.foundation.layout.RowScope
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.core.design.SkinText
 import com.gregmking.modemade.podcasts.core.ui.Icon
@@ -79,7 +86,7 @@ fun WelcomeScreen(
     messages: UiMessages = remember { UiMessages() },
     progress: TransferProgress? = null,
 ) {
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     Surface(color = Modemade.tokens.colors.page, modifier = Modifier.fillMaxSize()) {
         // Scrolls when the screen is short (landscape, large text), so the buttons are always reachable.
         // At least screen height, so on a normal screen the art still takes up all the spare room.
@@ -98,29 +105,34 @@ fun WelcomeScreen(
                 if (screen >= MIN_HEIGHT_FOR_ART) {
                     PlatformWelcomeArt(Modifier.fillMaxWidth().weight(1f))
                 } else Spacer(Modifier.height(24.dp))
-                AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
+                val centered = Modemade.decisions.centeredIntro
+                if (centered) AppStyledText(stringResource(R.string.welcome_title), Modemade.tokens.typography.hero, Modifier.fillMaxWidth().semantics { heading() }, align = TextAlign.Center)
+                else AppText(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, role = TextRole.Display)
                 Text(
                     stringResource(R.string.welcome_message),
                     style = Modemade.tokens.typography.body.copy(fontSize = 17.sp, lineHeight = 26.sp),
                     color = Modemade.tokens.colors.secondaryText,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 36.dp),
+                    textAlign = if (centered) TextAlign.Center else null,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 36.dp).then(if (centered) Modifier.fillMaxWidth() else Modifier),
                 )
-                Button(
+                if (centered) AppButton(stringResource(R.string.find_a_show), { haptics(UiHaptic.Press); onFindShow() }, Modifier.fillMaxWidth().heightIn(min = 56.dp))
+                else Button(
                     onClick = { haptics(UiHaptic.Press); onFindShow() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
                     Text(stringResource(R.string.find_a_show), style = SkinText.button)
                 }
-                FilledTonalButton(
-                    onClick = { haptics(UiHaptic.Press); onImport() },
-                    enabled = !importing,
-                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
-                ) {
+                val import: @Composable RowScope.() -> Unit = {
                     if (importing) AppBusyMark(progress = progress?.let { { it.fraction } }, size = 22.dp, color = currentInk())
                     else Icon(painterResource(AppIcons.UploadFile), contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(if (importing) importingLabel(progress) else stringResource(R.string.welcome_import), style = SkinText.button)
                 }
+                val start = { haptics(UiHaptic.Press); onImport() }
+                val place = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp)
+                if (centered && importing) TextButton(start, place, enabled = false, content = import)
+                else if (centered) AppButton(stringResource(R.string.welcome_import), start, place, kind = ButtonKind.Text)
+                else FilledTonalButton(start, place, enabled = !importing, content = import)
                 Text(
                     stringResource(R.string.welcome_import_summary),
                     style = Modemade.tokens.typography.caption,

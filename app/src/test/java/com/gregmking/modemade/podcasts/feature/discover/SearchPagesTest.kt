@@ -25,6 +25,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.LayoutDirection
 import com.gregmking.modemade.design.api.AppSearchField
@@ -178,14 +179,17 @@ class SearchPagesTest {
         rule.runOnIdle { assertEquals(listOf("category Arts"), done) }
     }
 
+    private val oneUi = BuildConfig.FLAVOR == "oneui"
+    /** The way to every category: One UI has it after the chips at the top. */
+    private val allCategories = if (oneUi) hasText("Categories") else hasText("All 19 categories")
     private val nothing = SearchState.Results("harbr lites", null, emptyList(), emptyList(), null, null)
 
     @Test @Config(qualifiers = "w390dp-h1692dp-xhdpi") fun discoverLeadsWhereItSays() {
         searchPage(null)
-        rule.onNodeWithContentDescription("See all of Top shows").performClick()
+        rule.onNodeWithContentDescription(if (oneUi) "See all of Top shows in the United States" else "See all of Top shows").performClick()
         rule.onNodeWithContentDescription("See all of New and rising").performClick()
-        rule.onNodeWithText("All 19 categories").performClick()
-        rule.onNodeWithText("Science").performClick()
+        rule.onNode(allCategories).performScrollTo().performClick()
+        rule.onNodeWithText("Science").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Follow Night Ferry").assertIsOff().performClick()
         rule.onNodeWithText("Tidal Atlas").performClick()
         rule.runOnIdle { assertEquals(listOf("top", "rising", "categories", "category Science", "follow ${url("Night Ferry")}", "open ${url("Tidal Atlas")}"), done) }
@@ -193,11 +197,11 @@ class SearchPagesTest {
 
     @Test fun onePartFailingLeavesTheRest() {
         searchPage(null, parts = DiscoverParts("US", Section.Failed, Section.Ready(null), counts, Section.Ready(emptyList())))
-        rule.onNodeWithText("Top shows").assertIsDisplayed()
+        rule.onNodeWithText("Top shows", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Try again").performClick()
         rule.runOnIdle { assertEquals(listOf("retry"), done) }
-        scrollTo(hasText("All 19 categories"))
-        rule.onNodeWithText("All 19 categories").assertIsDisplayed()
+        scrollTo(allCategories)
+        rule.onNode(allCategories).assertIsDisplayed()
         rule.onNodeWithText("New and rising").assertDoesNotExist()
     }
 
@@ -230,10 +234,10 @@ class SearchPagesTest {
     }
 
     @Test fun aDateWithNothingBeforeItStartsWithACapital() {
-        val nothing = BuildConfig.FLAVOR == "nothing"
+        val short = BuildConfig.FLAVOR != "material"
         content { CategoryPage(PodcastCategory.Science, null, {}, Section.Ready(listOf(show("Marketplace", "Marketplace", 1), show("Old Tides", "Old Tides", 1_500))), "US", shows, PaddingValues(), pageLinks) {} }
-        rule.onNodeWithText(if (nothing) "Yesterday" else "New yesterday").assertIsDisplayed()
-        rule.onNodeWithText(if (nothing) "Last in " else "Last episode in ", substring = true).assertIsDisplayed()
+        rule.onNodeWithText(if (short) "Yesterday" else "New yesterday").assertIsDisplayed()
+        rule.onNodeWithText(if (short) "Last in " else "Last episode in ", substring = true).assertIsDisplayed()
     }
 
     @Test fun aShowBeingReadWaits() {

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.podcasts.data.downloads.DownloadStatus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -90,7 +91,7 @@ class NewViewModel @Inject constructor(
     private val filter = MutableStateFlow(NewFilter.Unplayed)
 
     // Marking an episode as played puts it first in History, so the one you left off in can be further down.
-    private val unfinished = settings.historyClearedAt.flatMapLatest { repository.history(it) }
+    private val unfinished = if (PlatformWays.newByDay) flowOf(null) else settings.historyClearedAt.flatMapLatest { repository.history(it) }
         .map { all -> all.firstOrNull { !it.episode.played }?.takeIf { (it.episode.lastPlayedAt ?: 0L) > System.currentTimeMillis() - RECENT_MS } }
         .distinctUntilChanged()
         .flatMapLatest { item -> if (item == null) flowOf(null) else repository.chapters(item.episode.id).map { Unfinished(item, it) } }

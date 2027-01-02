@@ -34,6 +34,14 @@ class SkipRowTest {
             PodcastsTheme { Column { SkipRow(seconds, forward = true, onChange = { seconds = it }, index = 0, count = 1) } }
         }
         rule.onNodeWithText("30 seconds").assertIsDisplayed()
+        if (BuildConfig.FLAVOR == "oneui") {
+            // The lengths are a menu that opens from the row.
+            rule.onNodeWithText("30 seconds").performClick()
+            rule.onNodeWithText("60 seconds").performClick()
+            rule.runOnIdle { assertEquals(60, seconds) }
+            rule.onNodeWithText("60 seconds").assertIsDisplayed()
+            return
+        }
         // One of several lengths: a radio choice in Nothing, a connected toggle on Pixel.
         val plain = BuildConfig.FLAVOR != "material"
         val option = rule.onNode((if (plain) isSelectable() else isToggleable()) and hasContentDescription("60 seconds"))

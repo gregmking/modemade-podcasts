@@ -90,7 +90,8 @@ import kotlinx.coroutines.flow.drop
 
 /** The page's name is large and scrolls away with the rest. */
 @Composable
-internal fun PlatformDiscoverPage(listState: LazyListState, content: LazyListScope.() -> Unit) = LazyColumn(
+@Suppress("UNUSED_PARAMETER")
+internal fun PlatformDiscoverPage(categories: List<CategoryCount>, links: DiscoverLinks, listState: LazyListState, content: LazyListScope.() -> Unit) = LazyColumn(
     Modifier.fillMaxSize(), listState,
     contentPadding = PaddingValues(start = PageSide, end = PageSide, bottom = LocalDockPadding.current + 40.dp),
     verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -152,7 +153,7 @@ private fun SectionHeader(title: String, detail: String? = null, onAll: (() -> U
 /** The start of the chart as covers to leaf through: the one in front is large, and named below. */
 @Composable
 internal fun PlatformTopShows(list: List<SearchResult>, country: String, shows: FoundShows, onAll: () -> Unit) = Column {
-    SectionHeader(stringResource(R.string.top_shows), country, onAll)
+    SectionHeader(stringResource(R.string.top_shows), countryName(country), onAll)
     val shown = remember(list) { list.take(DiscoverViewModel.TopShown) }
     val pager = rememberPagerState { shown.size }
     val haptics = rememberUiHaptics()

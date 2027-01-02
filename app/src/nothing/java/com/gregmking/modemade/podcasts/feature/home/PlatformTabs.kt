@@ -111,3 +111,10 @@ internal fun PlatformTabEmpty(tab: String, title: String, message: String, actio
     PlatformTabHead(TabHead(tab), null)
     AppEmptyPage(title, message, action, EmptyScene.Shows, Modifier.bleed(PageSide))
 }
+
+@Suppress("UNUSED_PARAMETER")
+@Composable
+internal fun PlatformTabActions(head: TabHead, onSettings: () -> Unit) = SettingsButton(onSettings)
+
+@Composable
+internal fun PlatformYours(rows: List<Yours>) = YoursList(rows)

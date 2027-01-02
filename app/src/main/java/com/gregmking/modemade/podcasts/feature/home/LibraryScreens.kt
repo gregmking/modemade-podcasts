@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.core.design.SkinText
 import com.gregmking.modemade.podcasts.core.ui.Icon
@@ -169,7 +170,7 @@ fun DownloadsScreen(
 
     val kept = s?.takeIf { it.downloaded.isNotEmpty() }?.let { current ->
         val label = count(R.plurals.episode_count, current.downloaded.size)
-        if (current.totalBytes > 0) "$label · ${Formatter.formatShortFileSize(context, current.totalBytes)}" else label
+        if (current.totalBytes > 0) "$label${PlatformWays.between}${Formatter.formatShortFileSize(context, current.totalBytes)}" else label
     }
     PlatformPage(stringResource(R.string.downloads), kept, large = true, onBack = onBack,
         modifier = Modifier.padding(start = contentPadding.calculateStartPadding(layoutDirection), end = contentPadding.calculateEndPadding(layoutDirection)),
@@ -205,7 +206,8 @@ fun DownloadsScreen(
                 if (s.downloaded.isNotEmpty()) {
                     if (s.active.isNotEmpty()) sectionHeader("downloaded") { stringResource(R.string.downloaded) }
                     itemsIndexed(s.downloaded, key = { _, e -> e.episode.id }, contentType = { _, _ -> "episode" }) { i, e ->
-                        EpisodeRow(e, i, s.downloaded.size, stack, onClick = { onOpenEpisode(e.episode.id) }, modifier = Modifier.animateItem())
+                        EpisodeRow(e, i, s.downloaded.size, stack, onClick = { onOpenEpisode(e.episode.id) }, modifier = Modifier.animateItem(),
+                            size = e.episode.downloadBytes?.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) })
                     }
                 }
             }
@@ -215,7 +217,7 @@ fun DownloadsScreen(
     if (confirmClear) AppDialog(
         stringResource(R.string.clear_downloads_title), stringResource(R.string.clear_downloads_message),
         stringResource(R.string.remove_all_downloads), stringResource(R.string.cancel),
-        onConfirm = { confirmClear = false; vm.clearAll() }, onDismiss = { confirmClear = false },
+        onConfirm = { confirmClear = false; vm.clearAll() }, onDismiss = { confirmClear = false }, destructive = true,
     )
 }
 

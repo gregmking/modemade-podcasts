@@ -1,10 +1,10 @@
 # Architecture and initial decisions
 
-Status: full source baseline imported; both-skin builds, regression and real-device verification are tracked separately.
+Status: full source baseline imported; builds of every skin, regression and real-device verification are tracked separately.
 
 ## App identity and build matrix
 
-One shared Android app with product flavor dimension skin (material, nothing). Release IDs are both com.gregmking.modemade.podcasts. Debug IDs are com.gregmking.modemade.podcasts.material.debug and com.gregmking.modemade.podcasts.nothing.debug, enabling parallel visual inspection and testing with isolated data. Earnest's com.gregmking.earnest is a separate app. Release style switches eventually require the same signing certificate, compatible version code and the same storage schema; release variants cannot coexist. No signing or publication is part of this milestone.
+One shared Android app with product flavor dimension skin (material, nothing, oneui). Release IDs are all com.gregmking.modemade.podcasts. Debug IDs are com.gregmking.modemade.podcasts.material.debug, com.gregmking.modemade.podcasts.nothing.debug and com.gregmking.modemade.podcasts.oneui.debug, enabling parallel visual inspection and testing with isolated data. Earnest's com.gregmking.earnest is a separate app. Release style switches eventually require the same signing certificate, compatible version code and the same storage schema; release variants cannot coexist. No signing or publication is part of this milestone.
 
 The wrapper, SDK and Kotlin/Compose toolchain are aligned with the Earnest v1.4.4 baseline (JDK 21, JVM 17 bytecode, minSdk 33, compileSdk 37.2, targetSdk 37). Pin the minimum dependencies actually needed.
 
@@ -15,7 +15,7 @@ The wrapper, SDK and Kotlin/Compose toolchain are aligned with the Earnest v1.4.
 - App owns presentation state: a skin-independent view model/state/action model for each feature; keep skin selection at composition/navigation boundaries.
 - Modemade UI owns primitive design contracts, tokens and implementations, not podcast domain logic. Feature screens use shared semantic contracts. Deviate at selected screen layout boundaries when needed; keep behavior identical.
 - No runtime skin chooser in this phase. Build flavors select implementation at compile time without parallel copies of feature code.
-- Nothing OS-inspired implementation must use original UI work and appropriately licensed assets; do not ship OEM proprietary resources or imply endorsement.
+- The Nothing OS- and One UI-inspired implementations must use original UI work and appropriately licensed assets; do not ship OEM proprietary resources or imply endorsement.
 
 ## Shared library dependency
 
@@ -23,15 +23,15 @@ The app includes the public https://github.com/gregmking/modemade-ui Git reposit
 
 ## Renderer boundary
 
-Both product flavors still compile one app implementation of the original repository, ViewModels, workers, playback service and data model. The Material flavor preserves the original expressive design, motion and artwork coloration. The Nothing flavor uses the shared independently implemented Nothing skin for primary navigation/header, text, grouped rows, choice/transport, mini-player, seek controls, dialogs/panels and page composition. Its default palette is monochrome/red and does not follow the wallpaper; the Material flavor always does.
+Every product flavor still compiles one app implementation of the original repository, ViewModels, workers, playback service and data model. The Material flavor preserves the original expressive design, motion and artwork coloration. The Nothing flavor uses the shared independently implemented Nothing skin for primary navigation/header, text, grouped rows, choice/transport, mini-player, seek controls, dialogs/panels and page composition. Its default palette is monochrome/red and does not follow the wallpaper; the Material flavor always does.
 
-The Nothing flavor has no Material 3 in it, as in Modemade's other apps: `modemade.foundationOnlySkins` names it, and `checkSkinIsolation` checks what each flavor really resolves. Shared code takes its colors, text styles, corners and spacing from `Modemade.tokens`. The few text styles those don't name are in `SkinText`, and how things move is in `Motion`; each skin has its own of both. Text, icons, surfaces and ordinary controls (buttons, dialogs, chips, loading) come from `core/ui/SkinControls.kt` under Material's own names: import those rather than Material's, which shared code can't reach, so each skin draws its own. Icons keep their `ic_` names, which `app/src/nothing/res/values/icons.xml` points at the Nothing set, including in the widget and notifications.
+The Nothing and One UI flavors have no Material 3 in them, as in Modemade's other apps: `modemade.foundationOnlySkins` names them, and `checkSkinIsolation` checks what each flavor really resolves. Shared code takes its colors, text styles, corners and spacing from `Modemade.tokens`. The few text styles those don't name are in `SkinText`, and how things move is in `Motion`; each skin has its own of both. Text, icons, surfaces and ordinary controls (buttons, dialogs, chips, loading) come from `core/ui/SkinControls.kt` under Material's own names: import those rather than Material's, which shared code can't reach, so each skin draws its own. Icons keep their `ic_` names, which `app/src/nothing/res/values/icons.xml` points at the Nothing set (One UI has such a file too), including in the widget and notifications.
 
 ### Where a skin's parts live
 
 Shared code never asks which skin it is in. What differs is a function or constant with the same name in more than one source folder, and the build picks one:
 
-- `app/src/material` and `app/src/nothing` hold what only that skin has: its players, rows, Recap, `SelectedSkin`, notices, icons and launch mark.
+- `app/src/material`, `app/src/nothing` and `app/src/oneui` hold what only that skin has: its players, rows, Recap, `SelectedSkin`, notices, icons and launch mark.
 - `app/src/plain` holds the parts built from Modemade's shared controls alone, such as `SkinControls`, `PlatformSheet` and `SettingRow`. Every skin that isn't Material uses it. Material has its own version of each, with its native components.
 
 A new skin gets a flavor and `src/plain`, and starts with `Platform` functions that may call the shared defaults. It changes only the ones it has a view on.
@@ -43,7 +43,7 @@ Every page runs from the top edge to the bottom one inside one `AppScaffold`. Th
 | Page | What the skin draws |
 | --- | --- |
 | Tabs (`TabScaffold`) | `PlatformTabHead`: the name, the count, the sort or filter menu and the tab's one action, and where the lead goes among them |
-| New | `PlatformResume`: the episode you left off in. While it is on screen and is the one loaded, the mini player stays away |
+| New | `PlatformResume`, or a list by day with that episode in its place (`PlatformWays.newByDay`): the episode you left off in. While it is on screen and is the one loaded, the mini player stays away |
 | Shows | `PlatformFeaturedShow`, for a skin that leads with one. The wall of covers follows `Modemade.decisions.coverGrid` |
 | A show | `PlatformShowHead` and the round buttons over it (`PlatformShowAction`) |
 | An episode in a list | `PlatformEpisodeRow`, `PlatformSectionHeading`, and how a swipe moves and what is under it (`PlatformSwipe`) |
@@ -82,13 +82,13 @@ Imports, Podcast Index and Apple can each have a different address for one show.
 
 `ic_launcher_foreground`, `ic_launcher_monochrome` and `launch_mark` live in each flavor's resources. Android draws the launch mark on the skin's page color, and `handOverLaunch(SelectedSkin)` then lets the skin end it.
 
-`EarnestWidget` fills in every view a widget could have, and Android skips the ones a layout lacks. Each skin has its own layouts, with the same names, in `src/material` and `src/nothing`, except that the three-cell row is the strip with its skip hidden. The cover's shape, the colors taken from it, the progress and its ring come from `UiSkin`. While something plays, a widget is on the home screen and the screen is on, the service redraws the time left and the progress every eight seconds.
+`EarnestWidget` fills in every view a widget could have, and Android skips the ones a layout lacks. Each skin has its own layouts, with the same names, in `src/material`, `src/nothing` and `src/oneui`, except that the three-cell row is the strip with its skip hidden. The cover's shape, the colors taken from it, the progress and its ring come from `UiSkin`. While something plays, a widget is on the home screen and the screen is on, the service redraws the time left and the progress every eight seconds.
 
 `UpNextWidget` shows the first three episodes of the queue. It follows the saved queue rather than the service, so it's right after a restart too. Playing one goes through the same session command as Up next in the app.
 
 ### The player
 
-`NowPlayingScreen` works out what there is to show and what each control does, and hands it over as `PodcastPlayerParts`. A phone at ordinary sizes gets the skin's own page: `PlatformPodcastPlayer`, `PlatformPodcastBackdrop`, `PlatformSleepPanel`, `PlatformTranscriptLine` and `PlatformSkipSign`, one file set in `src/material` and one in `src/nothing`. These only place and size the parts; they hold no playback state and call nothing but the parts' own actions. A wide or short window, or large text, gets `PodcastWidePlayer` or `PodcastScrollingPlayer`, which every skin shares. A new skin can start from those two.
+`NowPlayingScreen` works out what there is to show and what each control does, and hands it over as `PodcastPlayerParts`. A phone at ordinary sizes gets the skin's own page: `PlatformPodcastPlayer`, `PlatformPodcastBackdrop`, `PlatformSleepPanel`, `PlatformTranscriptLine` and `PlatformSkipSign`, one file set in each of `src/material`, `src/nothing` and `src/oneui`. These only place and size the parts; they hold no playback state and call nothing but the parts' own actions. A wide or short window, or large text, gets `PodcastWidePlayer` or `PodcastScrollingPlayer`, which every skin shares. A new skin can start from those two.
 
 The progress bar's loudness comes from `LevelProcessor`, which reads the audio the player has already decoded and passes it on unchanged. The readings stay in memory for the last few episodes, are never saved or sent, and need no permission.
 
@@ -104,4 +104,4 @@ Data safety, minimal permissions, testable bounded decoding, private feed creden
 
 ## Verification
 
-Both skins must pass lint, unit tests and release assembly. Later add screenshot tests (light/dark, normal and large fonts, narrow/expanded screens), accessibility and behavior tests, and physical device tests including background playback and signed style switching. Review each PR; do not claim those later checks passed until executed.
+Every skin must pass lint, unit tests and release assembly. Later add screenshot tests (light/dark, normal and large fonts, narrow/expanded screens), accessibility and behavior tests, and physical device tests including background playback and signed style switching. Review each PR; do not claim those later checks passed until executed.

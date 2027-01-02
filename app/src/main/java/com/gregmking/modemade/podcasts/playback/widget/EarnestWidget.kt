@@ -306,8 +306,12 @@ class EarnestWidget : AppWidgetProvider() {
             skip(context, R.id.widget_forward, R.id.widget_forward_seconds, FORWARD, 2, R.plurals.skip_forward, state.skipForward, hasEpisode)
             skip(context, R.id.widget_back, R.id.widget_back_seconds, BACK, 3, R.plurals.skip_back, state.skipBack, hasEpisode)
             when (size.layout) {
-                R.layout.widget_row -> setViewVisibility(R.id.widget_forward_frame, View.GONE)
-                R.layout.widget_strip, R.layout.widget_square -> setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
+                R.layout.widget_row -> for (id in intArrayOf(R.id.widget_back_frame, R.id.widget_forward_frame)) setViewVisibility(id, View.GONE)
+                R.layout.widget_strip, R.layout.widget_square -> {
+                    setViewVisibility(R.id.widget_forward_frame, if (hasEpisode) View.VISIBLE else View.GONE)
+                    // The smallest has room for only one of them.
+                    setViewVisibility(R.id.widget_back_frame, if (hasEpisode && size != WidgetSize.Square) View.VISIBLE else View.GONE)
+                }
             }
             val density = context.resources.displayMetrics.density
             when {
@@ -324,7 +328,7 @@ class EarnestWidget : AppWidgetProvider() {
             setViewLayoutHeight(R.id.widget_line_buttons, ViewGroup.LayoutParams.MATCH_PARENT.toFloat(), TypedValue.COMPLEX_UNIT_PX)
             fitButton(R.id.widget_play_pause, density)
             val around = (12 * density).roundToInt()
-            setViewPadding(R.id.widget_forward, 0, around, 0, around)
+            for (id in intArrayOf(R.id.widget_back, R.id.widget_forward)) setViewPadding(id, 0, around, 0, around)
         }
 
         /** Two cells high there's room for the cover and the buttons, but only just. */

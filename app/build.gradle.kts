@@ -36,7 +36,11 @@ android {
 
     // Skins other than Material share the screens' parts built from the shared Modemade controls.
     // Each adds only what it draws its own way.
-    productFlavors.filter { it.name != "material" }.forEach { sourceSets.getByName(it.name).kotlin.directories.add("src/plain/java") }
+    productFlavors.filter { it.name != "material" }.forEach {
+        val skin = sourceSets.getByName(it.name)
+        skin.kotlin.directories.add("src/plain/java")
+        skin.res.directories.add("src/plain/res")
+    }
 
     buildTypes {
         release {

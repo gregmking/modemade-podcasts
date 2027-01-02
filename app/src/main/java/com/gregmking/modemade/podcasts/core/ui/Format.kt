@@ -67,6 +67,16 @@ fun publishDate(ms: Long): String {
     }
 }
 
+/** The day something came out, here. */
+internal fun publishDay(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
+
+/** That day as a heading: "Today", "Wednesday" within the week, or the date. */
+@Composable
+internal fun dayName(ms: Long): String = when (val day = freshness(ms)) {
+    is Freshness.On -> dayWords(day, "MMMd")
+    else -> publishDate(ms)
+}
+
 /** Which part of a dated list an episode falls in. */
 enum class DateGroup { Today, Yesterday, Earlier }
 

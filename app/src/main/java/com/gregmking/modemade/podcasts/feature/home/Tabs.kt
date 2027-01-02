@@ -1,5 +1,9 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
+import com.gregmking.modemade.podcasts.core.ui.dayName
+import com.gregmking.modemade.podcasts.core.ui.publishDay
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppMediaTile
 import com.gregmking.modemade.design.api.LabeledAction
@@ -103,8 +107,9 @@ fun NewTab(
     RefreshProblems(vm)
     val s = state
     val actions = LocalPlayerActions.current
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     val stack = rememberMagneticStackState()
+    val days = rememberMagneticStacks()
     val unfinished = s?.unfinished
     val nothing = s != null && s.total == 0 && unfinished == null
     val leadInView by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
@@ -145,7 +150,10 @@ fun NewTab(
     ) {
         if (s == null) return@TabScaffold
         if (s.episodes.isEmpty() && s.total > 0) item(key = "filtered") { FilterEmpty(s.filter) }
-        episodes(s.episodes, stack, onOpenEpisode)
+        if (PlatformWays.newByDay) s.episodes.groupBy { publishDay(it.episode.publishedAt) }.forEach { (day, items) ->
+            sectionHeader("day:$day") { dayName(items.first().episode.publishedAt) }
+            episodes(items, days.of(day), onOpenEpisode)
+        } else episodes(s.episodes, stack, onOpenEpisode)
     }
 }
 
@@ -227,7 +235,7 @@ fun ShowsTab(
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     RefreshProblems(vm)
     val s = state
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     BoxWithConstraints {
         val covers = Modemade.decisions.coverGrid
         val columns = covers.columnsIn(maxWidth, LocalDensity.current.fontScale)
@@ -249,6 +257,7 @@ fun ShowsTab(
                                 MenuAction(R.string.view_list, AppIcons.Check.takeIf { !current.grid }) { haptics(UiHaptic.Select); vm.setGrid(false) },
                             ),
                         ),
+                        sorts = true,
                     )
                 },
             ),
@@ -328,7 +337,7 @@ fun HistoryTab(
         item(key = "yours", contentType = "yours") {
             val recap = statsLine as? ListeningRowViewModel.Line.RecapReady
             val rows = listOfNotNull(
-                Yours(listeningIcon(recap != null), stringResource(R.string.listening), when (val line = statsLine) {
+                Yours(listeningIcon(recap != null), stringResource(R.string.listening_shortcut), when (val line = statsLine) {
                     is ListeningRowViewModel.Line.RecapReady -> stringResource(R.string.recap_ready, line.year)
                     is ListeningRowViewModel.Line.Minutes -> pluralStringResource(R.plurals.minutes_this_week, line.minutes.toInt(), formatNumber(line.minutes.toInt()))
                     else -> stringResource(R.string.stats_summary_empty)
@@ -343,12 +352,7 @@ fun HistoryTab(
                 }, onOpenDownloads),
                 if (settingsHere) Yours(AppIcons.Settings, stringResource(R.string.settings), null, onSettings) else null,
             )
-            AppListGroup {
-                rows.forEachIndexed { i, row ->
-                    AppListRow(row.label, Modifier.padding(bottom = if (i < rows.lastIndex && !Modemade.decisions.titleInBar) SegmentGap else 0.dp), row.detail, leading = { SkinGlyph(row.icon) },
-                        trailing = { AppSymbol(UiSymbol.ChevronRight) }, groupPosition = GroupPosition(i, rows.size), onClick = row.onClick)
-                }
-            }
+            PlatformYours(rows)
         }
         if (emptyHistory) item(key = "none") {
             Column(Modifier.padding(horizontal = 8.dp, vertical = 32.dp), Arrangement.spacedBy(4.dp)) {
@@ -372,10 +376,20 @@ fun HistoryTab(
         dismissLabel = stringResource(R.string.cancel),
         onConfirm = { confirmClear = false; vm.clear() },
         onDismiss = { confirmClear = false },
+        destructive = true,
     )
 }
 
-private class Yours(val icon: Int, val label: String, val detail: String?, val onClick: () -> Unit)
+/** What you keep, and what you've heard. */
+internal class Yours(val icon: Int, val label: String, val detail: String?, val onClick: () -> Unit)
+
+@Composable
+internal fun YoursList(rows: List<Yours>) = AppListGroup {
+    rows.forEachIndexed { i, row ->
+        AppListRow(row.label, Modifier.padding(bottom = if (i < rows.lastIndex && !Modemade.decisions.titleInBar) SegmentGap else 0.dp), row.detail, leading = { SkinGlyph(row.icon) },
+            trailing = { AppSymbol(UiSymbol.ChevronRight) }, groupPosition = GroupPosition(i, rows.size), onClick = row.onClick)
+    }
+}
 
 private fun LazyListScope.episodes(items: List<EpisodeWithShow>, stack: MagneticStackState, onOpenEpisode: (Long) -> Unit) {
     itemsIndexed(items, key = { _, e -> e.episode.id }, contentType = { _, _ -> "episode" }) { i, e ->
@@ -388,7 +402,7 @@ private val Blank: @Composable () -> Unit = {}
 
 /** A tab with nothing in it, with a way to fill it when there is one. */
 private fun emptyTab(@StringRes tab: Int, @StringRes title: Int, @StringRes message: Int, onAction: (() -> Unit)? = null): @Composable () -> Unit = {
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     PlatformTabEmpty(stringResource(tab), stringResource(title), stringResource(message),
         onAction?.let { LabeledAction(stringResource(R.string.no_shows_action), { haptics(UiHaptic.Press); it() }) })
 }

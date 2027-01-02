@@ -50,9 +50,9 @@ internal fun Discover(shows: FoundShows, links: DiscoverLinks, listState: LazyLi
 
 /** The parts in their order. The skin draws each; one with nothing in it isn't there. */
 @Composable
-internal fun DiscoverPage(parts: DiscoverParts, shows: FoundShows, links: DiscoverLinks, listState: LazyListState, onRetry: () -> Unit) = PlatformDiscoverPage(listState) {
+internal fun DiscoverPage(parts: DiscoverParts, shows: FoundShows, links: DiscoverLinks, listState: LazyListState, onRetry: () -> Unit) = PlatformDiscoverPage(parts.categories, links, listState) {
     section("top", R.string.top_shows, parts.top, { it.isEmpty() }, onRetry) { list ->
-        PlatformTopShows(list, countryName(parts.country), shows, links.topShows)
+        PlatformTopShows(list, parts.country, shows, links.topShows)
     }
     // It would only push the rest down while it loads.
     if (parts.suggestions != Section.Loading) section("suggestions", R.string.for_you, parts.suggestions, { it == null }, onRetry) { found ->

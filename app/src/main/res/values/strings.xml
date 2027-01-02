@@ -439,6 +439,8 @@
     <string name="transcript_search">Search transcript</string>
     <string name="share_quote">Share quote</string>
     <string name="listening">Your listening</string>
+    <!-- The same, where it opens that page from a short list. -->
+    <string name="listening_shortcut">Your listening</string>
     <string name="confirm_import">Follow these shows?</string>
     <string name="confirm_import_message">You’ll follow every show in this file</string>
     <string name="metered_transcribe">Use mobile data?</string>

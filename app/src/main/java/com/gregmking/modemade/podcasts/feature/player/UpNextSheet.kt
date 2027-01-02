@@ -1,5 +1,15 @@
 package com.gregmking.modemade.podcasts.feature.player
 
+import androidx.compose.ui.graphics.Color
+import androidx.media3.common.util.UnstableApi
+import androidx.annotation.OptIn
+import com.gregmking.modemade.design.api.decisions
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.AppSymbol
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
+import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.core.design.SheetRowColor
 import com.gregmking.modemade.podcasts.core.design.SkinText
@@ -95,7 +105,10 @@ private fun rememberUpNext(player: Player): List<MediaItem> {
  * swipe it away to take it out.
  */
 @Composable
-fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
+fun UpNextSheet(player: Player, onDismiss: () -> Unit) = PlatformSheet(onDismiss) { UpNextList(player) }
+
+@Composable
+internal fun ColumnScope.UpNextList(player: Player) {
     val queue = rememberUpNext(player)
     val haptics = rememberUiHaptics()
     // The list as shown: follows the player, except mid-drag, when it follows the finger.
@@ -130,96 +143,113 @@ fun UpNextSheet(player: Player, onDismiss: () -> Unit) {
             .mapNotNull { it.episodeId }
         player.moveUpNextBefore(episodeId, visibleBefore)
     }
-    val content: @Composable ColumnScope.() -> Unit = {
-        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(if (shown.isEmpty()) R.string.nothing_up_next else R.string.up_next),
-                style = Modemade.tokens.typography.title,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            if (shown.isNotEmpty()) {
-                TextButton(enabled = !clearing, onClick = {
-                    haptics(UiHaptic.Press)
-                    clearing = true
-                    scope.launch {
-                        try { cleared = player.clearUpNextResolved() }
-                        catch (e: CancellationException) { throw e }
-                        catch (_: Exception) { /* Session disconnected; no Undo for an unconfirmed edit. */ }
-                        finally { clearing = false }
-                    }
-                }) { Text(stringResource(R.string.clear_queue)) }
-            } else if (cleared.isNotEmpty() && !clearing) {
-                TextButton(onClick = { haptics(UiHaptic.Press); player.restoreUpNext(cleared); cleared = emptyList() }) { Text(stringResource(R.string.undo)) }
-            }
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(if (shown.isEmpty()) R.string.nothing_up_next else R.string.up_next),
+            style = ListTitle,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (shown.isNotEmpty()) {
+            TextButton(enabled = !clearing, onClick = {
+                haptics(UiHaptic.Press)
+                clearing = true
+                scope.launch {
+                    try { cleared = player.clearUpNextResolved() }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { /* Session disconnected; no Undo for an unconfirmed edit. */ }
+                    finally { clearing = false }
+                }
+            }) { Text(stringResource(R.string.clear_queue)) }
+        } else if (cleared.isNotEmpty() && !clearing) {
+            TextButton(onClick = { haptics(UiHaptic.Press); player.restoreUpNext(cleared); cleared = emptyList() }) { Text(stringResource(R.string.undo)) }
         }
-        LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-            itemsIndexed(shown, key = { _, item -> item.mediaId }) { i, item ->
-                val id = item.episodeId ?: return@itemsIndexed
-                ReorderableItem(reorder, key = item.mediaId) { lifted ->
-                    val lift by animateDpAsState(if (lifted) 8.dp else 0.dp, Motion.fade(), label = "lift")
-                    val scale by animateFloatAsState(if (lifted) 1.02f else 1f, Motion.component(), label = "drag-scale")
-                    val shape = rememberStackRowShape(stack, i, shown.size)
-                    val moveUp = stringResource(R.string.move_up)
-                    val moveDown = stringResource(R.string.move_down)
-                    val removeLabel = stringResource(R.string.remove_from_queue)
-                    val remove = SwipeAction(AppIcons.RemoveFromQueue, stringResource(R.string.swipe_remove), SwipeKind.Remove) { player.removeUpNext(id) }
-                    MagneticSwipeRow(
-                        stack = stack,
-                        index = i,
+    }
+    val withNow = Modemade.decisions.listsInPlayer
+    LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+        // In the player itself, the list starts with what's on.
+        if (withNow) item(key = "now", contentType = "now") { NowRow(player) }
+        itemsIndexed(shown, key = { _, item -> item.mediaId }) { i, item ->
+            val id = item.episodeId ?: return@itemsIndexed
+            ReorderableItem(reorder, key = item.mediaId) { lifted ->
+                val lift by animateDpAsState(if (lifted) 8.dp else 0.dp, Motion.fade(), label = "lift")
+                val scale by animateFloatAsState(if (lifted) 1.02f else 1f, Motion.component(), label = "drag-scale")
+                val shape = rememberStackRowShape(stack, i, shown.size)
+                val moveUp = stringResource(R.string.move_up)
+                val moveDown = stringResource(R.string.move_down)
+                val removeLabel = stringResource(R.string.remove_from_queue)
+                val remove = SwipeAction(AppIcons.RemoveFromQueue, stringResource(R.string.swipe_remove), SwipeKind.Remove) { player.removeUpNext(id) }
+                MagneticSwipeRow(
+                    stack = stack,
+                    index = i,
+                    shape = shape,
+                    startAction = remove,
+                    endAction = remove,
+                    enabled = !lifted,
+                    modifier = Modifier.semantics {
+                        customActions = listOfNotNull(
+                            CustomAccessibilityAction(moveUp) { moveShown(id, i - 1); true }.takeIf { i > 0 },
+                            CustomAccessibilityAction(moveDown) { moveShown(id, i + 1); true }.takeIf { i < shown.lastIndex },
+                            CustomAccessibilityAction(removeLabel) { player.removeUpNext(id); true },
+                        )
+                    },
+                ) {
+                    UpNextRow(
+                        item = item,
                         shape = shape,
-                        startAction = remove,
-                        endAction = remove,
-                        enabled = !lifted,
-                        modifier = Modifier.semantics {
-                            customActions = listOfNotNull(
-                                CustomAccessibilityAction(moveUp) { moveShown(id, i - 1); true }.takeIf { i > 0 },
-                                CustomAccessibilityAction(moveDown) { moveShown(id, i + 1); true }.takeIf { i < shown.lastIndex },
-                                CustomAccessibilityAction(removeLabel) { player.removeUpNext(id); true },
-                            )
-                        },
+                        onClick = { haptics(UiHaptic.Press); player.playUpNext(id) },
+                        modifier = Modifier.padding(bottom = SegmentGap).graphicsLayer { scaleX = scale; scaleY = scale }.shadow(lift.coerceAtLeast(0.dp), shape),
+                        // Over the other rows, so they mustn't show through.
+                        color = if (lifted) SheetRowColor else ListRowColor,
                     ) {
-                        UpNextRow(
-                            item = item,
-                            shape = shape,
-                            onClick = { haptics(UiHaptic.Press); player.playUpNext(id) },
-                            modifier = Modifier.padding(bottom = SegmentGap).graphicsLayer { scaleX = scale; scaleY = scale }.shadow(lift.coerceAtLeast(0.dp), shape),
+                        Box(
+                            Modifier
+                                .size(48.dp)
+                                .draggableHandle(
+                                    onDragStarted = {
+                                        dragging = true
+                                        stack.reorderingIndex = i
+                                        haptics(UiHaptic.Threshold)
+                                    },
+                                    onDragStopped = {
+                                        stack.reorderingIndex = -1
+                                        moveShown(id, shown.indexOfFirst { it.mediaId == item.mediaId })
+                                        dropped = queue
+                                        dragging = false
+                                        haptics(UiHaptic.Confirm)
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box(
-                                Modifier
-                                    .size(48.dp)
-                                    .draggableHandle(
-                                        onDragStarted = {
-                                            dragging = true
-                                            stack.reorderingIndex = i
-                                            haptics(UiHaptic.Threshold)
-                                        },
-                                        onDragStopped = {
-                                            stack.reorderingIndex = -1
-                                            moveShown(id, shown.indexOfFirst { it.mediaId == item.mediaId })
-                                            dropped = queue
-                                            dragging = false
-                                            haptics(UiHaptic.Confirm)
-                                        },
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                // TalkBack moves rows with their Move up and Move down actions instead.
-                                Icon(painterResource(AppIcons.DragHandle), contentDescription = null, tint = Modemade.tokens.colors.secondaryText)
-                            }
+                            // TalkBack moves rows with their Move up and Move down actions instead.
+                            Icon(painterResource(AppIcons.DragHandle), contentDescription = null, tint = Modemade.tokens.colors.secondaryText)
                         }
                     }
                 }
             }
         }
     }
-    PlatformSheet(onDismiss, content)
+}
+
+/** The episode that's on, with a sign for what a tap does to it. */
+@OptIn(UnstableApi::class)
+@Composable
+private fun NowRow(player: Player) {
+    val item = rememberNowPlaying(player).episodeId?.let { player.currentMediaItem } ?: return
+    val haptics = rememberUiHaptics()
+    val playPause = rememberPlayPauseButtonState(player)
+    val pause = !playPause.showPlay
+    val progress = rememberProgressStateWithTickInterval(player, tickIntervalMs = 1_000)
+    val left = item.mediaMetadata.durationMs?.let { stringResource(R.string.time_left, runningTime((it - progress.currentPositionMs).coerceAtLeast(0))) }
+    UpNextRow(item, RectangleShape, { haptics(UiHaptic.Press); playPause.onClick() }, note = left) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { AppSymbol(if (pause) UiSymbol.Pause else UiSymbol.Play, stringResource(if (pause) R.string.pause else R.string.play), Modifier.size(20.dp)) }
+    }
 }
 
 @Composable
-private fun UpNextRow(item: MediaItem, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier, handle: @Composable () -> Unit) {
+private fun UpNextRow(item: MediaItem, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier, note: String? = null, color: Color = ListRowColor, handle: @Composable () -> Unit) {
     val metadata = item.mediaMetadata
     val c = Modemade.tokens.colors
-    Surface(shape = shape, color = SheetRowColor, modifier = modifier.fillMaxWidth()) {
+    Surface(shape = shape, color = color, modifier = modifier.fillMaxWidth()) {
         Row(
             Modifier.clickable(onClick = onClick).heightIn(min = 72.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -229,7 +259,7 @@ private fun UpNextRow(item: MediaItem, shape: Shape, onClick: () -> Unit, modifi
             Column(Modifier.weight(1f)) {
                 Text(metadata.title?.toString().orEmpty(), style = SkinText.rowName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(metadata.artist?.toString(), metadata.durationMs?.let { runningTime(it) }).joinToString(" · "),
+                    listOfNotNull(metadata.artist?.toString(), note ?: metadata.durationMs?.let { runningTime(it) }).joinToString(PlatformWays.between),
                     style = Modemade.tokens.typography.supporting,
                     color = c.secondaryText,
                     maxLines = 1,

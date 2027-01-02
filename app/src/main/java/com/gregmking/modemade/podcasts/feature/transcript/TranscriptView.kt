@@ -1,5 +1,6 @@
 package com.gregmking.modemade.podcasts.feature.transcript
 
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.core.design.SheetRowColor
 import com.gregmking.modemade.podcasts.core.design.SkinText
@@ -376,8 +377,8 @@ private fun PlainLines(list: LazyListState, lines: List<TranscriptLineEntity>, t
 @Composable
 private fun Speaker(name: String) = Text(
     name,
-    style = Modemade.tokens.typography.label,
-    color = Modemade.tokens.colors.accent,
+    style = if (PlatformWays.accentSpeakers) Modemade.tokens.typography.label else Modemade.tokens.typography.section,
+    color = if (PlatformWays.accentSpeakers) Modemade.tokens.colors.accent else Modemade.tokens.colors.secondaryText,
     modifier = Modifier.padding(bottom = 2.dp),
 )
 

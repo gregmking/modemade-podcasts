@@ -62,7 +62,7 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.followAndPlay() {
         expect(tapSearch() && device.wait(Until.hasObject(By.text("Discover")), 5_000)) { "Discover didn't open" }
         // Its charts need no key.
-        device.wait(Until.hasObject(By.text("Top shows")), 15_000)
+        device.wait(Until.hasObject(By.textStartsWith("Top shows")), 15_000)
         settle()
         flingList()
         expect(tapSearch()) { "The search field isn't there" }
@@ -153,10 +153,10 @@ class BaselineProfileGenerator {
     }
 
     private fun MacrobenchmarkScope.openSettings() {
-        // Beside the search field, or a row of the History tab.
+        // Beside the search field, a row of the History tab, or behind the sign for more.
         if (!tap(By.desc("Settings"), timeout = 2_000)) {
             tap(By.text("History"))
-            expect(tap(By.text("Settings"))) { "Settings didn't open" }
+            expect(tap(By.text("Settings"), timeout = 2_000) || tap(By.desc("More options")) && tap(By.text("Settings"))) { "Settings didn't open" }
         }
         device.wait(Until.hasObject(By.text("Appearance")), 5_000)
         flingList()
@@ -179,7 +179,10 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.expect(ok: Boolean, what: () -> String) {
         if (!ok) {
             val screen = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
-            throw AssertionError("${what()}. In ${device.currentPackageName}, on screen:\n${screen.take(20_000)}")
+            // Only what has words: all of it is too long for the report.
+            val said = Regex("""(?:text|content-desc)="[^"]+"|bounds="[^"]+"""")
+            val lines = screen.lines().map { line -> said.findAll(line).joinToString(" ") { it.value } }.filter { "text=" in it || "content-desc=" in it }
+            throw AssertionError("${what()}. In ${device.currentPackageName}, on screen:\n${lines.joinToString("\n")}")
         }
     }
 
@@ -194,7 +197,9 @@ class BaselineProfileGenerator {
             try {
                 // The page, not a row of covers on it: a swipe over what's left of one at the edge is a tap.
                 val list = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.height() } ?: return
-                list.setGestureMargin(device.displayWidth / 5)
+                // Well above the bottom: a swipe up that starts on the mini player opens Now Playing.
+                val side = device.displayWidth / 5
+                list.setGestureMargins(side, side, side, device.displayHeight / 5)
                 list.fling(direction)
             } catch (_: StaleObjectException) {
                 // The list was redrawn while being found; carry on with the next fling.

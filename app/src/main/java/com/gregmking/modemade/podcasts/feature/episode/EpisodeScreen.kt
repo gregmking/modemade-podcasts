@@ -1,5 +1,13 @@
 package com.gregmking.modemade.podcasts.feature.episode
 
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
+import com.gregmking.modemade.podcasts.core.ui.rememberTaskOf
+import com.gregmking.modemade.podcasts.feature.episodes.playedAction
+import com.gregmking.modemade.podcasts.feature.episodes.downloadAction
+import com.gregmking.modemade.podcasts.data.db.EpisodeEntity
+import androidx.compose.runtime.Immutable
+import android.text.format.Formatter
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.podcasts.core.design.SkinText
 import com.gregmking.modemade.podcasts.core.ui.Icon
@@ -184,6 +192,7 @@ fun EpisodeScreen(
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
     val uriHandler = LocalUriHandler.current
+    val taps = rememberTapHaptics()
     var menuOpen by remember { mutableStateOf(false) }
     var confirmRemoveDownload by remember { mutableStateOf(false) }
 
@@ -203,7 +212,7 @@ fun EpisodeScreen(
                             tint = if (ep.isSaved) Modemade.tokens.colors.accent else Modemade.tokens.colors.secondaryText,
                         )
                     }
-                    when {
+                    if (!PlatformWays.toolsInPage) when {
                         task != null && task.status != DownloadStatus.Running -> {
                             val retry = task.status == DownloadStatus.Failed
                             IconButton(onClick = {
@@ -239,14 +248,14 @@ fun EpisodeScreen(
                             )
                         }
                     }
-                    IconButton(onClick = { context.startActivity(shareIntent(e)) }) {
+                    if (!PlatformWays.toolsInPage) IconButton(onClick = { context.startActivity(shareIntent(e)) }) {
                         Icon(painterResource(AppIcons.Share), contentDescription = stringResource(R.string.share))
                     }
                     if (confirmRemoveDownload) AppDialog(
                         stringResource(R.string.remove_download_title), stringResource(R.string.remove_download_message),
                         stringResource(R.string.remove), stringResource(R.string.cancel),
                         onConfirm = { confirmRemoveDownload = false; actions.removeDownload(ep.id) },
-                        onDismiss = { confirmRemoveDownload = false },
+                        onDismiss = { confirmRemoveDownload = false }, destructive = true,
                     )
                 }
                 if (e != null) Box {
@@ -264,8 +273,10 @@ fun EpisodeScreen(
                                     nowPlaying.isUpNext(episodeId) -> MenuAction(R.string.remove_from_queue, AppIcons.RemoveFromQueue) { actions.removeFromUpNext(episodeId) }
                                     else -> MenuAction(R.string.add_to_queue, AppIcons.AddToQueue) { actions.addToUpNext(episodeId) }
                                 },
+                                playedAction(e.episode, actions, taps).takeIf { PlatformWays.toolsInPage },
                             ),
                             listOfNotNull(
+                                MenuAction(R.string.share, AppIcons.Share) { context.startActivity(shareIntent(e)) }.takeIf { PlatformWays.toolsInPage },
                                 MenuAction(R.string.share_time, AppIcons.Share) {
                                     val at = actions.positionOf(episodeId) ?: e.episode.positionMs
                                     context.startActivity(shareIntent(e, at))
@@ -305,77 +316,9 @@ fun EpisodeScreen(
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
             ) {
                 item(key = "header") {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = EpisodeInset, vertical = 8.dp)) {
-                        Row(
-                            Modifier.clip(RoundedCornerShape(SegmentInnerCorner)).clickable { onOpenShow(episode.showId) },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Artwork(e.imageUrl, 56.dp)
-                            Column(Modifier.weight(1f, fill = false)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        e.showTitle,
-                                        style = SkinText.name,
-                                        color = Modemade.tokens.colors.accent,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    )
-                                    Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = Modemade.tokens.colors.accent, modifier = Modifier.size(20.dp))
-                                }
-                                authorIfNotTitle(author, e.showTitle)?.let {
-                                    Text(it, style = Modemade.tokens.typography.supporting, color = Modemade.tokens.colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        Text(
-                            episode.title,
-                            style = SkinText.episode,
-                            modifier = Modifier.padding(top = 20.dp).semantics { heading() },
-                        )
-                        val started = !episode.played && position > 0
-                        val details = listOfNotNull(
-                            publishDate(episode.publishedAt).takeIf { it.isNotEmpty() },
-                            when {
-                                episode.season != null && episode.number != null -> stringResource(R.string.season_episode, episode.season, episode.number)
-                                episode.number != null -> stringResource(R.string.episode_number, episode.number)
-                                else -> null
-                            },
-                            episode.durationMs?.let { runningTime(it) },
-                            when {
-                                episode.played -> stringResource(R.string.played)
-                                started && episode.durationMs != null -> stringResource(R.string.time_left, runningTime((episode.durationMs - position).coerceAtLeast(0)))
-                                else -> null
-                            },
-                        )
-                        Text(
-                            details.joinToString(" · "),
-                            style = Modemade.tokens.typography.supporting,
-                            color = Modemade.tokens.colors.secondaryText,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                        EpisodeProgress(episode.copy(positionMs = position), Modifier.fillMaxWidth().padding(top = 12.dp))
-                        ConnectedButtons(
-                            primary = ConnectedButton(
-                                icon = if (playing) AppIcons.PauseFilled else AppIcons.PlayArrowFilled,
-                                label = stringResource(
-                                    when {
-                                        playing -> R.string.pause
-                                        current || (episode.positionMs > 0 && !episode.played) -> R.string.resume
-                                        else -> R.string.play
-                                    },
-                                ),
-                                onClick = { if (current) actions.togglePause() else actions.play(episode.id, null) },
-                            ),
-                            secondary = ConnectedButton(
-                                icon = if (episode.played) AppIcons.CheckCircleFilled else AppIcons.CheckCircle,
-                                label = stringResource(if (episode.played) R.string.mark_unplayed else R.string.mark_played),
-                                onClick = { actions.setPlayed(episode.id, !episode.played) },
-                            ),
-                            modifier = Modifier.padding(top = 20.dp).bleed(EpisodeButtonsReach),
-                        )
-                    }
+                    PlatformEpisodeHead(episodeHead(e, author, position, playing, { onOpenShow(episode.showId) }, {
+                        if (current) actions.togglePause() else actions.play(episode.id, null)
+                    }) { actions.setPlayed(episode.id, !episode.played) })
                 }
                 item(key = "transcript") {
                     val transcriptNote = when {
@@ -383,7 +326,8 @@ fun EpisodeScreen(
                         storedTranscript != null || episode.transcriptUrl != null -> R.string.transcript_from_show
                         else -> null
                     }
-                    PlatformTranscriptRow(stringResource(R.string.transcript), transcriptNote?.let { stringResource(it) }, Modifier.padding(top = 20.dp)) {
+                    PlatformTranscriptRow(stringResource(R.string.transcript), transcriptNote?.let { stringResource(it) }, Modifier.padding(top = 20.dp),
+                        if (PlatformWays.toolsInPage) episodeDownload(episode) { confirmRemoveDownload = true } else null) {
                         onOpenTranscript(episode.id, episode.title)
                     }
                 }
@@ -442,3 +386,123 @@ fun EpisodeScreen(
         }
     }
 }
+
+/** What an episode's page starts with. The skin lays it out. */
+@Immutable
+internal class EpisodeHeadParts(
+    val item: EpisodeWithShow,
+    val author: String?,
+    val position: Long,
+    /** When it came out, which one it is and how long, then how much of it is left. */
+    val details: List<String>,
+    /** "12 min left", once it is started. */
+    val left: String?,
+    val playing: Boolean,
+    val onShow: () -> Unit,
+    val play: ConnectedButton,
+    val markPlayed: ConnectedButton,
+    /** Puts it up next, or takes it out. Null for the one that's on. */
+    val queue: ConnectedButton?,
+)
+
+@Composable
+private fun episodeHead(item: EpisodeWithShow, author: String?, position: Long, playing: Boolean, onShow: () -> Unit, onPlay: () -> Unit, onPlayed: () -> Unit): EpisodeHeadParts {
+    val episode = item.episode
+    val nowPlaying = LocalNowPlaying.current
+    val actions = LocalPlayerActions.current
+    val current = nowPlaying.isCurrent(episode.id)
+    val queued = nowPlaying.isUpNext(episode.id)
+    val left = if (!episode.played && position > 0 && episode.durationMs != null)
+        stringResource(R.string.time_left, runningTime((episode.durationMs - position).coerceAtLeast(0))) else null
+    return EpisodeHeadParts(
+        item, authorIfNotTitle(author, item.showTitle), position,
+        details = listOfNotNull(
+            publishDate(episode.publishedAt).takeIf { it.isNotEmpty() },
+            when {
+                episode.season != null && episode.number != null -> stringResource(R.string.season_episode, episode.season, episode.number)
+                episode.number != null -> stringResource(R.string.episode_number, episode.number)
+                else -> null
+            },
+            episode.durationMs?.let { runningTime(it) },
+            if (episode.played) stringResource(R.string.played) else left,
+        ),
+        left = left, playing = playing, onShow = onShow,
+        play = ConnectedButton(
+            icon = if (playing) AppIcons.PauseFilled else AppIcons.PlayArrowFilled,
+            label = stringResource(
+                when {
+                    playing -> R.string.pause
+                    current || (episode.positionMs > 0 && !episode.played) -> R.string.resume
+                    else -> R.string.play
+                },
+            ),
+            onClick = onPlay,
+        ),
+        markPlayed = ConnectedButton(
+            icon = if (episode.played) AppIcons.CheckCircleFilled else AppIcons.CheckCircle,
+            label = stringResource(if (episode.played) R.string.mark_unplayed else R.string.mark_played),
+            onClick = onPlayed,
+        ),
+        queue = if (current) null else ConnectedButton(
+            icon = if (queued) AppIcons.RemoveFromQueue else AppIcons.AddToQueue,
+            label = stringResource(if (queued) R.string.swipe_unqueue else R.string.swipe_queue),
+        ) { if (queued) actions.removeFromUpNext(episode.id) else actions.addToUpNext(episode.id) },
+    )
+}
+
+/** Its show, then its name, and under that how far you are and two buttons. */
+@Composable
+internal fun EpisodeHead(parts: EpisodeHeadParts) {
+    val e = parts.item
+    Column(Modifier.fillMaxWidth().padding(horizontal = EpisodeInset, vertical = 8.dp)) {
+        Row(
+            Modifier.clip(RoundedCornerShape(SegmentInnerCorner)).clickable(onClick = parts.onShow),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Artwork(e.imageUrl, 56.dp)
+            Column(Modifier.weight(1f, fill = false)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        e.showTitle,
+                        style = SkinText.name,
+                        color = Modemade.tokens.colors.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = Modemade.tokens.colors.accent, modifier = Modifier.size(20.dp))
+                }
+                parts.author?.let {
+                    Text(it, style = Modemade.tokens.typography.supporting, color = Modemade.tokens.colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Text(e.episode.title, style = SkinText.episode, modifier = Modifier.padding(top = 20.dp).semantics { heading() })
+        Text(
+            parts.details.joinToString(PlatformWays.between),
+            style = Modemade.tokens.typography.supporting,
+            color = Modemade.tokens.colors.secondaryText,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        EpisodeProgress(e.episode.copy(positionMs = parts.position), Modifier.fillMaxWidth().padding(top = 12.dp))
+        ConnectedButtons(parts.play, parts.markPlayed, Modifier.padding(top = 20.dp).bleed(EpisodeButtonsReach))
+    }
+}
+
+/** What a tap does about the download, and how that is going. Null for an episode that can't be downloaded. */
+@Composable
+private fun episodeDownload(episode: EpisodeEntity, onRemove: () -> Unit): EpisodeDownload? {
+    val task = LocalDownloads.current.rememberTaskOf(episode.id)
+    val action = downloadAction(episode, task, LocalPlayerActions.current, rememberTapHaptics()) ?: return null
+    val bytes = if (episode.isDownloaded) episode.downloadBytes else episode.audioBytes
+    return EpisodeDownload(
+        stringResource(action.label), if (task != null) stringResource(task.status.label) else bytes?.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(LocalContext.current, it) },
+        progress = task?.takeIf { it.status == DownloadStatus.Running && it.progress > 0f }?.let { { it.progress } },
+        onClick = if (task == null && episode.isDownloaded) onRemove else action.onClick,
+    )
+}
+
+/** An episode's download, for a skin that has it in the page: what a tap does, and how it stands. */
+@Immutable
+internal class EpisodeDownload(val label: String, val detail: String?, val progress: (() -> Float)?, val onClick: () -> Unit)

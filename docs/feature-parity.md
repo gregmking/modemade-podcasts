@@ -5,8 +5,8 @@ Reference: Earnest v1.4.4 (commit `912af6a6726570c2b9c0cd25814bc62f30ea5088`). A
 ## First verification gates
 
 - [ ] RSS fixture parsing, show subscription, episode persistence and browsing; preserve cache on refresh failure.
-- [ ] Select episodes and actually play, pause, seek and resume through one service/session; consistent playback state across both flavors.
-- [ ] Now Playing and subscriptions/episode screens use the shared Modemade design system, with visually distinct Material and Nothing-inspired renderers.
+- [ ] Select episodes and actually play, pause, seek and resume through one service/session; consistent playback state across every flavor.
+- [ ] Now Playing and subscriptions/episode screens use the shared Modemade design system, with visually distinct Material, Nothing-inspired and One UI-inspired renderers.
 - [ ] Tests around stable identities, data preservation, lifecycle, and input limits; no account, unnecessary permission or external search service required.
 
 ## Retained feature groups to verify

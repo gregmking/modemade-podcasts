@@ -84,6 +84,8 @@ internal fun PlatformPodcastPlayer(parts: PodcastPlayerParts) {
                     page.padding(top = 12.dp).then(if (parts.hasChapters) parts.chapterLink() else Modifier).semantics { heading() }, maxLines = 1)
                 parts.Transcript(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp))
             }
+            // Panels over the player here.
+            PlayerView.UpNext, PlayerView.Chapters -> Unit
             PlayerView.Sleep -> SleepPage(parts, page.weight(1f).padding(top = 12.dp))
         }
         parts.Seek(page)

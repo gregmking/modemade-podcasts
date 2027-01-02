@@ -33,3 +33,5 @@ internal val EpisodeNotesInset = 16.dp
 /** Beside Your listening. */
 @DrawableRes
 internal fun listeningIcon(recapReady: Boolean): Int = if (recapReady) AppIcons.Recap else AppIcons.Insights
+
+internal val PlatformWays = PodcastWays()

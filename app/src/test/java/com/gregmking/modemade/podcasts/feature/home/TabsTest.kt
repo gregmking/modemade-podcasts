@@ -1,5 +1,7 @@
 package com.gregmking.modemade.podcasts.feature.home
 
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
+import org.junit.Assume
 import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.podcasts.core.ui.MenuAction
 import android.app.Application
@@ -119,7 +121,7 @@ class TabsTest {
 
     @Test fun `a tab's menu opens when asked, not by itself`() {
         rule.setContent {
-            PodcastsTheme { PlatformTabHead(TabHead("Shows", count = "3 shows", menu = TabMenu("Sort", "Sorted by name", listOf(listOf(MenuAction(R.string.refresh, null) {})))), null) }
+            PodcastsTheme { PlatformTabHead(TabHead("Shows", count = "3 shows", menu = TabMenu("Sort", "Sorted by name", listOf(listOf(MenuAction(R.string.refresh, null) {})), sorts = true)), null) }
         }
         rule.onNodeWithText("Check for new episodes").assertDoesNotExist()
         rule.onNode(hasClickAction()).performClick()
@@ -166,7 +168,11 @@ class TabsTest {
         rule.onNodeWithText(none).assertDoesNotExist()
     }
 
+    /** Where New goes by day, the episode you left off in has its place among the others instead. */
+    private fun offersUnfinished() = Assume.assumeFalse(PlatformWays.newByDay)
+
     @Test fun `New still offers the episode you left off in after another is marked as played`() {
+        offersUnfinished()
         val db = database()
         val now = System.currentTimeMillis()
         val day = TimeUnit.DAYS.toMillis(1)

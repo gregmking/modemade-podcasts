@@ -1,6 +1,8 @@
 package com.gregmking.modemade.podcasts.feature.show
 
+import com.gregmking.modemade.podcasts.core.design.PlatformWays
 import com.gregmking.modemade.podcasts.core.design.SkinText
+import com.gregmking.modemade.podcasts.core.design.rememberTapHaptics
 import com.gregmking.modemade.podcasts.core.ui.Text
 import com.gregmking.modemade.design.api.AppLoadingPage
 import com.gregmking.modemade.podcasts.core.ui.PullToRefresh
@@ -113,6 +115,8 @@ internal class ShowHeadParts(
     /** Who makes it, unless the title says so already, and how often: "June Ashby, new on Mondays". */
     val author: String?,
     val byline: String?,
+    /** What it is about and how often it comes, whoever makes it. */
+    val kind: String?,
     val about: AnnotatedString?,
     val pictureUrl: String?,
     /** Plays the episode to start with. Null when there are none. */
@@ -122,6 +126,10 @@ internal class ShowHeadParts(
     val followLabel: String,
     val onFollow: () -> Unit,
     val onAbout: () -> Unit,
+    /** How many episodes stand under this, and their order. */
+    val listed: Int,
+    val oldestFirst: Boolean,
+    val onOrder: () -> Unit,
     /** Under the bar at the top of the page, which then says the title. */
     val passed: Boolean,
     /** Goes on the title. */
@@ -200,6 +208,7 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
     val uriHandler = LocalUriHandler.current
     val messages = LocalUiMessages.current
     val haptics = rememberUiHaptics()
+    val taps = rememberTapHaptics()
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val s = show ?: return@rememberLauncherForActivityResult
         if (granted) {
@@ -254,16 +263,17 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 }
                 if (searching) {
                     if (searchField.text.isNotEmpty()) PlatformShowAction(UiSymbol.Close, stringResource(R.string.clear), pictureUrl) { searchField.clearText() }
-                } else if (state != null && show != null) Box {
+                } else if (state != null && show != null && PlatformWays.toolsInPage) PlatformShowAction(UiSymbol.Search, stringResource(R.string.show_search), pictureUrl) { searching = true }
+                if (!searching && state != null && show != null) Box {
                     val notifyChange: (Boolean) -> Unit = { enable ->
                         if (!enable) {
-                            haptics(UiHaptic.Select)
+                            taps(UiHaptic.Select)
                             vm.setNotifyNew(false)
                             messages?.show(resources.getString(R.string.notifications_disabled, show.title))
                         } else {
                             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                             if (granted) {
-                                haptics(UiHaptic.Select)
+                                taps(UiHaptic.Select)
                                 vm.setNotifyNew(true)
                                 messages?.show(resources.getString(R.string.notifications_enabled, show.title))
                             } else {
@@ -277,16 +287,16 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                         expanded = menuOpen,
                         onDismissRequest = { menuOpen = false },
                         groups = listOf(
-                            listOf(
-                                MenuAction(R.string.show_search, AppIcons.Search) { searching = true },
-                                MenuAction(R.string.sort_oldest, AppIcons.Check.takeIf { state.oldestFirst }) { haptics(UiHaptic.Select); vm.setOldestFirst(!state.oldestFirst) },
-                                MenuAction(R.string.hide_played, AppIcons.Check.takeIf { state.hidePlayed }) { haptics(UiHaptic.Select); vm.setHidePlayed(!state.hidePlayed) },
+                            listOfNotNull(
+                                MenuAction(R.string.show_search, AppIcons.Search) { searching = true }.takeIf { !PlatformWays.toolsInPage },
+                                MenuAction(R.string.sort_oldest, AppIcons.Check.takeIf { state.oldestFirst }, toggles = true) { taps(UiHaptic.Select); vm.setOldestFirst(!state.oldestFirst) },
+                                MenuAction(R.string.hide_played, AppIcons.Check.takeIf { state.hidePlayed }, toggles = true) { taps(UiHaptic.Select); vm.setHidePlayed(!state.hidePlayed) },
                             ),
                             if (!show.followed) emptyList() else listOf(
                                 MenuAction(if (show.notifyNew) R.string.notifications_on else R.string.notifications_off,
                                     if (show.notifyNew) AppIcons.NotificationsActive else AppIcons.Notifications) { notifyChange(!show.notifyNew) },
                                 MenuAction(if (autoOn) R.string.show_auto_download_off else R.string.show_auto_download_on,
-                                    if (autoOn) AppIcons.DownloadDone else AppIcons.Download) { haptics(UiHaptic.Select); vm.setAutoDownload(!autoOn) },
+                                    if (autoOn) AppIcons.DownloadDone else AppIcons.Download) { taps(UiHaptic.Select); vm.setAutoDownload(!autoOn) },
                             ),
                             listOf(
                                 MenuAction(R.string.mark_show, AppIcons.CheckCircle) { mark = Long.MAX_VALUE },
@@ -323,8 +333,8 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
                 ) {
                     item(key = "header", contentType = "header") {
                         PlatformShowHead(showHead(show, current, titleInBar,
-                            onFollow = { if (show.followed) { haptics(UiHaptic.Select); playerActions.unfollow(showId) } else { haptics(UiHaptic.Like); vm.follow() } },
-                            onAbout = { aboutOpen = true }) { titleBottom = it })
+                            onFollow = { if (show.followed) { taps(UiHaptic.Select); playerActions.unfollow(showId) } else { taps(UiHaptic.Like); vm.follow() } },
+                            onAbout = { aboutOpen = true }, onOrder = { taps(UiHaptic.Select); vm.setOldestFirst(!current.oldestFirst) }) { titleBottom = it })
                     }
                     if (refreshFailed) item(key = "failed") {
                         Text(
@@ -390,10 +400,10 @@ private fun ShowPage(showId: Long, state: ShowState?, contentPadding: PaddingVal
 }
 
 @Composable
-private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFollow: () -> Unit, onAbout: () -> Unit, onTitleBottom: (Float) -> Unit): ShowHeadParts {
+private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFollow: () -> Unit, onAbout: () -> Unit, onOrder: () -> Unit, onTitleBottom: (Float) -> Unit): ShowHeadParts {
     val nowPlaying = LocalNowPlaying.current
     val actions = LocalPlayerActions.current
-    val haptics = rememberUiHaptics()
+    val haptics = rememberTapHaptics()
     val author = authorIfNotTitle(show.author, show.title)
     val cadence = state.day?.let { stringArrayResource(R.array.new_on_days)[it.ordinal] } ?: state.cadence?.let { stringResource(it.phrase) }
     val playing = state.latest?.let { nowPlaying.isCurrent(it.id) && nowPlaying.playing } == true
@@ -403,6 +413,9 @@ private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFoll
         author = author,
         byline = if (author != null && cadence != null) stringResource(R.string.author_and_cadence, author, cadence)
             else author ?: cadence?.replaceFirstChar { it.titlecase(locale) },
+        kind = listOfNotNull(show.categoryList.firstOrNull(), cadence).let { facts ->
+            if (facts.size == 2) stringResource(R.string.two_facts, facts[0], facts[1]) else facts.firstOrNull()?.replaceFirstChar { it.titlecase(locale) }
+        },
         about = remember(show.description) { show.description?.let { AnnotatedString.fromHtml(it.trim()) }?.takeIf { it.isNotBlank() } },
         pictureUrl = show.imageUrl,
         play = state.latest?.let { episode ->
@@ -416,6 +429,9 @@ private fun showHead(show: ShowEntity, state: ShowState, passed: Boolean, onFoll
         followLabel = stringResource(if (show.followed) R.string.following else R.string.follow),
         onFollow = onFollow,
         onAbout = onAbout,
+        listed = state.episodes.size,
+        oldestFirst = state.oldestFirst,
+        onOrder = onOrder,
         passed = passed,
         titleModifier = Modifier.onGloballyPositioned { onTitleBottom(it.positionInWindow().y + it.size.height) }
             .then(if (passed) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }),
@@ -429,7 +445,7 @@ private fun AboutShow(show: ShowEntity, state: ShowState, onDismiss: () -> Unit)
         AppText(show.title, Modifier.semantics { heading() }, role = TextRole.Headline)
         val facts = listOfNotNull(show.categoryList.firstOrNull(), state.cadence?.let { stringResource(it.label) },
             if (state.totalEpisodes > 0) count(R.plurals.episode_count, state.totalEpisodes) else null)
-        if (facts.isNotEmpty()) AppText(facts.joinToString(" · "), tone = TextTone.Secondary)
+        if (facts.isNotEmpty()) AppText(facts.joinToString(PlatformWays.between), tone = TextTone.Secondary)
         show.description?.let { html ->
             val text = remember(html) { AnnotatedString.fromHtml(html.trim()) }
             Text(text, style = Modemade.tokens.typography.body, color = Modemade.tokens.colors.onPage)
