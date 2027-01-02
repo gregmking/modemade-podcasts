@@ -48,7 +48,7 @@ class ChaptersSheetTest {
         val list = List(chapters) { ChapterEntity(1, it * 60_000L, "Chapter ${it + 1}", null, null) }
         var position by mutableLongStateOf(330_000L)
         val tapped = mutableListOf<String>()
-        // The moving bars never let the screen go idle, so time is moved by hand.
+        // The moving wave never let the screen go idle, so time is moved by hand.
         rule.mainClock.autoAdvance = false
         rule.setContent {
             PodcastsTheme { ChaptersSheet(list, position, 6_000_000, playing = true, onChapter = { tapped += it.title }, onDismiss = {}) }

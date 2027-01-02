@@ -37,7 +37,7 @@ import com.gregmking.modemade.design.api.UiHaptic
 import com.gregmking.modemade.design.api.rememberUiHaptics
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.NowPlayingBars
+import com.gregmking.modemade.design.material.MaterialWaveMark
 import com.gregmking.modemade.podcasts.core.ui.clockTime
 import com.gregmking.modemade.podcasts.core.ui.formatNumber
 import com.gregmking.modemade.podcasts.core.ui.openSafely
@@ -45,8 +45,8 @@ import com.gregmking.modemade.podcasts.core.ui.segmentedColors
 import com.gregmking.modemade.podcasts.data.db.ChapterEntity
 
 /**
- * Chapter [index] of [count]: its artwork (when chapters carry pictures) or number (with moving
- * bars for the [current] one), name and start time, and a button for the chapter's link when it
+ * Chapter [index] of [count]: its artwork (when chapters carry pictures) or number (a wave
+ * for the [current] one), name and start time, and a button for the chapter's link when it
  * has one. A [progress] (0 to 1) draws a thin bar under the name for how far into the chapter
  * playback is.
  */
@@ -78,14 +78,14 @@ fun ChapterRow(
                     Artwork(chapter.imageUrl ?: fallbackArtUrl, 44.dp, fallbackUrl = fallbackArtUrl)
                     if (current) {
                         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                            NowPlayingBars(playing = playing, color = Color.White)
+                            MaterialWaveMark(playing, color = Color.White)
                         }
                     }
                 }
             } else {
                 Box(Modifier.widthIn(min = 24.dp), contentAlignment = Alignment.Center) {
-                    if (current) NowPlayingBars(playing = playing, color = content)
-                    // The number keeps its room under the bars, so the name beside it doesn't wrap differently.
+                    if (current) MaterialWaveMark(playing, color = content)
+                    // The number keeps its room under the wave, so the name beside it doesn't wrap differently.
                     Text(formatNumber(index + 1), if (current) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, style = MaterialTheme.typography.labelLarge, color = content)
                 }
             }

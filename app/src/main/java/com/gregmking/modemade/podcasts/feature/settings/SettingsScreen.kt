@@ -243,10 +243,18 @@ fun SettingsScreen(
             AppListRow(stringResource(R.string.app_name), Modifier.padding(bottom = SegmentGap), trailingText = BuildConfig.VERSION_NAME, groupPosition = GroupPosition(0, 4))
         }
         item {
+            SettingRow(
+                icon = AppIcons.Description, title = stringResource(R.string.licenses), subtitle = null,
+                index = first, count = first + 3, onClick = onLicenses,
+                trailing = { Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = Modemade.tokens.colors.secondaryText) },
+                tone = SettingTone.Neutral,
+            )
+        }
+        item {
             val uriHandler = LocalUriHandler.current
             SettingRow(
-                icon = AppIcons.Feedback, title = stringResource(R.string.send_feedback), subtitle = stringResource(R.string.send_feedback_summary),
-                index = first, count = first + 3, onClick = { uriHandler.openSafely(feedbackUrl()) },
+                icon = AppIcons.Feedback, title = stringResource(R.string.send_feedback), subtitle = null,
+                index = first + 1, count = first + 3, onClick = { uriHandler.openSafely(feedbackUrl()) },
                 trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = Modemade.tokens.colors.secondaryText) },
                 tone = SettingTone.Neutral,
             )
@@ -255,16 +263,8 @@ fun SettingsScreen(
             val uriHandler = LocalUriHandler.current
             SettingRow(
                 icon = AppIcons.Privacy, title = stringResource(R.string.privacy_policy), subtitle = null,
-                index = first + 1, count = first + 3, onClick = { uriHandler.openSafely(PRIVACY_POLICY_URL) },
+                index = first + 2, count = first + 3, onClick = { uriHandler.openSafely(PRIVACY_POLICY_URL) },
                 trailing = { Icon(painterResource(AppIcons.OpenInNew), contentDescription = null, tint = Modemade.tokens.colors.secondaryText) },
-                tone = SettingTone.Neutral,
-            )
-        }
-        item {
-            SettingRow(
-                icon = AppIcons.Description, title = stringResource(R.string.licenses), subtitle = null,
-                index = first + 2, count = first + 3, onClick = onLicenses,
-                trailing = { Icon(painterResource(AppIcons.ChevronRight), contentDescription = null, tint = Modemade.tokens.colors.secondaryText) },
                 tone = SettingTone.Neutral,
             )
         }
