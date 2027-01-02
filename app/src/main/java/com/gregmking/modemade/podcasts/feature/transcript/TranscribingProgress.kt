@@ -18,7 +18,7 @@ import com.gregmking.modemade.podcasts.transcription.TranscriptionStatus
 import com.gregmking.modemade.podcasts.transcription.TranscriptionWorker
 import java.text.NumberFormat
 
-/** How transcribing is going: what it's doing, a line of dots, and Stop. */
+/** How transcribing is going: what it's doing, how far along it is, and Stop. */
 @Composable
 internal fun TranscribingProgress(status: TranscriptionStatus.Running, onStop: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -382,7 +382,7 @@ class NowPlayingScreenTest {
         show()
         chapter("Leaving the inland road").performClick()
         rule.onNodeWithText("The harbor").assertIsDisplayed()
-        // Once it plays, the moving bars never let the screen go idle.
+        // Once it plays, the moving wave never let the screen go idle.
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText("The harbor").performClick()
         rule.runOnUiThread {

@@ -49,7 +49,7 @@ import com.gregmking.modemade.podcasts.core.design.listItem
 import com.gregmking.modemade.podcasts.core.motion.Motion
 import com.gregmking.modemade.podcasts.core.ui.AppIcons
 import com.gregmking.modemade.podcasts.core.ui.Artwork
-import com.gregmking.modemade.podcasts.core.ui.NowPlayingBars
+import com.gregmking.modemade.design.material.MaterialWaveMark
 
 /** The cover, the name, and a pill that fills up as you listen. */
 @Composable
@@ -94,7 +94,7 @@ private fun PlayPill(parts: EpisodeRowParts) {
             when {
                 done -> Icon(painterResource(AppIcons.Check), null, Modifier.size(24.dp), ink)
                 // As wide as the play icon: a wider pill could wrap the title beside it.
-                parts.playing -> Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { NowPlayingBars(playing = true, color = ink, size = 20.dp) }
+                parts.playing -> Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { MaterialWaveMark(playing = true, color = ink) }
                 else -> Icon(painterResource(AppIcons.PlayArrowFilled), null, Modifier.size(22.dp), ink)
             }
             if (!done && parts.length.isNotEmpty()) Text(parts.length, color = ink, maxLines = 1,
