@@ -2,7 +2,7 @@ package com.gregmking.modemade.podcasts.transcription
 
 import android.content.Context
 import com.gregmking.modemade.podcasts.data.network.NetworkModule
-import com.gregmking.modemade.podcasts.data.network.await
+import com.gregmking.modemade.web.await
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
@@ -11,6 +11,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -18,7 +19,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import kotlin.coroutines.coroutineContext
 
 /**
  * Copies of episodes' audio kept on the phone while they're transcribed and listened to. The

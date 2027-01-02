@@ -1,14 +1,16 @@
 package com.gregmking.modemade.podcasts.data.backup
 
-import kotlinx.coroutines.flow.update
 import android.content.Context
 import android.net.Uri
 import android.util.Xml
 import com.gregmking.modemade.podcasts.data.PodcastRepository
-import com.gregmking.modemade.podcasts.data.opml.Opml
-import com.gregmking.modemade.podcasts.data.opml.OpmlException
 import com.gregmking.modemade.podcasts.di.ApplicationScope
+import com.gregmking.modemade.web.Opml
+import com.gregmking.modemade.web.OpmlException
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.OutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,11 +20,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.OutputStream
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Something being written to or read from a file you picked. */
 enum class Transfer { BackUp, Restore, ImportOpml, ExportOpml }

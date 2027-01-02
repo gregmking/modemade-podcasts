@@ -1,21 +1,15 @@
 package com.gregmking.modemade.podcasts.data.feed
 
 import com.gregmking.modemade.podcasts.data.transcript.TranscriptFormats
-import kotlinx.coroutines.CancellationException
-import org.xmlpull.v1.XmlPullParser
+import com.gregmking.modemade.web.FeedDate
+import com.gregmking.modemade.web.FeedException
+import com.gregmking.modemade.web.FeedXml
+import com.gregmking.modemade.web.attribute
+import com.gregmking.modemade.web.elementText
+import com.gregmking.modemade.web.skipElement
 import java.io.InputStream
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeFormatterBuilder
-import java.time.format.DateTimeParseException
 import java.util.Locale
-
-/** The podcast feed could not be read as RSS. */
-class FeedException(message: String, cause: Throwable? = null) : Exception(message, cause)
+import org.xmlpull.v1.XmlPullParser
 
 /**
  * Reads a podcast's RSS feed: the channel, its items with audio enclosures, and the iTunes,
@@ -35,16 +29,10 @@ object FeedParser {
     private const val PSC = "http://podlove.org/simple-chapters"
     private const val MEDIA = "http://search.yahoo.com/mrss/"
 
-    // Generous limits for large archives: 32 MiB of decoded XML, up to 20,000 items.
-    // Also bound object/field counts because tiny tags can expand into many in-memory objects.
-    internal const val MAX_FEED_BYTES = 32 * 1024 * 1024
+    // Beside the limits of FeedXml: tiny tags can expand into many objects in memory.
     internal const val MAX_ITEMS = 20_000
-    internal const val MAX_FIELD_CHARS = 256 * 1024
     /** A show's id is a UUID. Anything else, such as a name, could be another show's as well. */
     private val Guid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-    private const val MAX_EVENTS = 500_000
-    private const val MAX_DEPTH = 64
-    private const val MAX_ATTRIBUTES = 128
     private const val MAX_CATEGORIES = 256
     private const val MAX_CHAPTERS_PER_ITEM = 1_000
     private const val MAX_CHAPTERS_PER_FEED = 50_000
@@ -54,55 +42,15 @@ object FeedParser {
         input: InputStream,
         parser: XmlPullParser,
         encoding: String? = null,
-        maxBytes: Int = MAX_FEED_BYTES,
+        maxBytes: Int = FeedXml.MAX_BYTES,
         checkActive: () -> Unit = {},
-    ): Feed {
-        val bounded = FeedInput(input, maxBytes, checkActive)
-        val p = LimitedParser(parser)
-        try {
-            p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
-            p.setInput(HtmlCodes(bounded), encoding)
+    ): Feed =
+        FeedXml.read(input, parser, encoding, maxBytes, checkActive) { p ->
             while (p.next() != XmlPullParser.END_DOCUMENT) {
-                if (p.eventType == XmlPullParser.START_TAG && p.name == "channel") {
-                    val feed = readChannel(p)
-                    // The parser stops at the channel end. Still count the complete decoded
-                    // response, including unread trailing bytes, before accepting the feed.
-                    bounded.finish()
-                    return feed
-                }
+                if (p.eventType == XmlPullParser.START_TAG && p.name == "channel") return@read readChannel(p)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // kXML can wrap cancellation during input detection in XmlPullParserException.
-            // Check both the recorded input cancellation and the current coroutine context.
-            bounded.ensureActive()
-            if (e is FeedException) throw e
-            throw FeedException("Not a readable feed", e)
-        }
-        throw FeedException("Not a podcast feed: no RSS channel")
-    }
-
-    /** All reads (including skipped extension elements) share the structural budget. */
-    private class LimitedParser(private val parser: XmlPullParser) : XmlPullParser by parser {
-        private var events = 0
-
-        override fun next(): Int {
-            val event = parser.next()
-            if (++events > MAX_EVENTS || parser.depth > MAX_DEPTH) {
-                throw FeedException("RSS structure exceeds limit")
-            }
-            if (event == XmlPullParser.START_TAG) {
-                val count = parser.attributeCount
-                if (count > MAX_ATTRIBUTES || (0 until count).any {
-                        parser.getAttributeValue(it).length > MAX_FIELD_CHARS
-                    }) {
-                    throw FeedException("RSS attributes exceed limit")
-                }
-            }
-            return event
-        }
-    }
+            null
+        } ?: throw FeedException("Not a podcast feed: no RSS channel")
 
     private fun readChannel(p: XmlPullParser): Feed {
         var title: String? = null
@@ -135,29 +83,29 @@ object FeedParser {
                         episodes += episode
                     }
                 }
-                ns.isEmpty() && p.name == "title" -> title = text(p)
-                ns.isEmpty() && p.name == "description" -> description = text(p)
-                ns.isEmpty() && p.name == "link" -> link = text(p)
+                ns.isEmpty() && p.name == "title" -> title = p.elementText()
+                ns.isEmpty() && p.name == "description" -> description = p.elementText()
+                ns.isEmpty() && p.name == "link" -> link = p.elementText()
                 ns.isEmpty() && p.name == "image" -> rssImage = readRssImage(p)
-                ns == ITUNES && p.name == "type" -> serial = text(p).equals("serial", ignoreCase = true)
-                ns == ITUNES && p.name == "author" -> author = text(p)
-                ns == ITUNES && p.name == "summary" -> summary = text(p)
-                ns == ITUNES && p.name == "image" -> { itunesImage = p.attr("href") ?: itunesImage; skip(p) }
-                ns == ITUNES && p.name == "new-feed-url" -> newFeedUrl = text(p)
-                ns == ITUNES && p.name == "block" -> unlisted = text(p).trim().equals("yes", ignoreCase = true)
-                ns in PODCAST && p.name == "guid" -> guid = text(p).trim().lowercase().takeIf(Guid::matches)
-                ns == MEDIA && p.name == "thumbnail" -> { fallbackImage = fallbackImage ?: p.attr("url"); skip(p) }
-                ns in PODCAST && p.name == "images" -> { fallbackImage = fallbackImage ?: bestSrcsetImage(p.attr("srcset")); skip(p) }
+                ns == ITUNES && p.name == "type" -> serial = p.elementText().equals("serial", ignoreCase = true)
+                ns == ITUNES && p.name == "author" -> author = p.elementText()
+                ns == ITUNES && p.name == "summary" -> summary = p.elementText()
+                ns == ITUNES && p.name == "image" -> { itunesImage = p.attribute("href") ?: itunesImage; p.skipElement() }
+                ns == ITUNES && p.name == "new-feed-url" -> newFeedUrl = p.elementText()
+                ns == ITUNES && p.name == "block" -> unlisted = p.elementText().trim().equals("yes", ignoreCase = true)
+                ns in PODCAST && p.name == "guid" -> guid = p.elementText().trim().lowercase().takeIf(Guid::matches)
+                ns == MEDIA && p.name == "thumbnail" -> { fallbackImage = fallbackImage ?: p.attribute("url"); p.skipElement() }
+                ns in PODCAST && p.name == "images" -> { fallbackImage = fallbackImage ?: bestSrcsetImage(p.attribute("srcset")); p.skipElement() }
                 // Top-level categories only; a nested one is a subcategory of the one around it.
                 ns == ITUNES && p.name == "category" && p.depth == depth + 1 -> {
-                    p.attr("text")?.let {
+                    p.attribute("text")?.let {
                         if (it !in categories) {
                             if (categories.size >= MAX_CATEGORIES) throw FeedException("Too many RSS categories")
                             categories += it
                         }
                     }
                 }
-                else -> if (!(ns == ITUNES && p.name == "category")) skip(p)
+                else -> if (!(ns == ITUNES && p.name == "category")) p.skipElement()
             }
         }
         return Feed(
@@ -203,17 +151,17 @@ object FeedParser {
             if (p.eventType != XmlPullParser.START_TAG) continue
             val ns = p.namespace.orEmpty()
             when {
-                ns.isEmpty() && p.name == "guid" -> guid = text(p)
-                ns.isEmpty() && p.name == "title" -> title = text(p)
-                ns.isEmpty() && p.name == "description" -> description = text(p)
-                ns.isEmpty() && p.name == "pubDate" -> pubDate = text(p)
-                ns.isEmpty() && p.name == "link" -> link = text(p)
+                ns.isEmpty() && p.name == "guid" -> guid = p.elementText()
+                ns.isEmpty() && p.name == "title" -> title = p.elementText()
+                ns.isEmpty() && p.name == "description" -> description = p.elementText()
+                ns.isEmpty() && p.name == "pubDate" -> pubDate = p.elementText()
+                ns.isEmpty() && p.name == "link" -> link = p.elementText()
                 ns.isEmpty() && p.name == "image" -> fallbackImage = fallbackImage ?: readRssImage(p)
                 // The first enclosure that says it's audio wins, or else the first that could be; video
                 // enclosures are captured too.
                 ns.isEmpty() && p.name == "enclosure" -> {
-                    val url = p.attr("url")
-                    val mime = p.attr("type")
+                    val url = p.attribute("url")
+                    val mime = p.attribute("type")
                     if (url != null) {
                         when {
                             isVideoMime(mime) || (!isAudioMime(mime) && isHlsMime(mime, url)) -> {
@@ -223,22 +171,22 @@ object FeedParser {
                                 audioSure = isAudio(mime, url)
                                 audioUrl = url
                                 audioType = mime
-                                audioBytes = p.attr("length")?.toLongOrNull()?.takeIf { it > 0 }
+                                audioBytes = p.attribute("length")?.toLongOrNull()?.takeIf { it > 0 }
                             }
                         }
                     }
-                    skip(p)
+                    p.skipElement()
                 }
-                ns == CONTENT && p.name == "encoded" -> encoded = text(p)
-                ns == ITUNES && p.name == "summary" -> summary = text(p)
-                ns == ITUNES && p.name == "title" -> title = title ?: text(p)
-                ns == ITUNES && p.name == "duration" -> duration = text(p)
-                ns == ITUNES && p.name == "image" -> { itunesImage = p.attr("href") ?: itunesImage; skip(p) }
-                ns == ITUNES && p.name == "season" -> season = text(p).trim().toIntOrNull()
-                ns == ITUNES && p.name == "episode" -> number = text(p).trim().toIntOrNull()
-                ns == ITUNES && p.name == "episodeType" -> type = text(p).trim().lowercase(Locale.ROOT)
-                ns in PODCAST && p.name == "chapters" -> { chaptersUrl = p.attr("url"); skip(p) }
-                ns in PODCAST && p.name == "images" -> { fallbackImage = fallbackImage ?: bestSrcsetImage(p.attr("srcset")); skip(p) }
+                ns == CONTENT && p.name == "encoded" -> encoded = p.elementText()
+                ns == ITUNES && p.name == "summary" -> summary = p.elementText()
+                ns == ITUNES && p.name == "title" -> title = title ?: p.elementText()
+                ns == ITUNES && p.name == "duration" -> duration = p.elementText()
+                ns == ITUNES && p.name == "image" -> { itunesImage = p.attribute("href") ?: itunesImage; p.skipElement() }
+                ns == ITUNES && p.name == "season" -> season = p.elementText().trim().toIntOrNull()
+                ns == ITUNES && p.name == "episode" -> number = p.elementText().trim().toIntOrNull()
+                ns == ITUNES && p.name == "episodeType" -> type = p.elementText().trim().lowercase(Locale.ROOT)
+                ns in PODCAST && p.name == "chapters" -> { chaptersUrl = p.attribute("url"); p.skipElement() }
+                ns in PODCAST && p.name == "images" -> { fallbackImage = fallbackImage ?: bestSrcsetImage(p.attribute("srcset")); p.skipElement() }
                 // Podcasting 2.0 alternate enclosures (e.g. Transistor / Apple Podcasts HLS video or MP4 video).
                 ns in PODCAST && p.name == "alternateEnclosure" -> {
                     val alt = readAlternateEnclosure(p)
@@ -254,16 +202,16 @@ object FeedParser {
                 }
                 // An episode may offer several: keep the one that reads best (timed, with speakers).
                 ns in PODCAST && p.name == "transcript" -> {
-                    val url = p.attr("url").orBlankNull()
-                    val mime = p.attr("type")
+                    val url = p.attribute("url").orBlankNull()
+                    val mime = p.attribute("type")
                     val rank = TranscriptFormats.rank(mime)
                     if (url != null && rank != null && (transcript == null || rank < TranscriptFormats.rank(transcript.second)!!)) {
                         transcript = url to TranscriptFormats.normalize(mime)
                     }
-                    skip(p)
+                    p.skipElement()
                 }
                 ns == PSC && p.name == "chapters" -> chapters = readPodloveChapters(p)
-                ns == MEDIA && p.name == "thumbnail" -> { fallbackImage = fallbackImage ?: p.attr("url"); skip(p) }
+                ns == MEDIA && p.name == "thumbnail" -> { fallbackImage = fallbackImage ?: p.attribute("url"); p.skipElement() }
                 // Some feeds put audio, video, or episode artwork in Media RSS (top-level or inside media:group).
                 ns == MEDIA && p.name == "content" -> {
                     val m = readMediaContent(p)
@@ -273,7 +221,7 @@ object FeedParser {
                         audioUrl = m.audioUrl
                         audioType = m.audioType
                     }
-                    skip(p)
+                    p.skipElement()
                 }
                 ns == MEDIA && p.name == "group" -> {
                     val depthGroup = p.depth
@@ -282,7 +230,7 @@ object FeedParser {
                         if (p.eventType != XmlPullParser.START_TAG) continue
                         val gns = p.namespace.orEmpty()
                         when {
-                            gns == MEDIA && p.name == "thumbnail" -> fallbackImage = fallbackImage ?: p.attr("url")
+                            gns == MEDIA && p.name == "thumbnail" -> fallbackImage = fallbackImage ?: p.attribute("url")
                             gns == MEDIA && p.name == "content" -> {
                                 val m = readMediaContent(p)
                                 if (m.image != null) fallbackImage = fallbackImage ?: m.image
@@ -293,10 +241,10 @@ object FeedParser {
                                 }
                             }
                         }
-                        skip(p)
+                        p.skipElement()
                     }
                 }
-                else -> skip(p)
+                else -> p.skipElement()
             }
         }
         // Video-only feeds have no separate audio enclosure; play their stream as audio too.
@@ -308,7 +256,7 @@ object FeedParser {
             title = name,
             // content:encoded is usually the richest; descriptions are often a shortened copy.
             description = encoded.orBlankNull() ?: description.orBlankNull() ?: summary.orBlankNull(),
-            publishedAt = pubDate?.let(::parseDate) ?: 0L,
+            publishedAt = pubDate?.let(FeedDate::parse) ?: 0L,
             durationMs = duration?.let(::parseDuration),
             audioUrl = audio,
             audioType = resolvedAudioType,
@@ -337,15 +285,15 @@ object FeedParser {
     )
 
     private fun readMediaContent(p: XmlPullParser): MediaContent {
-        val url = p.attr("url") ?: return MediaContent()
-        val mime = p.attr("type")
-        val medium = p.attr("medium")
+        val url = p.attribute("url") ?: return MediaContent()
+        val mime = p.attribute("type")
+        val medium = p.attribute("medium")
         return when {
             medium.equals("image", ignoreCase = true) || mime?.startsWith("image/", ignoreCase = true) == true -> MediaContent(image = url)
             medium.equals("audio", ignoreCase = true) || isAudioMime(mime) -> MediaContent(audioUrl = url, audioType = mime)
             medium.equals("video", ignoreCase = true) || isVideoMime(mime) || isHlsMime(mime, url) -> {
-                val h = p.attr("height")?.toIntOrNull() ?: 0
-                val b = p.attr("bitrate")?.toLongOrNull() ?: 0L
+                val h = p.attribute("height")?.toIntOrNull() ?: 0
+                val b = p.attribute("bitrate")?.toLongOrNull() ?: 0L
                 MediaContent(video = VideoCandidate(url, mime, isHls = isHlsMime(mime, url), height = h, bitrate = b))
             }
             else -> MediaContent()
@@ -364,11 +312,11 @@ object FeedParser {
     )
 
     private fun readAlternateEnclosure(p: XmlPullParser): AlternateEnclosure? {
-        val mime = p.attr("type")
-        val length = p.attr("length")?.toLongOrNull()?.takeIf { it > 0 }
-        val height = p.attr("height")?.toIntOrNull() ?: 0
-        val bitrate = p.attr("bitrate")?.toLongOrNull() ?: 0L
-        val title = p.attr("title").orEmpty()
+        val mime = p.attribute("type")
+        val length = p.attribute("length")?.toLongOrNull()?.takeIf { it > 0 }
+        val height = p.attribute("height")?.toIntOrNull() ?: 0
+        val bitrate = p.attribute("bitrate")?.toLongOrNull() ?: 0L
+        val title = p.attribute("title").orEmpty()
         var url: String? = null
         val depth = p.depth
         while (p.next() != XmlPullParser.END_DOCUMENT) {
@@ -376,13 +324,13 @@ object FeedParser {
             if (p.eventType != XmlPullParser.START_TAG) continue
             val ns = p.namespace.orEmpty()
             if (ns in PODCAST && p.name == "source") {
-                val uri = p.attr("uri")
+                val uri = p.attribute("uri")
                 // Prefer standard HTTP(S) streams over torrent/ipfs sources.
                 if (uri != null && (uri.startsWith("https://", ignoreCase = true) || uri.startsWith("http://", ignoreCase = true))) {
                     url = url ?: uri
                 }
             }
-            skip(p)
+            p.skipElement()
         }
         val chosen = url ?: return null
         val hls = isHlsMime(mime, chosen)
@@ -443,7 +391,7 @@ object FeedParser {
         while (p.next() != XmlPullParser.END_DOCUMENT) {
             if (p.eventType == XmlPullParser.END_TAG && p.depth == depth) break
             if (p.eventType == XmlPullParser.START_TAG) {
-                if (p.name == "url") url = text(p) else skip(p)
+                if (p.name == "url") url = p.elementText() else p.skipElement()
             }
         }
         return url
@@ -456,92 +404,19 @@ object FeedParser {
             if (p.eventType == XmlPullParser.END_TAG && p.depth == depth) break
             if (p.eventType != XmlPullParser.START_TAG) continue
             if (p.name == "chapter") {
-                val start = p.attr("start")?.let(::parseClock)
-                val title = p.attr("title")
+                val start = p.attribute("start")?.let(::parseClock)
+                val title = p.attribute("title")
                 if (start != null && !title.isNullOrBlank()) {
                     if (chapters.size >= MAX_CHAPTERS_PER_ITEM) throw FeedException("Too many episode chapters")
-                    chapters += FeedChapter(start, title.trim(), p.attr("href").orBlankNull(), p.attr("image").orBlankNull())
+                    chapters += FeedChapter(start, title.trim(), p.attribute("href").orBlankNull(), p.attribute("image").orBlankNull())
                 }
             }
-            skip(p)
+            p.skipElement()
         }
         return chapters.sortedBy { it.startMs }
     }
 
-    /** The text inside the current element, CDATA included, leaving the parser on its end tag. */
-    private fun text(p: XmlPullParser): String {
-        val out = StringBuilder()
-        val depth = p.depth
-        while (p.next() != XmlPullParser.END_DOCUMENT) {
-            when (p.eventType) {
-                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> p.text?.let {
-                    if (it.length > MAX_FIELD_CHARS - out.length) throw FeedException("RSS text exceeds limit")
-                    out.append(it)
-                }
-                XmlPullParser.END_TAG -> if (p.depth == depth) break
-            }
-        }
-        return out.toString().trim()
-    }
-
-    /** Skips the current element and everything inside it. */
-    private fun skip(p: XmlPullParser) {
-        if (p.eventType != XmlPullParser.START_TAG) return
-        var level = 1
-        while (level > 0) {
-            when (p.next()) {
-                XmlPullParser.START_TAG -> level++
-                XmlPullParser.END_TAG -> level--
-                XmlPullParser.END_DOCUMENT -> return
-            }
-        }
-    }
-
-    private fun XmlPullParser.attr(name: String): String? = getAttributeValue(null, name)?.trim()?.takeIf { it.isNotEmpty() }
-
     private fun String?.orBlankNull(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
-
-    // RFC 822 dates as feeds actually write them: with or without the weekday or seconds, with
-    // one-digit days, and with named zones (GMT, EST, PDT) or numeric offsets.
-    private val rfc822: List<DateTimeFormatter> = listOf(
-        "EEE, d MMM yyyy HH:mm:ss Z", "EEE, d MMM yyyy HH:mm:ss z", "EEE, d MMM yyyy HH:mm Z", "EEE, d MMM yyyy HH:mm z",
-        "d MMM yyyy HH:mm:ss Z", "d MMM yyyy HH:mm:ss z", "EEE, d MMM yy HH:mm:ss Z", "EEE, d MMM yy HH:mm:ss z",
-    ).map {
-        DateTimeFormatterBuilder().parseCaseInsensitive().parseLenient().appendPattern(it).toFormatter(Locale.ENGLISH)
-    }
-
-    private val usZones = mapOf(
-        "EST" to "-0500", "EDT" to "-0400", "CST" to "-0600", "CDT" to "-0500",
-        "MST" to "-0700", "MDT" to "-0600", "PST" to "-0800", "PDT" to "-0700",
-        "UT" to "+0000", "UTC" to "+0000", "GMT" to "+0000", "Z" to "+0000",
-    )
-
-    /** An RSS (or ISO 8601) date in epoch milliseconds, or null when it can't be read. */
-    fun parseDate(raw: String): Long? {
-        val s = raw.trim().replace(Regex("\\s+"), " ")
-        if (s.isEmpty()) return null
-        // Named US zones read the same in every locale; java.time's own names vary by JDK.
-        val normalized = Regex("\\s([A-Za-z]{1,3})$").find(s)?.let { m ->
-            usZones[m.groupValues[1].uppercase(Locale.ROOT)]?.let { s.substring(0, m.range.first) + " " + it }
-        } ?: s
-        for (f in rfc822) {
-            try {
-                return ZonedDateTime.parse(normalized, f).toInstant().toEpochMilli()
-            } catch (_: DateTimeParseException) {}
-        }
-        try { return OffsetDateTime.parse(s).toInstant().toEpochMilli() } catch (_: DateTimeParseException) {}
-        try { return LocalDateTime.parse(s).toInstant(ZoneOffset.UTC).toEpochMilli() } catch (_: DateTimeParseException) {}
-        try { return LocalDate.parse(s).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() } catch (_: DateTimeParseException) {}
-        // Without its weekday, in case the weekday is wrong or misspelled ("Thurs").
-        val comma = normalized.indexOf(',')
-        if (comma in 1..9) {
-            val rest = normalized.substring(comma + 1).trim()
-            for (f in rfc822) {
-                try { return ZonedDateTime.parse(rest, f).toInstant().toEpochMilli() } catch (_: DateTimeParseException) {}
-            }
-        }
-        return null
-    }
 
     /** "1:02:15", "62:15", "3735" (seconds) or "3735.5", in milliseconds; null when unreadable or zero. */
     fun parseDuration(raw: String): Long? = parseClock(raw)?.takeIf { it > 0 }

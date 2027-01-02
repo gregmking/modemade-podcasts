@@ -7,15 +7,16 @@ import coil3.disk.directory
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.gregmking.modemade.podcasts.BuildConfig
+import com.gregmking.modemade.web.HttpsFirst
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import okhttp3.Cache
-import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import okhttp3.Cache
+import okhttp3.OkHttpClient
 
 /** How Podcasts names itself to feeds and Podcast Index: the app and version, nothing about you. */
 val UserAgent = "ModemadePodcasts/${BuildConfig.VERSION_NAME} (Android; +https://github.com/gregmking/modemade-podcasts)"
